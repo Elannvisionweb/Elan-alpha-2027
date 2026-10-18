@@ -1,0 +1,83 @@
+import { create } from 'zustand'
+
+export type Phase = 'loading' | 'intro' | 'ready'
+
+interface AppState {
+  /** 0..1, real preload progress (textures + fonts) */
+  progress: number
+  loaded: boolean
+  /** the WebGL scene has rendered its first frame (or fallback is mounted) */
+  sceneReady: boolean
+  phase: Phase
+  /** set by the hero when the visitor asks to skip the intro */
+  skipRequested: boolean
+  setProgress: (p: number) => void
+  setLoaded: () => void
+  setSceneReady: () => void
+  setPhase: (p: Phase) => void
+  requestSkip: () => void
+}
+
+export const useApp = create<AppState>((set) => ({
+  progress: 0,
+  loaded: false,
+  sceneReady: false,
+  phase: 'loading',
+  skipRequested: false,
+  setProgress: (progress) => set({ progress }),
+  setLoaded: () => set({ loaded: true, progress: 1 }),
+  setSceneReady: () => set({ sceneReady: true }),
+  setPhase: (phase) => set({ phase }),
+  requestSkip: () => set({ skipRequested: true }),
+}))
+
+/**
+ * Mutable, render-loop-facing values. GSAP tweens these directly and the
+ * Three.js scene reads them inside useFrame, so the animation never causes
+ * React re-renders.
+ */
+export const stage = {
+  /** 0 closed → 1 fully open */
+  curtain: 0,
+  /** overall stage lighting 0..1 */
+  lights: 0,
+  /** narrow spotlight on the closed curtain seam */
+  seamSpot: 0,
+  /** camera intro dolly 0 (close on curtains) → 1 (audience seat) */
+  camIntro: 0,
+  /** atmosphere / dust opacity */
+  dust: 0,
+  /** hero scroll-out progress 0..1 */
+  scroll: 0,
+  /** visitor may drag the camera */
+  interactive: false,
+  /** camera yaw input in [-1, 1] (left ↔ right), written by drag / touch / keys */
+  lookTarget: 0,
+  /** camera pitch input in [-1, 1] (-1 crouch and look up · +1 rise and look down) */
+  pitchTarget: 0,
+  /** smoothed pitch, written by the camera rig */
+  pitch: 0,
+  /** the marquee title sign lowered from the fly: 0 hidden above → 1 in place */
+  signDrop: 0,
+  /** stage candles lit 0..1 */
+  candles: 0,
+  /** cursor parallax in [-1, 1] */
+  cursorX: 0,
+  cursorY: 0,
+  /** 1 = lights steady; dips toward 0 during a blackout flicker (written by the lighting rig) */
+  flicker: 1,
+  /** smoothed look value, written by the camera rig — used by the HTML title for parallax */
+  look: 0,
+}
+
+/** One-shot stage cues ('spot', 'curtain', 'blackout') — the sound design listens to these. */
+export type StageCue = 'spot' | 'curtain' | 'blackout'
+export const stageEvents = new EventTarget()
+export const emit = (cue: StageCue) => stageEvents.dispatchEvent(new Event(cue))
+
+/** timestamp of the visitor's last look-around input; the camera eases home after a pause */
+export const lastInteraction = { t: 0 }
+
+if (import.meta.env.DEV) {
+  ;(window as unknown as { __elan: unknown }).__elan = { stage, useApp }
+}

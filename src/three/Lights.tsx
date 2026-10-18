@@ -1,0 +1,194 @@
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { prefersReducedMotion } from '../lib/device'
+import { emit, stage } from '../lib/store'
+import { flicker, noise } from './dread'
+import { useDisposable } from './useDisposable'
+
+// No warm theatre light: cold moonlight falls through a tear in the canvas on the
+// left, and a single blood-red lamp burns on the right.
+export const KEY_SPOTS = [
+  { from: new THREE.Vector3(-7.5, 14, 8), to: new THREE.Vector3(-0.6, 1, -1.2), color: '#8197bd' },
+  { from: new THREE.Vector3(7.5, 14, 8), to: new THREE.Vector3(1.6, 1, -1.0), color: '#a5121a' },
+]
+export const BEAM_BASE_RADIUS = 2.4
+
+const beamVert = /* glsl */ `
+  varying vec3 vNormalW;
+  varying vec3 vPosW;
+  varying float vAlong;
+  void main() {
+    vAlong = uv.y;
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vPosW = w.xyz;
+    vNormalW = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }
+`
+const beamFrag = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uIntensity;
+  varying vec3 vNormalW;
+  varying vec3 vPosW;
+  varying float vAlong;
+  void main() {
+    vec3 v = normalize(cameraPosition - vPosW);
+    float facing = abs(dot(normalize(vNormalW), v));
+    float core = pow(facing, 2.5);
+    float along = mix(0.12, 1.0, pow(vAlong, 1.4));
+    float a = core * along * uIntensity;
+    gl_FragColor = vec4(uColor * a, a);
+  }
+`
+
+function Beam({ from, to, color, seed, scale = 1 }: { from: THREE.Vector3; to: THREE.Vector3; color: string; seed: number; scale?: number }) {
+  const gain = useRef(1)
+  const res = useDisposable(() => {
+    const len = from.distanceTo(to)
+    const geo = new THREE.CylinderGeometry(0.18, BEAM_BASE_RADIUS * scale, len, 48, 1, true)
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: beamVert,
+      fragmentShader: beamFrag,
+      uniforms: { uColor: { value: new THREE.Color(color) }, uIntensity: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    })
+    return { geo, mat }
+  })
+  const { position, quaternion } = useMemo(() => {
+    const dir = from.clone().sub(to).normalize()
+    return {
+      position: from.clone().add(to).multiplyScalar(0.5),
+      quaternion: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir),
+    }
+  }, [from, to])
+  useFrame(({ clock }) => {
+    gain.current = seed === 0 ? 0.75 + 0.25 * noise(clock.elapsedTime * 0.12) : flicker(seed, clock.elapsedTime)
+    res.mat.uniforms.uIntensity.value = 0.2 * stage.lights * stage.flicker * gain.current * (1 - stage.scroll * 0.6)
+  })
+  return <mesh geometry={res.geo} material={res.mat} position={position} quaternion={quaternion} renderOrder={5} />
+}
+
+/**
+ * Haunted lighting. Every few seconds the rig stutters into a near-blackout —
+ * a burst of irregular dips — then recovers. The result is published as
+ * `stage.flicker` so bulbs, the backdrop and the watchers in the dark can react.
+ */
+function useBlackouts() {
+  const state = useRef({ next: -1, start: 0 })
+  const calm = useMemo(() => prefersReducedMotion(), [])
+  return (t: number) => {
+    const st = state.current
+    if (!stage.interactive || calm) return 1
+    // let the audience settle in before the first stutter
+    if (st.next < 0) st.next = t + 6 + Math.random() * 3
+    if (t > st.next) {
+      st.start = t
+      st.next = t + 6 + Math.random() * 6
+      emit('blackout')
+    }
+    // at most two dips, each at least 0.35s apart — under the 3-flashes-per-second threshold
+    const e = t - st.start
+    if (e < 0.4) return 0.06
+    if (e < 0.75) return 0.5
+    if (e < 1.15) return 0.04
+    return 1
+  }
+}
+
+export function Lights({ shadows }: { shadows: boolean }) {
+  const keyA = useRef<THREE.SpotLight>(null)
+  const keyB = useRef<THREE.SpotLight>(null)
+  const seam = useRef<THREE.SpotLight>(null)
+  const foot = useRef<THREE.SpotLight>(null)
+  const back = useRef<THREE.PointLight>(null)
+  const hemi = useRef<THREE.HemisphereLight>(null)
+  const blackout = useBlackouts()
+  const smooth = useRef(1)
+  const follow = useRef(0)
+  const targets = useMemo(
+    () => ({
+      a: new THREE.Object3D(),
+      b: new THREE.Object3D(),
+      seam: new THREE.Object3D(),
+      foot: new THREE.Object3D(),
+    }),
+    [],
+  )
+
+  useEffect(() => {
+    targets.a.position.copy(KEY_SPOTS[0].to)
+    targets.b.position.copy(KEY_SPOTS[1].to)
+    targets.seam.position.set(0, 4.6, -0.5)
+    targets.foot.position.set(0, 6, -0.6)
+    if (keyA.current) keyA.current.target = targets.a
+    if (keyB.current) keyB.current.target = targets.b
+    if (seam.current) seam.current.target = targets.seam
+    if (foot.current) foot.current.target = targets.foot
+  }, [targets])
+
+  useFrame(({ clock }, dt) => {
+    const t = clock.elapsedTime
+    const target = blackout(t)
+    // snap down instantly, recover a little slower — like a failing filament
+    smooth.current = target < smooth.current ? target : THREE.MathUtils.damp(smooth.current, target, 18, dt)
+    stage.flicker = smooth.current
+    const F = smooth.current
+    const L = stage.lights * (1 - stage.scroll * 0.55)
+    // moonlight only dims when cloud passes; the red lamp and the spots fail irregularly
+    const cloud = 0.75 + 0.25 * noise(t * 0.12)
+    if (keyA.current) keyA.current.intensity = 760 * L * cloud * F
+    if (keyB.current) keyB.current.intensity = 520 * L * flicker(1, t) * F
+    // after the intro the seam spot becomes a follow-spot the visitor steers with the cursor
+    // (it drifts on its own on touch screens); it stays lit through blackouts
+    follow.current = THREE.MathUtils.damp(follow.current, stage.interactive ? 1 - stage.scroll : 0, 1.4, dt)
+    const followOn = follow.current
+    if (stage.interactive) {
+      const idle = stage.cursorX === 0 && stage.cursorY === 0
+      const tx = idle ? Math.sin(t * 0.21) * 3.6 : stage.cursorX * 5.6
+      const ty = idle ? 2.4 + Math.sin(t * 0.33) * 0.8 : 1.3 + ((1 - stage.cursorY) / 2) * 4.6
+      targets.seam.position.x = THREE.MathUtils.damp(targets.seam.position.x, tx, 2.4, dt)
+      targets.seam.position.y = THREE.MathUtils.damp(targets.seam.position.y, ty, 2.4, dt)
+      targets.seam.position.z = THREE.MathUtils.damp(targets.seam.position.z, -1.2, 2.4, dt)
+    }
+    if (seam.current) seam.current.intensity = Math.max(2200 * stage.seamSpot, 1500 * followOn * flicker(2, t))
+    // red under-lighting barely dims in a blackout, so faces stay lit from below
+    if (foot.current) foot.current.intensity = 75 * (0.25 + 0.75 * L) * flicker(3, t) * (0.55 + 0.45 * F)
+    if (back.current) back.current.intensity = 70 * L * (0.7 + 0.3 * F) * (0.6 + 0.4 * flicker(4, t))
+    if (hemi.current) hemi.current.intensity = (0.008 + 0.025 * L) * F
+  })
+
+  return (
+    <>
+      <primitive object={targets.a} />
+      <primitive object={targets.b} />
+      <primitive object={targets.seam} />
+      <primitive object={targets.foot} />
+      <hemisphereLight ref={hemi} args={['#3c4a60', '#060102', 0.02]} />
+      <spotLight
+        ref={keyA}
+        position={KEY_SPOTS[0].from}
+        color={KEY_SPOTS[0].color}
+        angle={0.25}
+        penumbra={0.5}
+        decay={2}
+        castShadow={shadows}
+        shadow-mapSize={[1024, 1024]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.04}
+        shadow-camera-near={6}
+        shadow-camera-far={30}
+      />
+      <spotLight ref={keyB} position={KEY_SPOTS[1].from} color={KEY_SPOTS[1].color} angle={0.25} penumbra={0.5} decay={2} />
+      <spotLight ref={seam} position={[0, 13, 11]} color="#c9d4e2" angle={0.13} penumbra={0.6} decay={2} />
+      <spotLight ref={foot} position={[0, 1.15, 3.6]} color="#b3120c" angle={0.9} penumbra={0.9} decay={2} />
+      <pointLight ref={back} position={[0, 4.2, -3.6]} color="#c0100a" distance={14} decay={2} />
+      {KEY_SPOTS.map((s, i) => (
+        <Beam key={i} {...s} seed={i} />
+      ))}
+    </>
+  )
+}

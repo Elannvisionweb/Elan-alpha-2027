@@ -1,0 +1,64 @@
+/*
+ * ELAN — The Midnight Circus · design tokens
+ * Palette sampled from the supplied references:
+ *   velvet & blood reds  → curtains, elephant blanket, coffee-sign banner
+ *   cream & paper        → sunburst collage, ticket stock, lettering
+ *   antique gold         → filigree, stars, gilt trim
+ *   ribbon teal          → vintage signage ribbons
+ *   rose & azure         → the two harlequins
+ */
+:root {
+  /* colour */
+  --ink: #060405;
+  --ink-2: #0c0708;
+  --ink-3: #160d0d;
+  --velvet: #4a070b;
+  --velvet-2: #6a0c12;
+  --blood: #a8161d;
+  --cream: #e6dcc6; /* bone */
+  --paper: #cdbd98;
+  --paper-2: #a8936a;
+  --gold: #a8874a; /* tarnished */
+  --gold-2: #c9a865;
+  --gold-deep: #5e4620;
+  --teal: #5f9d94;
+  --teal-deep: #2e4f4a;
+  --rose: #ec6f9b;
+  --azure: #3a4fd6;
+  --star: #eef3c0;
+
+  --text: var(--cream);
+  --text-dim: rgb(230 220 198 / 0.62);
+  --line: rgb(168 135 74 / 0.24);
+
+  /* type */
+  --f-display: 'Rye', 'Georgia', serif;
+  --f-editorial: 'Cormorant Garamond', 'Georgia', serif;
+  --f-script: 'Pinyon Script', cursive;
+  --f-eerie: 'Creepster', 'Impact', sans-serif;
+  --f-body: 'DM Sans Variable', system-ui, sans-serif;
+
+  --t-xs: clamp(0.72rem, 0.68rem + 0.15vw, 0.8rem);
+  --t-sm: clamp(0.85rem, 0.8rem + 0.2vw, 0.95rem);
+  --t-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --t-lg: clamp(1.2rem, 1.05rem + 0.6vw, 1.5rem);
+  --t-xl: clamp(1.6rem, 1.2rem + 1.6vw, 2.5rem);
+  --t-2xl: clamp(2.2rem, 1.4rem + 3.4vw, 4.5rem);
+  --t-3xl: clamp(3rem, 1.6rem + 6vw, 8rem);
+  --t-hero: clamp(4.5rem, 2rem + 11vw, 13rem);
+
+  /* space & layout */
+  --gutter: clamp(16px, 4vw, 56px);
+  --section-y: clamp(88px, 11vw, 160px);
+  --max: 1440px;
+  --radius: 4px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --d-micro: 0.35s;
+  --d-base: 0.8s;
+
+  /* breakpoints (reference — used literally in media queries)
+     sm 640 · md 1024 · lg 1440 */
+}

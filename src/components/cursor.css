@@ -1,0 +1,78 @@
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 950;
+  pointer-events: none;
+  display: none;
+}
+html.has-cursor .cursor-dot {
+  display: block;
+}
+html.has-cursor .cursor-ring {
+  display: grid;
+}
+html.has-cursor,
+html.has-cursor * {
+  cursor: none !important;
+}
+.cursor-dot {
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--cream);
+  transition: opacity 0.25s;
+}
+.cursor-dot.is-hidden {
+  opacity: 0;
+}
+.cursor-ring {
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border-radius: 50%;
+  border: 1px solid rgb(230 220 198 / 0.45);
+  display: grid;
+  place-items: center;
+  transition: width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out), background 0.45s, border-color 0.45s;
+}
+.cursor-ring span {
+  font-family: var(--f-body);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  padding-left: 0.16em;
+  line-height: 1;
+  user-select: none;
+  text-transform: uppercase;
+  color: var(--ink);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.cursor-ring.is-hover {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-color: var(--blood);
+  background: rgb(168 22 29 / 0.14);
+}
+.cursor-ring.is-drag {
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+  border-color: transparent;
+  background: rgb(230 220 198 / 0.88);
+}
+.cursor-ring.is-drag span {
+  opacity: 1;
+}
+.cursor-ring.is-torch {
+  border-color: transparent;
+}
+.cursor-ring.is-down {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+}

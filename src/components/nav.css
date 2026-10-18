@@ -1,0 +1,204 @@
+.nav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 76px;
+  padding: 0 var(--gutter);
+  padding-top: env(safe-area-inset-top);
+  transition: background 0.5s var(--ease-out), height 0.5s var(--ease-out), box-shadow 0.5s;
+}
+.nav.is-scrolled {
+  height: 64px;
+  background: rgb(6 4 5 / 0.9);
+  box-shadow: 0 1px 0 var(--line);
+}
+.nav__brand,
+.nav__links li,
+.nav .sound,
+.nav__cta,
+.nav__burger {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.nav__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold-2);
+}
+.nav__word {
+  font-family: var(--f-display);
+  font-size: 1.45rem;
+  letter-spacing: 0.06em;
+  color: var(--cream);
+}
+.nav__year {
+  font-family: var(--f-script);
+  font-size: 1.5rem;
+  color: var(--gold-2);
+  margin-left: -4px;
+}
+.emblem {
+  transition: transform 1.2s var(--ease-out);
+}
+.nav__brand:hover .emblem {
+  transform: rotate(180deg);
+}
+
+.nav nav {
+  margin-left: auto;
+}
+.nav__links {
+  display: flex;
+  gap: clamp(14px, 2vw, 32px);
+}
+.nav__links a {
+  position: relative;
+  display: inline-block;
+  padding: 8px 0;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  transition: color var(--d-micro);
+}
+.nav__links a::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 5px;
+  height: 5px;
+  background: var(--blood);
+  transform: translateX(-50%) rotate(45deg) scale(0);
+  transition: transform 0.4s var(--ease-out);
+}
+.nav__links a:hover,
+.nav__links a[aria-current] {
+  color: var(--cream);
+}
+.nav__links a:hover::after,
+.nav__links a[aria-current]::after {
+  transform: translateX(-50%) rotate(45deg) scale(1);
+}
+.nav__cta {
+  min-height: 42px;
+  padding: 0.6em 1.4em;
+}
+
+.nav__burger {
+  display: none;
+  position: relative;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  z-index: 2;
+}
+.nav__burger i {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  height: 2px;
+  background: var(--cream);
+  transition: transform 0.5s var(--ease-out);
+}
+.nav__burger i:first-of-type {
+  top: 17px;
+}
+.nav__burger i:last-of-type {
+  top: 25px;
+  right: 16px;
+}
+.nav.is-open .nav__burger i:first-of-type {
+  transform: translateY(4px) rotate(45deg);
+}
+.nav.is-open .nav__burger i:last-of-type {
+  right: 10px;
+  transform: translateY(-4px) rotate(-45deg);
+}
+
+/* full-screen menu: two velvet curtains sweep in */
+.menu {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.menu[hidden] {
+  display: none;
+}
+.menu__curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.4), transparent 20%),
+    repeating-linear-gradient(90deg, #3a0608 0, #7a1016 6%, #a3202a 9%, #5a0a0f 13%, #3a0608 16%);
+  animation: menu-curtain 0.8s var(--ease-out) both;
+}
+.menu__curtain--l {
+  left: 0;
+  --from: -100%;
+}
+.menu__curtain--r {
+  right: 0;
+  --from: 100%;
+}
+@keyframes menu-curtain {
+  from { transform: translateX(var(--from)); }
+}
+.menu__links {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+.menu__links li {
+  animation: menu-item 0.8s var(--ease-out) both;
+  animation-delay: calc(0.25s + var(--i) * 0.05s);
+}
+.menu__links li:last-child {
+  margin-top: 18px;
+}
+@keyframes menu-item {
+  from { transform: translateY(30px); opacity: 0; }
+}
+.menu__links a:not(.btn) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 6px 0;
+  font-family: var(--f-display);
+  font-size: clamp(2rem, 9vw, 3.2rem);
+  line-height: 1.05;
+  color: var(--cream);
+  text-shadow: 0 3px 0 #3a0608;
+}
+.menu__no {
+  font-family: var(--f-body);
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  color: var(--gold-2);
+  text-shadow: none;
+}
+
+@media (max-width: 1024px) {
+  .nav nav,
+  .nav__cta {
+    display: none;
+  }
+  .nav__burger {
+    display: block;
+    margin-left: 4px; /* the sound toggle takes the auto margin */
+  }
+}
+html.menu-open {
+  overflow: hidden;
+}

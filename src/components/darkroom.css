@@ -1,0 +1,121 @@
+.dark {
+  position: relative;
+  height: 170svh; /* the sticky room stays put for a while so there is time to explore */
+  background: #000;
+}
+.dark__sticky {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+.dark__room {
+  --x: 720; /* unitless px — GSAP tweens these and the masks multiply by 1px */
+  --y: 400;
+  --r: 200px;
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+}
+
+/* the wall: old damask wallpaper, peeling */
+.dark__wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 4% 7% at 50% 50%, rgb(90 40 30 / 0.5), transparent 70%) 0 0 / 90px 120px,
+    radial-gradient(ellipse 4% 7% at 0 0, rgb(90 40 30 / 0.5), transparent 70%) 0 0 / 90px 120px,
+    linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 180px) 0 0 / 180px 100%,
+    radial-gradient(ellipse at 30% 40%, #3a2420, #1c100e 70%);
+  opacity: 0.045; /* almost nothing without the torch */
+}
+.dark__wall.is-lit {
+  opacity: 1;
+  -webkit-mask-image: radial-gradient(circle var(--r) at calc(var(--x) * 1px) calc(var(--y) * 1px), #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
+  mask-image: radial-gradient(circle var(--r) at calc(var(--x) * 1px) calc(var(--y) * 1px), #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
+}
+.dark__beam {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle calc(var(--r) * 1.4) at calc(var(--x) * 1px) calc(var(--y) * 1px), rgb(255 214 150 / 0.12), transparent 70%);
+  mix-blend-mode: screen;
+}
+.dark__pinned {
+  position: absolute;
+  height: auto;
+  filter: sepia(0.35) contrast(1.1);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.6);
+}
+.dark__pinned.is-blend {
+  mix-blend-mode: screen;
+  box-shadow: none;
+}
+.dark__scrawl {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+  color: rgb(230 220 198 / 0.7);
+  transform-origin: left center;
+}
+.dark__scrawl.f-eerie { font-family: var(--f-eerie); }
+.dark__scrawl.f-script { font-family: var(--f-script); }
+.dark__scrawl.f-display { font-family: var(--f-display); letter-spacing: 0.2em; }
+.dark__scrawl.f-hand { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.3em; }
+.dark__scrawl.t-red { color: #8e1218; text-shadow: 0 0 1px #3a0204; }
+.dark__scrawl.t-bone { color: var(--cream); }
+.dark__hand {
+  position: absolute;
+  width: 6%;
+  fill: rgb(120 10 14 / 0.75);
+  rotate: -14deg;
+}
+
+.dark__visitor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(22vw, 220px);
+  height: auto;
+  margin: calc(min(22vw, 220px) * -0.7) 0 0 calc(min(22vw, 220px) * -0.5);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  filter: drop-shadow(0 0 30px rgb(0 0 0 / 0.9));
+}
+
+.dark__head {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 12px;
+  padding-top: clamp(96px, 14svh, 150px);
+  pointer-events: none;
+}
+.dark__title {
+  max-width: 14ch;
+  font-size: var(--t-2xl);
+  color: var(--cream);
+  text-shadow: 0 0 40px #000;
+}
+.dark__hint {
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-lg);
+  color: var(--text-dim);
+}
+.dark__hint-touch {
+  display: none;
+}
+@media (pointer: coarse) {
+  .dark__hint-fine { display: none; }
+  .dark__hint-touch { display: inline; }
+}
+@media (max-width: 760px) {
+  .dark__pinned {
+    width: 22% !important;
+  }
+  .dark__hand {
+    width: 14%;
+  }
+}

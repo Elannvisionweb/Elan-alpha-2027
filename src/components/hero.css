@@ -1,0 +1,609 @@
+.hero {
+  position: relative;
+  height: 100svh;
+  min-height: 560px;
+  overflow: hidden;
+  background: #070504;
+  touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones look around */
+  user-select: none;
+  -webkit-user-select: none;
+}
+.hero.is-ready {
+  cursor: grab;
+}
+.hero.is-dragging {
+  cursor: grabbing;
+}
+.hero__stage {
+  position: absolute;
+  inset: 0;
+}
+.hero__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.hero__overlay a,
+.hero__overlay button {
+  pointer-events: auto;
+}
+.hero__fade {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: #000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.stage-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+/* ───────────── announcement over the closed curtain ───────────── */
+.hero__announce {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+  z-index: 3;
+}
+.hero__announce > * {
+  opacity: 0;
+  visibility: hidden;
+  text-shadow: 0 2px 30px rgb(0 0 0 / 0.8);
+}
+.hero__announce .script {
+  font-size: clamp(2.6rem, 7vw, 5.5rem);
+  line-height: 1;
+  color: var(--gold-2);
+}
+.hero__announce .editorial {
+  font-size: var(--t-xl);
+  color: var(--cream);
+}
+
+/* ───────────── title lockup ───────────── */
+/* hidden until the intro timeline takes over, so nothing flashes under the loader */
+.hero__title,
+.hero__ctas {
+  visibility: hidden;
+}
+
+.hero__title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: clamp(72px, 13svh, 150px);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 3;
+  padding-inline: var(--gutter);
+}
+.hero__title-inner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  will-change: transform;
+}
+/* soft scrim keeps the lettering legible against the bright sunburst */
+.hero__title-inner::before {
+  content: '';
+  position: absolute;
+  inset: 8% -12% -18%;
+  z-index: -1;
+  background: radial-gradient(ellipse at 50% 55%, rgb(12 6 4 / 0.55), rgb(12 6 4 / 0.25) 45%, transparent 70%);
+  filter: blur(10px);
+}
+
+.hero__arch {
+  width: clamp(280px, 40vw, 560px);
+  margin-bottom: -0.6em;
+  overflow: visible;
+  filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.5));
+}
+.hero__arch-edge {
+  fill: none;
+  stroke: #120607;
+  stroke-width: 44;
+}
+.hero__arch-band {
+  fill: none;
+  stroke: #b8ad92;
+  stroke-width: 36;
+}
+.hero__arch-tail {
+  fill: #4a070b;
+  stroke: #120607;
+  stroke-width: 2;
+}
+.hero__arch-text {
+  font-family: var(--f-display);
+  font-size: 19px;
+  letter-spacing: 0.14em;
+  fill: #3a0508;
+  text-transform: uppercase;
+}
+
+.hero__name-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: clamp(8px, 1.6vw, 28px);
+}
+.hero__script {
+  font-size: clamp(1.6rem, 3.6vw, 3.6rem);
+  line-height: 1;
+  color: var(--cream);
+  text-shadow: 0 2px 0 var(--velvet), 0 6px 18px rgb(0 0 0 / 0.7);
+  white-space: nowrap;
+}
+.hero__script:first-child {
+  justify-self: end;
+  transform: translateY(-0.4em) rotate(-6deg);
+}
+.hero__script:last-child {
+  justify-self: start;
+  transform: translateY(-0.4em) rotate(5deg);
+}
+
+.hero__name {
+  position: relative;
+  display: flex;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-hero);
+  line-height: 0.95;
+  letter-spacing: 0.02em;
+}
+.hero__char-mask {
+  display: inline-block;
+  /* clip only the bottom edge so letters rise from a stage floor line and keep their shadows */
+  clip-path: inset(-40% -25% 0 -25%);
+  padding-bottom: 0.04em;
+}
+.hero__char {
+  display: inline-block;
+  color: #e6dcc4;
+  -webkit-text-stroke: 0.012em #1a0204;
+  paint-order: stroke fill;
+  text-shadow:
+    0.015em 0.015em 0 #8a0f15,
+    0.03em 0.03em 0 #6a0b10,
+    0.045em 0.045em 0 #4a070b,
+    0.06em 0.06em 0 #2e0407,
+    0.075em 0.075em 0 #160203,
+    0.09em 0.11em 0.22em rgb(0 0 0 / 0.8),
+    0 0 0.5em rgb(160 20 20 / 0.25);
+}
+
+/* blood running down from the lettering once the curtain is up */
+.hero__drips {
+  position: absolute;
+  left: 4%;
+  right: 6%;
+  top: 80%;
+  width: 90%;
+  height: 0.5em;
+  overflow: visible;
+  pointer-events: none;
+}
+.hero__drips path {
+  fill: #7a0a10;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transform-box: fill-box;
+}
+.hero.is-ready .hero__drips path {
+  transform: scaleY(1);
+  transition: transform 3.5s cubic-bezier(0.3, 0, 0.2, 1) var(--d);
+}
+
+.hero__banner {
+  position: relative;
+  margin-top: clamp(4px, 1vw, 14px);
+  padding: 0.45em 2.2em 0.55em;
+  font-family: var(--f-eerie);
+  font-size: clamp(1.25rem, 2.6vw, 2.2rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e6dcc4;
+  background: linear-gradient(180deg, #5c0a10, #240306);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 50%, 100% 100%, 0 100%, 0.9em 50%);
+  text-shadow: 0 2px 0 #3a0608;
+  box-shadow: inset 0 0 0 3px rgb(0 0 0 / 0.15);
+}
+.hero__banner::before {
+  content: '';
+  position: absolute;
+  inset: 5px 1.6em;
+  border-top: 1px solid rgb(168 135 74 / 0.55);
+  border-bottom: 1px solid rgb(168 135 74 / 0.55);
+}
+
+.hero__tagline {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: clamp(10px, 1.6vw, 20px);
+  text-align: center;
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.9);
+}
+.hero__tagline-main {
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-lg);
+  color: var(--cream);
+}
+.hero__tagline-sub {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: rgb(230 220 198 / 0.78);
+}
+
+/* ───────────── calls to action & helpers ───────────── */
+.hero__ctas {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: clamp(84px, 13svh, 140px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  z-index: 4;
+  padding-inline: var(--gutter);
+}
+.hero__ctas .btn {
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.55);
+}
+.hero__ctas .btn--ghost {
+  background: rgb(6 4 5 / 0.72);
+}
+
+.hero__look {
+  position: absolute;
+  left: var(--gutter);
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-out) 0.6s;
+}
+.hero.is-ready .hero__look {
+  opacity: 1;
+}
+.hero__look button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  font-size: 1.3rem;
+  line-height: 1;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--cream);
+  transition: background var(--d-micro), border-color var(--d-micro);
+}
+.hero__look button:hover {
+  background: rgb(201 164 92 / 0.18);
+  border-color: var(--gold);
+}
+.hero__look span {
+  animation: look-nudge 3.2s var(--ease-in-out) infinite;
+}
+.hero__look.is-hinted span {
+  animation: none;
+}
+@keyframes look-nudge {
+  0%, 100% { transform: translateX(0); }
+  30% { transform: translateX(-6px); }
+  60% { transform: translateX(6px); }
+}
+
+.hero__cue {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  transform: translateX(-50%);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  opacity: 0;
+  transition: opacity 0.8s var(--ease-out) 0.9s;
+}
+.hero.is-ready .hero__cue {
+  opacity: 1;
+}
+.hero__cue i {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(var(--gold), transparent);
+  animation: cue 2s var(--ease-in-out) infinite;
+  transform-origin: top;
+}
+@keyframes cue {
+  0% { transform: scaleY(0); }
+  50% { transform: scaleY(1); transform-origin: top; }
+  51% { transform-origin: bottom; }
+  100% { transform: scaleY(0); transform-origin: bottom; }
+}
+
+.hero__skip {
+  position: absolute;
+  right: var(--gutter);
+  bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
+  z-index: 5;
+  padding: 10px 4px;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 1px solid currentColor;
+}
+.hero__skip:hover {
+  color: var(--cream);
+}
+
+@media (max-width: 640px) {
+  .hero__title {
+    top: clamp(84px, 15svh, 130px);
+  }
+  .hero__name-row {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0;
+  }
+  .hero__script {
+    display: none;
+  }
+  .hero__name {
+    font-size: clamp(5.2rem, 30vw, 8rem);
+  }
+  .hero__look span {
+    display: none;
+  }
+  .hero__look {
+    left: auto;
+    right: var(--gutter);
+  }
+  .hero__cue {
+    left: var(--gutter);
+    transform: none;
+    justify-items: start;
+  }
+}
+@media (max-height: 640px) and (min-width: 641px) {
+  .hero__name {
+    font-size: clamp(4rem, 22svh, 9rem);
+  }
+  .hero__title {
+    top: 72px;
+  }
+}
+
+/* ───────────── no-WebGL fallback stage ───────────── */
+.fallback {
+  --open: 0;
+  --lights: 0;
+  --seam: 0;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #120806;
+}
+.fallback__backdrop {
+  position: absolute;
+  inset: 8% 8% 6%;
+  background: url('/assets/stage-collage.webp') center / cover no-repeat;
+  filter: sepia(0.4) saturate(0.6) brightness(0.5) contrast(1.15) hue-rotate(-12deg);
+}
+.fallback__elephant {
+  filter: brightness(0.6) saturate(0.6);
+  position: absolute;
+  left: 12%;
+  bottom: 6%;
+  height: 48%;
+  width: auto;
+  filter: drop-shadow(0 20px 30px rgb(0 0 0 / 0.6));
+}
+.fallback__dark {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 20%, rgb(0 0 0 / 0.75) 80%);
+  opacity: calc(1 - var(--lights) * 0.55);
+}
+.fallback__curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 52%;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 18%, transparent 86%, rgb(201 164 92 / 0.9) 87%, rgb(201 164 92 / 0.9) 89%, rgb(0 0 0 / 0.5) 90%),
+    repeating-linear-gradient(90deg, #4a080c 0, #8e1a1f 3.2%, #b3262b 4.6%, #6d0d12 7%, #3a0608 8.6%);
+  box-shadow: inset 0 0 80px rgb(0 0 0 / 0.6);
+  transition: none;
+}
+.fallback__curtain--l {
+  left: 0;
+  transform-origin: left;
+  transform: translateX(calc(var(--open) * -82%)) scaleX(calc(1 - var(--open) * 0.25));
+}
+.fallback__curtain--r {
+  right: 0;
+  transform-origin: right;
+  transform: translateX(calc(var(--open) * 82%)) scaleX(calc(1 - var(--open) * 0.25));
+}
+.fallback__valance {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 13%;
+  background:
+    radial-gradient(ellipse 50% 100% at 50% 0, #8e1a1f 60%, #c9a45c 61%, #c9a45c 64%, transparent 65%) 0 0 / 20% 100% repeat-x;
+  filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.5));
+}
+.fallback__spot {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 22% 60% at 50% 55%, rgb(255 230 190 / 0.35), transparent 70%);
+  opacity: var(--seam);
+  mix-blend-mode: screen;
+}
+.fallback__frame {
+  position: absolute;
+  inset: 0;
+  border: clamp(12px, 3vw, 36px) solid #2a0709;
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 8px #2a0709, inset 0 0 0 10px var(--gold-deep);
+}
+/* keep the nav legible over the bright collage */
+.fallback::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 140px;
+  background: linear-gradient(rgb(11 9 8 / 0.85), transparent);
+  pointer-events: none;
+}
+
+/* ───────────── 3D-first layout: the title lives in the scene, the billing sits low ───────────── */
+.hero__title {
+  top: auto;
+  bottom: clamp(118px, 17svh, 170px);
+  left: var(--gutter);
+  right: auto;
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+.hero__title-inner {
+  justify-items: start;
+  will-change: auto;
+}
+.hero__title-inner::before {
+  inset: -30% -40% -30% -20%;
+  background: radial-gradient(ellipse at 30% 55%, rgb(0 0 0 / 0.65), transparent 70%);
+}
+.hero__kicker {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: rgb(230 220 198 / 0.7);
+  margin-bottom: 10px;
+}
+.hero__banner {
+  margin-top: 0;
+  padding: 0.4em 1.6em 0.5em 1.1em;
+  font-size: clamp(1.4rem, 2.4vw, 2.3rem);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.8em) 50%, 100% 100%, 0 100%);
+}
+.hero__tagline {
+  justify-items: start;
+  text-align: left;
+  margin-top: 12px;
+}
+.hero__ctas {
+  left: var(--gutter);
+  right: auto;
+  bottom: clamp(40px, 7svh, 64px);
+  justify-content: flex-start;
+  padding-inline: 0;
+}
+.hero__look {
+  left: auto;
+  right: var(--gutter);
+  bottom: clamp(40px, 7svh, 64px);
+  flex-direction: row-reverse;
+  gap: 14px;
+}
+.hero__pad {
+  display: grid;
+  grid-template-columns: repeat(3, 34px);
+  grid-template-rows: repeat(3, 34px);
+  grid-template-areas: '. up .' 'left . right' '. down .';
+}
+.hero__pad button {
+  width: 34px;
+  height: 34px;
+  font-size: 0.95rem;
+}
+.hero__pad .pad-up { grid-area: up; }
+.hero__pad .pad-left { grid-area: left; }
+.hero__pad .pad-right { grid-area: right; }
+.hero__pad .pad-down { grid-area: down; }
+.hero__stage:focus-visible {
+  outline: 2px solid var(--gold-2);
+  outline-offset: -6px;
+}
+.hero__cue {
+  left: 50%;
+  transform: translateX(-50%);
+  justify-items: center;
+}
+
+@media (max-width: 640px) {
+  .hero__title {
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 128px;
+  }
+  .hero__banner {
+    font-size: 1.35rem;
+  }
+  .hero__tagline-main {
+    font-size: 1.05rem;
+  }
+  .hero__ctas {
+    right: var(--gutter);
+    bottom: 62px;
+    flex-wrap: nowrap;
+  }
+  .hero__ctas .btn {
+    padding: 0.7em 1em;
+    font-size: 0.78rem;
+  }
+  /* touch: the pad would crowd the CTAs — a sideways swipe is the gesture */
+  .hero__look {
+    left: var(--gutter);
+    right: auto;
+    bottom: 26px;
+  }
+  .hero__pad {
+    display: none;
+  }
+  .hero__look span {
+    display: inline;
+    animation: none;
+  }
+  .hero__cue {
+    display: none;
+  }
+}
+.hero__look-touch { display: none; }
+@media (pointer: coarse) {
+  .hero__look-fine { display: none !important; }
+  .hero__look-touch { display: inline !important; }
+}
