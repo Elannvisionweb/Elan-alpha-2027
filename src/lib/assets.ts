@@ -22,6 +22,24 @@ const FONTS = [
   '400 1em "DM Sans Variable"',
 ]
 
+/** Resolve or reject `p`, but never take longer than `ms` (then reject). */
+function withTimeout<T>(p: Promise<T>, ms: number) {
+  return new Promise<T>((resolve, reject) => {
+    const id = window.setTimeout(() => reject(new Error('timeout')), ms)
+    p.then(
+      (v) => {
+        window.clearTimeout(id)
+        resolve(v)
+      },
+      (e) => {
+        window.clearTimeout(id)
+        reject(e)
+      },
+    )
+  })
+}
+const TASK_TIMEOUT = 15000
+
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
@@ -48,7 +66,7 @@ export async function preloadHero(
   const tick = () => onProgress(++done / total)
 
   const imagePromises = entries.map(([key, url]) =>
-    loadImage(url)
+    withTimeout(loadImage(url), TASK_TIMEOUT)
       .then((img) => [key, img] as const)
       .catch(() => {
         failures.push(url)
@@ -57,11 +75,11 @@ export async function preloadHero(
       .finally(tick),
   )
   const fontPromises = FONTS.map((f) =>
-    (document.fonts?.load(f) ?? Promise.resolve())
+    withTimeout(document.fonts?.load(f) ?? Promise.resolve(), TASK_TIMEOUT)
       .catch(() => failures.push(f))
       .finally(tick),
   )
-  const extraPromises = extra.map(({ label, task }) => task.catch(() => failures.push(label)).finally(tick))
+  const extraPromises = extra.map(({ label, task }) => withTimeout(task, TASK_TIMEOUT * 2).catch(() => failures.push(label)).finally(tick))
 
   const [pairs] = await Promise.all([Promise.all(imagePromises), Promise.all(fontPromises), Promise.all(extraPromises)])
   return { images: Object.fromEntries(pairs) as SceneImages, failures }

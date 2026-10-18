@@ -84,8 +84,8 @@ export function Proscenium({ velvet }: { velvet: THREE.Material }) {
     const trimOuter = new THREE.ExtrudeGeometry(trimShape(0.72, 0.86), { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1, curveSegments: 48 })
     const faceMat = new THREE.MeshStandardMaterial({ map: face, roughness: 0.55, metalness: 0.15, bumpMap: bump, bumpScale: 0.3 })
     const sideMat = new THREE.MeshStandardMaterial({ color: '#2a0709', roughness: 0.6 })
-    const gold = new THREE.MeshStandardMaterial({ color: '#5e5038', metalness: 0.85, roughness: 0.58 })
-    const goldDark = new THREE.MeshStandardMaterial({ color: '#2e2416', metalness: 0.85, roughness: 0.68 })
+    const gold = new THREE.MeshStandardMaterial({ color: '#9c7b40', metalness: 1, roughness: 0.42 })
+    const goldDark = new THREE.MeshStandardMaterial({ color: '#5e4620', metalness: 1, roughness: 0.55 })
     const pole = new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.45, metalness: 0.05 })
     const bulb = new THREE.MeshBasicMaterial({ color: '#fff', toneMapped: false })
     const bulbGeo = new THREE.SphereGeometry(0.075, 10, 8)
@@ -151,9 +151,10 @@ export function Proscenium({ velvet }: { velvet: THREE.Material }) {
     const t = clock.elapsedTime
     const L = (0.15 + stage.lights * 0.85) * (0.1 + 0.9 * stage.flicker)
     for (let i = 0; i < bulbs.length; i++) {
-      // fewer survivors, but the ones that survive burn hot enough to glow
-      const k = bulb(i, t, 0.48) * L
-      tmpColor.setRGB(1.9 * k, 0.95 * k, 0.5 * k)
+      // a slow chase around the arch; a handful of bulbs are dead or stuttering
+      const wave = 0.5 + 0.5 * Math.sin(i * 0.55 - t * 1.6)
+      const k = bulb(i, t, 0.08) * (0.7 + wave * 0.9) * L
+      tmpColor.setRGB(2.1 * k, 1.15 * k, 0.5 * k)
       m.setColorAt(i, tmpColor)
     }
     if (m.instanceColor) m.instanceColor.needsUpdate = true

@@ -1,6 +1,8 @@
 import { useMemo, useRef, useState } from 'react'
-import { categoryById, events, fest, scheduleExtras } from '../data/fest'
-import { timeRange } from '../lib/format'
+import { fest } from '../data/fest'
+import { eventCategoryById, events, scheduleExtras } from '../data/pages/events'
+import { orTba, timeRange } from '../lib/format'
+import { Tba } from './page/Ornament'
 import { gsap, revealChars, revealStagger, useGSAP } from '../lib/motion'
 import { prefersReducedMotion } from '../lib/device'
 import './schedule.css'
@@ -10,12 +12,12 @@ type Day = 1 | 2 | 3
 interface Slot {
   id: string
   title: string
-  start: string
-  end: string
-  venue: string
+  start?: string
+  end?: string
+  venue?: string
   tag: string
   kind: 'event' | 'ceremony' | 'headliner' | 'break'
-  provisional: boolean
+  placeholder: boolean
 }
 
 const KIND_LABEL = { ceremony: 'Ceremony', headliner: 'Headliner', break: 'Interval' } as const
@@ -27,13 +29,15 @@ export default function Schedule() {
 
   const slots = useMemo(() => {
     const byDay: Record<Day, Slot[]> = { 1: [], 2: [], 3: [] }
+    // events without a confirmed day are not placed on the running order yet
     for (const e of events) {
-      byDay[e.day].push({ id: e.id, title: e.title, start: e.start, end: e.end, venue: e.venue, tag: categoryById[e.category].label, kind: 'event', provisional: e.provisional })
+      if (e.day) byDay[e.day].push({ id: e.id, title: e.title, start: e.start, end: e.end, venue: e.venue, tag: eventCategoryById[e.category].label, kind: 'event', placeholder: e.placeholder })
     }
     for (const x of scheduleExtras) {
-      byDay[x.day].push({ id: x.id, title: x.title, start: x.start, end: x.end, venue: x.venue, tag: KIND_LABEL[x.kind], kind: x.kind, provisional: x.provisional })
+      byDay[x.day].push({ id: x.id, title: x.title, start: x.start, end: x.end, venue: x.venue, tag: KIND_LABEL[x.kind], kind: x.kind, placeholder: x.placeholder })
     }
-    for (const d of [1, 2, 3] as Day[]) byDay[d].sort((a, b) => a.start.localeCompare(b.start))
+    // timed slots in order; untimed ones keep their listed order at the end
+    for (const d of [1, 2, 3] as Day[]) byDay[d].sort((a, b) => (a.start ?? '99').localeCompare(b.start ?? '99'))
     return byDay
   }, [])
 
@@ -79,7 +83,7 @@ export default function Schedule() {
             The Schedule
           </h2>
           <p className="schedule__note">
-            <span className="provisional">Provisional</span> Times and venues are a working draft — the final running order will be published here.
+            <Tba label="Running order TBA" /> Only fixed points are listed. The full running order will be published here.
           </p>
         </div>
 
@@ -117,7 +121,7 @@ export default function Schedule() {
                 <span className="slot__time">{timeRange(s.start, s.end)}</span>
                 <span className="slot__title">{s.title}</span>
                 <span className="slot__tag">{s.tag}</span>
-                <span className="slot__venue">{s.venue}</span>
+                <span className="slot__venue">{orTba(s.venue)}</span>
               </li>
             ))}
           </ol>

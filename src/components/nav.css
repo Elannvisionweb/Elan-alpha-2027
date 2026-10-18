@@ -49,7 +49,7 @@
   transform: rotate(180deg);
 }
 
-.nav nav {
+.nav > nav {
   margin-left: auto;
 }
 .nav__links {
@@ -170,13 +170,16 @@
 @keyframes menu-item {
   from { transform: translateY(30px); opacity: 0; }
 }
+.menu__links a[aria-current] {
+  color: var(--gold-2);
+}
 .menu__links a:not(.btn) {
   display: inline-flex;
   align-items: baseline;
   gap: 12px;
   padding: 6px 0;
   font-family: var(--f-display);
-  font-size: clamp(2rem, 9vw, 3.2rem);
+  font-size: clamp(1.7rem, min(8vw, 5.4svh), 3rem);
   line-height: 1.05;
   color: var(--cream);
   text-shadow: 0 3px 0 #3a0608;
@@ -189,8 +192,8 @@
   text-shadow: none;
 }
 
-@media (max-width: 1024px) {
-  .nav nav,
+@media (max-width: 1240px) {
+  .nav > nav,
   .nav__cta {
     display: none;
   }

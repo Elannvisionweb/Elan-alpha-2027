@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { fest } from '../data/fest'
 import { prefersReducedMotion } from '../lib/device'
-import { getLenis, gsap, scrollToTarget, ScrollTrigger } from '../lib/motion'
+import { getLenis, gsap, scrollToTarget } from '../lib/motion'
 import { useApp } from '../lib/store'
-import { NAV_LINKS } from '../data/nav'
+import { NAV_LINKS, ROUTES } from '../data/nav'
+import { Link, usePath } from '../lib/router'
 import SoundToggle from './SoundToggle'
 import './nav.css'
-
 
 export function Emblem({ size = 40 }: { size?: number }) {
   return (
@@ -20,75 +20,75 @@ export function Emblem({ size = 40 }: { size?: number }) {
 
 export default function Nav() {
   const phase = useApp((s) => s.phase)
+  const path = usePath()
   const root = useRef<HTMLElement>(null)
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
-  const [current, setCurrent] = useState('')
+  // on the home page the nav waits for the curtains to open; every other page shows it at once
+  const visible = path !== '/' || phase === 'ready'
 
-  // revealed only once the curtains are open
   useEffect(() => {
-    if (phase !== 'ready' || !root.current) return
+    if (!visible || !root.current) return
     const items = root.current.querySelectorAll('.nav__brand, .nav__links li, .sound, .nav__cta, .nav__burger')
     if (prefersReducedMotion()) {
       gsap.set(items, { autoAlpha: 1, y: 0 })
       return
     }
-    gsap.fromTo(items, { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.05 })
-  }, [phase])
+    gsap.fromTo(items, { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.05, overwrite: true })
+  }, [visible])
 
+  // solid bar once the page has moved; a plain listener stays right however the page height changes
   useEffect(() => {
-    const st = ScrollTrigger.create({ start: 80, end: 'max', onToggle: (self) => setScrolled(self.isActive) })
-    const sections = NAV_LINKS.map((l) =>
-      ScrollTrigger.create({
-        trigger: l.href,
-        start: 'top 45%',
-        end: 'bottom 45%',
-        onToggle: (self) => self.isActive && setCurrent(l.href),
-        onLeaveBack: () => l.href === '#story' && setCurrent(''),
-      }),
-    )
-    return () => {
-      st.kill()
-      sections.forEach((s) => s.kill())
-    }
+    const onScroll = () => setScrolled(window.scrollY > 80)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
   useEffect(() => {
     document.documentElement.classList.toggle('menu-open', open)
     if (open) getLenis()?.stop()
-    else if (useApp.getState().phase === 'ready') getLenis()?.start()
+    else if (!document.documentElement.classList.contains('is-locked')) getLenis()?.start()
     if (!open) return
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  const go = (href: string) => (e: React.MouseEvent) => {
+  // a route change always closes the menu
+  const [menuPath, setMenuPath] = useState(path)
+  if (menuPath !== path) {
+    setMenuPath(path)
+    setOpen(false)
+  }
+
+  const tickets = (e: React.MouseEvent) => {
     e.preventDefault()
     setOpen(false)
-    scrollToTarget(href)
+    scrollToTarget('#tickets')
   }
+  const isCurrent = (to: string) => (path === to ? 'page' : undefined)
 
   return (
     <header ref={root} className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
-      <a className="nav__brand" href="#top" onClick={go('#top')} aria-label={`${fest.name} — back to top`}>
+      <Link className="nav__brand" to="/" aria-label={`${fest.name} — home`} aria-current={isCurrent('/')}>
         <Emblem size={34} />
         <span className="nav__word">{fest.name}</span>
         <span className="nav__year">’{fest.year.slice(-2)}</span>
-      </a>
+      </Link>
       <nav aria-label="Primary">
         <ul className="nav__links">
           {NAV_LINKS.map((l) => (
-            <li key={l.href}>
-              <a href={l.href} onClick={go(l.href)} aria-current={current === l.href ? 'true' : undefined}>
+            <li key={l.path}>
+              <Link to={l.path} aria-current={isCurrent(l.path)}>
                 {l.label}
-              </a>
+              </Link>
             </li>
           ))}
         </ul>
       </nav>
       <SoundToggle />
-      <a className="nav__cta btn btn--gold ticket-btn" href="#tickets" onClick={go('#tickets')}>
+      <a className="nav__cta btn btn--gold ticket-btn" href="#tickets" onClick={tickets}>
         Register
       </a>
       <button className="nav__burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
@@ -100,21 +100,23 @@ export default function Nav() {
       <div id="menu" className="menu" hidden={!open}>
         <div className="menu__curtain menu__curtain--l" aria-hidden />
         <div className="menu__curtain menu__curtain--r" aria-hidden />
-        <ul className="menu__links">
-          {NAV_LINKS.map((l, i) => (
-            <li key={l.href} style={{ '--i': i } as React.CSSProperties}>
-              <a href={l.href} onClick={go(l.href)}>
-                <span className="menu__no">{String(i + 1).padStart(2, '0')}</span>
-                {l.label}
+        <nav aria-label="Menu">
+          <ul className="menu__links">
+            {ROUTES.map((l, i) => (
+              <li key={l.path} style={{ '--i': i } as React.CSSProperties}>
+                <Link to={l.path} aria-current={isCurrent(l.path)} onClick={() => path === l.path && setOpen(false)}>
+                  <span className="menu__no">{String(i + 1).padStart(2, '0')}</span>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li style={{ '--i': ROUTES.length } as React.CSSProperties}>
+              <a className="btn btn--gold ticket-btn" href="#tickets" onClick={tickets}>
+                Register
               </a>
             </li>
-          ))}
-          <li style={{ '--i': NAV_LINKS.length } as React.CSSProperties}>
-            <a className="btn btn--gold ticket-btn" href="#tickets" onClick={go('#tickets')}>
-              Register
-            </a>
-          </li>
-        </ul>
+          </ul>
+        </nav>
       </div>
     </header>
   )

@@ -6,11 +6,11 @@ import { emit, stage } from '../lib/store'
 import { flicker, noise } from './dread'
 import { useDisposable } from './useDisposable'
 
-// No warm theatre light: cold moonlight falls through a tear in the canvas on the
-// left, and a single blood-red lamp burns on the right.
+// Warm theatre key from the left, cool moon-blue fill from the right. The dread
+// lives in the red under-light, the red back light and the occasional stutter.
 export const KEY_SPOTS = [
-  { from: new THREE.Vector3(-7.5, 14, 8), to: new THREE.Vector3(-0.6, 1, -1.2), color: '#8197bd' },
-  { from: new THREE.Vector3(7.5, 14, 8), to: new THREE.Vector3(1.6, 1, -1.0), color: '#a5121a' },
+  { from: new THREE.Vector3(-7.5, 14, 8), to: new THREE.Vector3(-0.6, 1, -1.2), color: '#ead9b0' },
+  { from: new THREE.Vector3(7.5, 14, 8), to: new THREE.Vector3(1.6, 1, -1.0), color: '#9cc2d8' },
 ]
 export const BEAM_BASE_RADIUS = 2.4
 
@@ -66,7 +66,8 @@ function Beam({ from, to, color, seed, scale = 1 }: { from: THREE.Vector3; to: T
     }
   }, [from, to])
   useFrame(({ clock }) => {
-    gain.current = seed === 0 ? 0.75 + 0.25 * noise(clock.elapsedTime * 0.12) : flicker(seed, clock.elapsedTime)
+    // a faint unsteadiness, never a dropout — the beams stay readable
+    gain.current = 0.85 + 0.15 * (seed === 0 ? noise(clock.elapsedTime * 0.12) : flicker(seed, clock.elapsedTime))
     res.mat.uniforms.uIntensity.value = 0.2 * stage.lights * stage.flicker * gain.current * (1 - stage.scroll * 0.6)
   })
   return <mesh geometry={res.geo} material={res.mat} position={position} quaternion={quaternion} renderOrder={5} />
@@ -138,10 +139,10 @@ export function Lights({ shadows }: { shadows: boolean }) {
     stage.flicker = smooth.current
     const F = smooth.current
     const L = stage.lights * (1 - stage.scroll * 0.55)
-    // moonlight only dims when cloud passes; the red lamp and the spots fail irregularly
-    const cloud = 0.75 + 0.25 * noise(t * 0.12)
-    if (keyA.current) keyA.current.intensity = 760 * L * cloud * F
-    if (keyB.current) keyB.current.intensity = 520 * L * flicker(1, t) * F
+    // the lamps breathe unevenly and, rarely, stutter — but they never sink into darkness
+    const unease = (seed: number) => 0.88 + 0.12 * flicker(seed, t)
+    if (keyA.current) keyA.current.intensity = 1000 * L * unease(0) * F
+    if (keyB.current) keyB.current.intensity = 760 * L * unease(1) * F
     // after the intro the seam spot becomes a follow-spot the visitor steers with the cursor
     // (it drifts on its own on touch screens); it stays lit through blackouts
     follow.current = THREE.MathUtils.damp(follow.current, stage.interactive ? 1 - stage.scroll : 0, 1.4, dt)
@@ -154,11 +155,11 @@ export function Lights({ shadows }: { shadows: boolean }) {
       targets.seam.position.y = THREE.MathUtils.damp(targets.seam.position.y, ty, 2.4, dt)
       targets.seam.position.z = THREE.MathUtils.damp(targets.seam.position.z, -1.2, 2.4, dt)
     }
-    if (seam.current) seam.current.intensity = Math.max(2200 * stage.seamSpot, 1500 * followOn * flicker(2, t))
+    if (seam.current) seam.current.intensity = Math.max(2400 * stage.seamSpot, 1900 * followOn * unease(2))
     // red under-lighting barely dims in a blackout, so faces stay lit from below
-    if (foot.current) foot.current.intensity = 75 * (0.25 + 0.75 * L) * flicker(3, t) * (0.55 + 0.45 * F)
-    if (back.current) back.current.intensity = 70 * L * (0.7 + 0.3 * F) * (0.6 + 0.4 * flicker(4, t))
-    if (hemi.current) hemi.current.intensity = (0.008 + 0.025 * L) * F
+    if (foot.current) foot.current.intensity = 110 * (0.25 + 0.75 * L) * unease(3) * (0.55 + 0.45 * F)
+    if (back.current) back.current.intensity = 95 * L * (0.7 + 0.3 * F) * unease(4)
+    if (hemi.current) hemi.current.intensity = (0.03 + 0.1 * L) * F
   })
 
   return (
@@ -167,7 +168,7 @@ export function Lights({ shadows }: { shadows: boolean }) {
       <primitive object={targets.b} />
       <primitive object={targets.seam} />
       <primitive object={targets.foot} />
-      <hemisphereLight ref={hemi} args={['#3c4a60', '#060102', 0.02]} />
+      <hemisphereLight ref={hemi} args={['#8a9aa8', '#140404', 0.1]} />
       <spotLight
         ref={keyA}
         position={KEY_SPOTS[0].from}
@@ -183,9 +184,9 @@ export function Lights({ shadows }: { shadows: boolean }) {
         shadow-camera-far={30}
       />
       <spotLight ref={keyB} position={KEY_SPOTS[1].from} color={KEY_SPOTS[1].color} angle={0.25} penumbra={0.5} decay={2} />
-      <spotLight ref={seam} position={[0, 13, 11]} color="#c9d4e2" angle={0.13} penumbra={0.6} decay={2} />
-      <spotLight ref={foot} position={[0, 1.15, 3.6]} color="#b3120c" angle={0.9} penumbra={0.9} decay={2} />
-      <pointLight ref={back} position={[0, 4.2, -3.6]} color="#c0100a" distance={14} decay={2} />
+      <spotLight ref={seam} position={[0, 13, 11]} color="#f2e8d8" angle={0.13} penumbra={0.6} decay={2} />
+      <spotLight ref={foot} position={[0, 1.15, 3.6]} color="#ff3a1a" angle={0.9} penumbra={0.9} decay={2} />
+      <pointLight ref={back} position={[0, 4.2, -3.6]} color="#ff1e10" distance={14} decay={2} />
       {KEY_SPOTS.map((s, i) => (
         <Beam key={i} {...s} seed={i} />
       ))}

@@ -16,6 +16,8 @@ interface AppState {
   setSceneReady: () => void
   setPhase: (p: Phase) => void
   requestSkip: () => void
+  /** coming back to the home page: the stage starts dark and closed again and replays its short intro */
+  rearm: () => void
 }
 
 export const useApp = create<AppState>((set) => ({
@@ -29,6 +31,10 @@ export const useApp = create<AppState>((set) => ({
   setSceneReady: () => set({ sceneReady: true }),
   setPhase: (phase) => set({ phase }),
   requestSkip: () => set({ skipRequested: true }),
+  rearm: () => {
+    Object.assign(stage, STAGE_START)
+    set({ sceneReady: false, phase: 'loading', skipRequested: false })
+  },
 }))
 
 /**
@@ -70,8 +76,10 @@ export const stage = {
   look: 0,
 }
 
-/** One-shot stage cues ('spot', 'curtain', 'blackout') — the sound design listens to these. */
-export type StageCue = 'spot' | 'curtain' | 'blackout'
+const STAGE_START = { ...stage }
+
+/** One-shot stage cues ('spot', 'curtain', 'blackout', and the loader's 'bulb' / 'surge') — the sound design listens to these. */
+export type StageCue = 'spot' | 'curtain' | 'blackout' | 'bulb' | 'surge'
 export const stageEvents = new EventTarget()
 export const emit = (cue: StageCue) => stageEvents.dispatchEvent(new Event(cue))
 

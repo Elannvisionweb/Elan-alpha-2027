@@ -1,0 +1,25 @@
+import { lazy, type ComponentType } from 'react'
+
+/**
+ * One lazily loaded chunk per page, so a visitor only downloads the page they
+ * open — and the 3D stage (inside Home) only ever loads on the home page.
+ * Paths must match src/data/nav.ts.
+ */
+const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
+  '/': () => import('./Home'),
+  '/about': () => import('./About'),
+  '/events': () => import('./EventsPage'),
+  '/competitions': () => import('./Competitions'),
+  '/workshops': () => import('./Workshops'),
+  '/accommodation': () => import('./Accommodation'),
+  '/sponsors': () => import('./SponsorsPage'),
+  '/contact': () => import('./Contact'),
+}
+const notFound = () => import('./NotFound')
+
+/** Page components by path; anything else renders NotFound. */
+export const PAGES: Record<string, ComponentType> = Object.fromEntries(Object.entries(loaders).map(([path, load]) => [path, lazy(load)]))
+export const NotFoundPage = lazy(notFound)
+
+/** Fetch a page's chunk ahead of time (while the transition curtain closes). */
+export const preloadPage = (path: string) => (loaders[path] ?? notFound)().catch(() => undefined)

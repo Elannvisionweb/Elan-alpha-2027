@@ -1,14 +1,11 @@
 import { useRef } from 'react'
-import { fest, sponsors, type Sponsor } from '../data/fest'
-import { gsap, revealChars, revealStagger, scrollToTarget, useGSAP } from '../lib/motion'
+import { fest } from '../data/fest'
+import { sponsors, sponsorTiers } from '../data/pages/sponsors'
+import { Link } from '../lib/router'
+import { gsap, revealChars, revealStagger, useGSAP } from '../lib/motion'
 import './sponsors.css'
 
-const TIERS: { id: Sponsor['tier']; label: string; slots: number }[] = [
-  { id: 'title', label: 'Title Patron', slots: 1 },
-  { id: 'associate', label: 'Associate Patrons', slots: 2 },
-  { id: 'partner', label: 'Partners', slots: 4 },
-]
-
+/** Sponsor marquee, tier by tier. Empty tiers show open slots until sponsors are added in data/pages/sponsors.ts. */
 export default function Sponsors() {
   const root = useRef<HTMLElement>(null)
   useGSAP(
@@ -24,9 +21,9 @@ export default function Sponsors() {
     <section id="sponsors" ref={root} className="sponsors section" aria-labelledby="sponsors-title">
       <div className="wrap">
         <div className="sponsors__head">
-          <p className="eyebrow">Sponsors</p>
+          <p className="eyebrow">The Marquee</p>
           <h2 id="sponsors-title" className="sponsors__title display">
-            Patrons of the Circus
+            Names in Lights
           </h2>
           <p className="sponsors__intro">
             {sponsors.length
@@ -35,7 +32,7 @@ export default function Sponsors() {
           </p>
         </div>
 
-        {TIERS.map((tier) => {
+        {sponsorTiers.map((tier) => {
           const list = sponsors.filter((s) => s.tier === tier.id)
           const count = Math.max(list.length, tier.slots)
           return (
@@ -65,17 +62,10 @@ export default function Sponsors() {
         })}
 
         <div className="sponsors__cta">
-          <p>Interested in sponsoring {fest.name}? Partnership details will be shared by the organising team.</p>
-          <a
-            className="btn btn--ghost"
-            href="#contact"
-            onClick={(e) => {
-              e.preventDefault()
-              scrollToTarget('#contact')
-            }}
-          >
+          <p>Interested in sponsoring {fest.name}? Reach the organising team through the contact page.</p>
+          <Link className="btn btn--ghost" to="/contact">
             Contact the organisers
-          </a>
+          </Link>
         </div>
       </div>
     </section>

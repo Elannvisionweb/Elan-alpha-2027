@@ -1,0 +1,207 @@
+// Route test: opens every page directly (desktop + mobile), checks its heading, nav state,
+// console errors and that scrolling reaches the footer; then clicks through the nav,
+// checks the 404 page, and returns to the 3D home to prove it still boots.
+//   node scripts/routes-test.mjs [baseUrl] [outDir]
+import { chromium } from 'playwright-core'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const [base = 'http://localhost:5188', out = 'shots/routes'] = process.argv.slice(2)
+fs.mkdirSync(out, { recursive: true })
+const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p))
+const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
+
+const ROUTES = [
+  ['/about', 'Behind the Curtain'],
+  ['/events', 'The Programme'],
+  ['/competitions', 'Enter the Ring'],
+  ['/workshops', 'The Apprentice Hall'],
+  ['/accommodation', 'Rest Among Us'],
+  ['/sponsors', 'Patrons of the Circus'],
+  ['/contact', 'Find Us After Dark'],
+]
+const results = []
+const ok = (cond, msg) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${msg}`)
+
+async function newPage(viewport, opts = {}) {
+  const ctx = await browser.newContext({ viewport, ...opts })
+  const p = await ctx.newPage()
+  p.errors = []
+  p.on('pageerror', (e) => p.errors.push(e.message))
+  p.on('console', (m) => m.type() === 'error' && p.errors.push(m.text()))
+  return p
+}
+
+// smooth-scroll to the bottom with the wheel (Lenis listens to wheel), like a visitor
+async function wheelToBottom(p, maxSteps = 200) {
+  let last = -1
+  let still = 0
+  for (let i = 0; i < maxSteps; i++) {
+    await p.mouse.wheel(0, 900)
+    await p.waitForTimeout(90)
+    const y = await p.evaluate(() => window.scrollY)
+    if (Math.abs(y - last) < 2) still++
+    else still = 0
+    if (still > 6) break
+    last = y
+  }
+  return p.evaluate(() => ({ y: Math.round(window.scrollY), max: document.documentElement.scrollHeight - innerHeight }))
+}
+
+for (const [label, viewport, extra] of [
+  ['desktop', { width: 1440, height: 900 }, {}],
+  ['mobile', { width: 390, height: 844 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
+]) {
+  for (const [route, h1] of ROUTES) {
+    const p = await newPage(viewport, extra)
+    await p.goto(base + route, { waitUntil: 'networkidle' })
+    await p.waitForTimeout(1600)
+    const info = await p.evaluate(() => ({
+      h1: document.querySelector('h1')?.textContent?.trim(),
+      title: document.title,
+      canvas: !!document.querySelector('canvas'),
+      boot: !!document.getElementById('boot'),
+      current: document.querySelector('.nav__links a[aria-current="page"]')?.textContent,
+      navVisible: getComputedStyle(document.querySelector('.nav__brand')).visibility,
+      overflowX: document.documentElement.scrollWidth - innerWidth,
+    }))
+    ok(info.h1 === h1, `${label} ${route}: h1 "${info.h1}"`)
+    ok(!info.canvas, `${label} ${route}: no WebGL canvas`)
+    ok(!info.boot, `${label} ${route}: boot backdrop removed`)
+    ok(info.navVisible === 'visible', `${label} ${route}: nav visible`)
+    if (label === 'desktop') ok(info.current?.toLowerCase() === route.slice(1).toLowerCase() || (route === '/contact' && info.current === 'Contact'), `${label} ${route}: aria-current = ${info.current}`)
+    ok(info.overflowX <= 1, `${label} ${route}: no horizontal overflow (${info.overflowX}px)`)
+    await p.screenshot({ path: path.join(out, `${label}${route.replace('/', '-')}-top.png`) })
+    // mid-page shot, then all the way down
+    await p.mouse.wheel(0, viewport.height * 1.6)
+    await p.waitForTimeout(1500)
+    await p.screenshot({ path: path.join(out, `${label}${route.replace('/', '-')}-mid.png`) })
+    const end = await wheelToBottom(p)
+    ok(end.max - end.y < 40, `${label} ${route}: scrolled to bottom (${end.y}/${end.max})`)
+    await p.waitForTimeout(800)
+    await p.screenshot({ path: path.join(out, `${label}${route.replace('/', '-')}-end.png`) })
+    const hidden = await p.evaluate(() => {
+      // anything a reveal left invisible after scrolling the whole page?
+      return [...document.querySelectorAll('.page__body [data-reveal], .page__body [data-reveal="stagger"] > *')]
+        .filter((el) => getComputedStyle(el).visibility === 'hidden' || +getComputedStyle(el).opacity < 0.05)
+        .map((el) => el.className || el.tagName)
+        .slice(0, 5)
+    })
+    ok(hidden.length === 0, `${label} ${route}: every reveal finished ${hidden.length ? JSON.stringify(hidden) : ''}`)
+    ok(p.errors.length === 0, `${label} ${route}: no console errors ${p.errors.slice(0, 2).join(' | ')}`)
+    await p.context().close()
+  }
+}
+
+// in-app navigation: nav click → curtain → new page; events vs competitions distinct
+{
+  const p = await newPage({ width: 1440, height: 900 })
+  await p.goto(base + '/about', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(800)
+  await p.click('.nav__links a[href="/events"]')
+  await p.waitForTimeout(300)
+  await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
+  await p.waitForFunction(() => location.pathname === '/events' && document.querySelector('h1')?.textContent === 'The Programme', null, { timeout: 8000 })
+  const ev = await p.evaluate(() => ({ posters: document.querySelectorAll('.poster').length, tickets: document.querySelectorAll('.cticket').length, schedule: !!document.getElementById('schedule'), y: scrollY }))
+  ok(ev.posters > 0 && ev.tickets === 0 && ev.schedule, `nav → /events: posters ${ev.posters}, schedule ${ev.schedule}, no competition tickets`)
+  await p.waitForTimeout(1200)
+  await p.click('.nav__links a[href="/competitions"]')
+  await p.waitForFunction(() => location.pathname === '/competitions' && document.querySelector('h1')?.textContent === 'Enter the Ring', null, { timeout: 8000 })
+  await p.waitForTimeout(1400)
+  const cp = await p.evaluate(() => ({ posters: document.querySelectorAll('.poster').length, tickets: document.querySelectorAll('.cticket').length, rings: document.querySelectorAll('.ring').length, y: scrollY, title: document.title }))
+  ok(cp.tickets === 10 && cp.posters === 0 && cp.rings === 3, `nav → /competitions: tickets ${cp.tickets}, rings ${cp.rings}, no event posters`)
+  ok(cp.y === 0, `nav → /competitions: starts at top (y=${cp.y})`)
+  ok(cp.title === 'Competitions · ELAN', `document.title "${cp.title}"`)
+  // filter + detail sheet
+  await p.evaluate(() => document.querySelector('.rings').scrollIntoView({ block: 'center' }))
+  await p.waitForTimeout(1600)
+  await p.click('.ring >> nth=0')
+  await p.waitForTimeout(900)
+  const n = await p.evaluate(() => document.querySelectorAll('.cticket').length)
+  ok(n === 4, `competition ring filter → ${n} tech tickets`)
+  await p.evaluate(() => document.querySelector('.board').scrollIntoView({ block: 'start' }))
+  await p.waitForTimeout(1600)
+  await p.click('.cticket .btn--ghost >> nth=0')
+  await p.waitForTimeout(700)
+  const dlg = await p.evaluate(() => ({ open: document.querySelector('dialog.playbill')?.open, title: document.getElementById('comp-sheet-title')?.textContent }))
+  ok(dlg.open && /Tech Competition 01/.test(dlg.title), `competition sheet opens: ${dlg.title}`)
+  await p.screenshot({ path: path.join(out, 'competition-sheet.png') })
+  await p.keyboard.press('Escape')
+  await p.waitForTimeout(400)
+  // back button
+  await p.goBack()
+  await p.waitForFunction(() => location.pathname === '/events', null, { timeout: 5000 })
+  ok(true, 'history back → /events')
+  // 404
+  await p.goto(base + '/no-such-tent', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(600)
+  const nf = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, title: document.title }))
+  ok(nf.h1 === 'This Tent Is Empty', `404 page: "${nf.h1}" / ${nf.title}`)
+  ok(p.errors.length === 0, `navigation run: no console errors ${p.errors.slice(0, 2).join(' | ')}`)
+  await p.context().close()
+}
+
+// the 3D home: direct load, then leave and come back through the logo
+{
+  const p = await newPage({ width: 1440, height: 900 })
+  await p.goto(base + '/?capture', { waitUntil: 'commit' })
+  await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
+  const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
+  ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
+  ok(home.bill === 7, `home: "Choose your act" lists ${home.bill} pages`)
+  await p.waitForTimeout(800)
+  await p.screenshot({ path: path.join(out, 'home-ready.png') })
+  // go via the home bill to /workshops
+  await wheelToBottom(p, 400)
+  await p.click('.bill__row[href="/workshops"]')
+  await p.waitForFunction(() => location.pathname === '/workshops' && document.querySelector('h1')?.textContent === 'The Apprentice Hall', null, { timeout: 8000 })
+  await p.waitForTimeout(1200)
+  ok(!(await p.evaluate(() => !!document.querySelector('canvas'))), 'leaving home unmounts the WebGL canvas')
+  ok(!(await p.evaluate(() => document.documentElement.classList.contains('is-locked'))), 'scroll is unlocked on /workshops')
+  await p.click('.nav__brand')
+  await p.waitForFunction(() => location.pathname === '/', null, { timeout: 8000 })
+  await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 30000 })
+  await p.waitForTimeout(1000)
+  const back = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), loader: !!document.querySelector('.loader'), curtain: window.__elan ? window.__elan.stage.curtain : 1, y: scrollY }))
+  ok(back.canvas && !back.loader && back.curtain > 0.99, `return to home: canvas, no loader, curtains open (${back.curtain.toFixed(2)}), y=${back.y}`)
+  await p.screenshot({ path: path.join(out, 'home-return.png') })
+  const end = await wheelToBottom(p, 400)
+  ok(end.max - end.y < 40, `home scrolls to the footer after return (${end.y}/${end.max})`)
+  ok(p.errors.length === 0, `home run: no console errors ${p.errors.slice(0, 2).join(' | ')}`)
+  await p.context().close()
+}
+
+// mobile menu
+{
+  const p = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })
+  await p.goto(base + '/sponsors', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(800)
+  await p.click('.nav__burger')
+  await p.waitForTimeout(900)
+  await p.screenshot({ path: path.join(out, 'mobile-menu.png') })
+  await p.click('.menu__links a[href="/accommodation"]')
+  await p.waitForFunction(() => location.pathname === '/accommodation', null, { timeout: 8000 })
+  await p.waitForTimeout(1500)
+  const m = await p.evaluate(() => ({ menuHidden: document.getElementById('menu').hidden, h1: document.querySelector('h1')?.textContent }))
+  ok(m.menuHidden && m.h1 === 'Rest Among Us', `mobile menu → /accommodation, menu closed (${m.h1})`)
+  await p.context().close()
+}
+
+// reduced motion: content visible without animation
+{
+  const p = await newPage({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
+  await p.goto(base + '/about', { waitUntil: 'networkidle' })
+  await p.waitForTimeout(500)
+  const hidden = await p.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => +getComputedStyle(el).opacity < 0.05).length)
+  ok(hidden === 0, `reduced motion /about: ${hidden} hidden reveal targets`)
+  await p.click('.nav__links a[href="/contact"]')
+  await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 5000 })
+  ok(true, 'reduced motion: navigation without the curtain')
+  await p.context().close()
+}
+
+await browser.close()
+console.log(results.join('\n'))
+const fails = results.filter((r) => r.startsWith('FAIL')).length
+console.log(`\n${results.length - fails}/${results.length} passed`)
+process.exit(fails ? 1 : 0)

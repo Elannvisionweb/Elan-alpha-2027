@@ -1,70 +1,99 @@
-import { useEffect, useState } from 'react'
-import Footer from './components/Footer'
-import Hero from './components/Hero'
-import Loader from './components/Loader'
-import Nav from './components/Nav'
-import Company from './components/Company'
+import { Suspense, useEffect, useLayoutEffect } from 'react'
 import Cursor from './components/Cursor'
-import DarkRoom from './components/DarkRoom'
-import Story, { Note } from './components/Story'
-import Watcher from './components/Watcher'
-import { preloadHero, type SceneImages } from './lib/assets'
-import { hasWebGL } from './lib/device'
-import { initSmoothScroll, initVelocitySkew, lockScroll } from './lib/motion'
-import { useApp } from './lib/store'
+import Footer from './components/Footer'
+import Nav from './components/Nav'
+import RouteCurtain from './components/page/RouteCurtain'
+import { ROUTES } from './data/nav'
+import { prefersReducedMotion } from './lib/device'
+import { getLenis, initSmoothScroll, initVelocitySkew, ScrollTrigger, scrollToTarget } from './lib/motion'
+import { usePath } from './lib/router'
+import { NotFoundPage, PAGES, preloadPage } from './pages/routes'
 
-// Start fetching the 3D chunk immediately, in parallel with images and fonts.
-const webgl = typeof window !== 'undefined' && hasWebGL()
-const sceneModule = webgl ? import('./three/StageScene') : null
+if (typeof history !== 'undefined') history.scrollRestoration = 'manual'
+
+function toTop(smooth: boolean) {
+  const lenis = getLenis()
+  if (lenis) lenis.scrollTo(0, smooth ? { duration: 1.4 } : { immediate: true, force: true })
+  else window.scrollTo({ top: 0, behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' })
+}
+
+/**
+ * Rendered inside the page's Suspense boundary, so its effects run only once
+ * the page itself has mounted: reset the scroll, set the title, re-measure.
+ */
+function PageMounted({ path }: { path: string }) {
+  useLayoutEffect(() => {
+    if (!window.location.hash) toTop(false)
+  }, [path])
+
+  useEffect(() => {
+    const route = ROUTES.find((r) => r.path === path)
+    document.title = route?.title ?? 'Page not found · ELAN'
+    const stopSkew = initVelocitySkew()
+    let hashTimer = 0
+    if (window.location.hash) hashTimer = window.setTimeout(() => scrollToTarget(window.location.hash), 400)
+
+    // inner pages: re-measure scroll triggers as images and fonts settle the layout.
+    // (The home page measures once on its dark loading screen — see Loader.)
+    let ro: ResizeObserver | undefined
+    if (path !== '/') {
+      ScrollTrigger.refresh()
+      let t = 0
+      ro = new ResizeObserver(() => {
+        window.clearTimeout(t)
+        t = window.setTimeout(() => ScrollTrigger.refresh(), 200)
+      })
+      ro.observe(document.getElementById('main')!)
+    }
+    return () => {
+      stopSkew()
+      ro?.disconnect()
+      window.clearTimeout(hashTimer)
+    }
+  }, [path])
+  return null
+}
 
 export default function App() {
-  const [images, setImages] = useState<SceneImages | null>(null)
-  const phase = useApp((s) => s.phase)
+  const path = usePath()
+  const Page = PAGES[path] ?? NotFoundPage
 
   useEffect(() => {
     const stopScroll = initSmoothScroll()
-    const stopSkew = initVelocitySkew()
+    const onTop = () => toTop(true)
+    window.addEventListener('elan:top', onTop)
     return () => {
-      stopSkew()
+      window.removeEventListener('elan:top', onTop)
       stopScroll()
     }
   }, [])
 
+  // the static boot backdrop in index.html is removed by the home loader;
+  // any other page clears it straight away
   useEffect(() => {
-    let alive = true
-    lockScroll(true)
-    preloadHero((p) => alive && useApp.getState().setProgress(p), sceneModule ? [{ label: '3D scene', task: sceneModule }] : []).then(({ images, failures }) => {
-      if (!alive) return
-      if (failures.length) console.warn('[ELAN] some hero assets failed to load and were replaced:', failures)
-      setImages(images)
-      useApp.getState().setLoaded()
-    })
-    return () => {
-      alive = false
-    }
-  }, [])
-
-  useEffect(() => {
-    if (phase !== 'ready') return
-    lockScroll(false)
-  }, [phase])
+    if (path === '/') return
+    const boot = document.getElementById('boot')
+    if (!boot) return
+    boot.style.transition = 'opacity .5s'
+    boot.style.opacity = '0'
+    const t = window.setTimeout(() => boot.remove(), 520)
+    return () => window.clearTimeout(t)
+  }, [path])
 
   return (
     <>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
-      <Loader />
       <Nav />
-      <main id="main">
-        <Hero images={images} webgl={webgl} />
-        <Story />
-        <Watcher />
-        <Company />
-        <DarkRoom />
-        <Note />
+      <main id="main" tabIndex={-1}>
+        <Suspense fallback={<div className="page-pending" aria-busy="true" />}>
+          <Page key={path} />
+          <PageMounted path={path} />
+        </Suspense>
       </main>
       <Footer />
+      <RouteCurtain prepare={preloadPage} />
       <div className="grain" aria-hidden />
       <Cursor />
     </>

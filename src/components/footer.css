@@ -212,6 +212,12 @@
   margin-left: 6px;
   color: var(--gold-deep);
 }
+.finale__more {
+  display: block;
+  margin-top: 10px;
+  font-size: var(--t-sm);
+  color: var(--gold-2) !important;
+}
 .finale__reg {
   margin-top: 18px;
 }

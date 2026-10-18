@@ -1,13 +1,25 @@
 /**
- * Primary navigation — section anchors in page order.
- * The landing page currently mounts Hero → Story → Watcher → Company → Dark Room → Note → Finale. The Events, Schedule,
- * Headliners, Gallery and Sponsors sections are built (src/components) but not
- * mounted; add them back in App.tsx and list their anchors here to enable them.
+ * Site map — one entry per page. Every page has its own route; the order here is
+ * the order of the navigation and footer. Titles feed the browser tab.
  */
-export const NAV_LINKS = [
-  { href: '#story', label: 'The Story' },
-  { href: '#company', label: 'The Cast' },
-  { href: '#darkroom', label: 'Dark Room' },
-  { href: '#note', label: 'Ringmaster’s Note' },
-  { href: '#finale', label: 'The Final Act' },
+export interface Route {
+  path: string
+  label: string
+  /** browser tab title */
+  title: string
+  /** shown in the primary navigation (Home is reached through the logo) */
+  inNav: boolean
+}
+
+export const ROUTES: Route[] = [
+  { path: '/', label: 'Home', title: 'ELAN · The Evil Circus', inNav: false },
+  { path: '/about', label: 'About', title: 'About Us · ELAN', inNav: true },
+  { path: '/events', label: 'Events', title: 'Events · ELAN', inNav: true },
+  { path: '/competitions', label: 'Competitions', title: 'Competitions · ELAN', inNav: true },
+  { path: '/workshops', label: 'Workshops', title: 'Workshops · ELAN', inNav: true },
+  { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · ELAN', inNav: true },
+  { path: '/sponsors', label: 'Sponsors', title: 'Sponsors · ELAN', inNav: true },
+  { path: '/contact', label: 'Contact', title: 'Contact Us · ELAN', inNav: true },
 ]
+
+export const NAV_LINKS = ROUTES.filter((r) => r.inNav)

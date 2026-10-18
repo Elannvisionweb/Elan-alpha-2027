@@ -1,6 +1,7 @@
 import { useRef } from 'react'
-import { headliners } from '../data/fest'
+import { headliners } from '../data/pages/events'
 import { gsap, revealChars, revealLines, useGSAP } from '../lib/motion'
+import { Tba } from './page/Ornament'
 import './acts.css'
 
 export default function Acts() {
@@ -61,7 +62,7 @@ export default function Acts() {
                 </div>
               </div>
               <p className="act__note">
-                {!h.confirmed && <span className="provisional">Unannounced</span>} {h.revealNote}
+                {!h.confirmed && <Tba label="Unannounced" />} {h.revealNote}
               </p>
             </li>
           ))}
@@ -73,9 +74,9 @@ export default function Acts() {
           </span>
           <div>
             <h3 className="display">Have an act?</h3>
-            <p>Performer and society applications will open on this page. Fire-breathers, folk bands, magicians, mimes — the ring will be yours.</p>
+            <p>If performer applications open for this edition, the details will be posted on this page.</p>
           </div>
-          <span className="provisional">Coming soon</span>
+          <Tba label="Coming soon" />
         </aside>
       </div>
     </section>

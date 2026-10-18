@@ -46,6 +46,8 @@ class SoundEngine {
   constructor() {
     stageEvents.addEventListener('blackout', () => this.blackout())
     stageEvents.addEventListener('curtain', () => this.whoosh())
+    stageEvents.addEventListener('bulb', () => this.tick())
+    stageEvents.addEventListener('surge', () => this.surge())
   }
 
   get preferred() {
@@ -273,6 +275,54 @@ class SoundEngine {
     sub.connect(sg).connect(this.master)
     sub.start(t)
     sub.stop(t + 0.65)
+  }
+
+  /** a tungsten filament catching: a tiny dry click */
+  private tick() {
+    if (!this.on || !this.ctx) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const src = this.noise(0.03)
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 2200 + Math.random() * 1800
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.16, t)
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.03)
+    src.connect(hp).connect(g).connect(this.master)
+    src.start(t)
+  }
+
+  /** the house lights coming up: a low relay thump and a mains hum that swells and dies */
+  private surge() {
+    if (!this.on || !this.ctx) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const thump = ctx.createOscillator()
+    thump.type = 'sine'
+    thump.frequency.setValueAtTime(90, t)
+    thump.frequency.exponentialRampToValueAtTime(38, t + 0.4)
+    const tg = ctx.createGain()
+    tg.gain.setValueAtTime(0.5, t)
+    tg.gain.exponentialRampToValueAtTime(0.001, t + 0.5)
+    thump.connect(tg).connect(this.master)
+    thump.start(t)
+    thump.stop(t + 0.55)
+    const hum = ctx.createOscillator()
+    hum.type = 'sawtooth'
+    hum.frequency.value = 50
+    const bp = ctx.createBiquadFilter()
+    bp.type = 'bandpass'
+    bp.frequency.value = 400
+    bp.Q.value = 2
+    const hg = ctx.createGain()
+    hg.gain.setValueAtTime(0, t)
+    hg.gain.linearRampToValueAtTime(0.09, t + 0.25)
+    hg.gain.linearRampToValueAtTime(0, t + 1.6)
+    hum.connect(bp).connect(hg).connect(this.master)
+    hg.connect(this.reverb)
+    hum.start(t)
+    hum.stop(t + 1.7)
   }
 
   private whoosh() {

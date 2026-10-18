@@ -41,7 +41,7 @@ const frag = /* glsl */ `
   void main() {
     vec4 t = texture2D(uMap, gl_PointCoord);
     float a = t.a * vGlow * uOpacity;
-    gl_FragColor = vec4(vec3(0.7, 0.76, 0.84) * a, a);
+    gl_FragColor = vec4(vec3(1.0, 0.86, 0.62) * a, a);
   }
 `
 

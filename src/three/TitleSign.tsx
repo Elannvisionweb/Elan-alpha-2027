@@ -68,7 +68,7 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
     })
     const grime = fibreNoise(256, 91)
     grime.repeat.set(2, 2)
-    const face = new THREE.MeshStandardMaterial({ color: '#a89f8a', roughness: 0.72, metalness: 0.02, bumpMap: grime, bumpScale: 1.8, emissive: '#120808', emissiveIntensity: 0.25 })
+    const face = new THREE.MeshStandardMaterial({ color: '#d8ccb0', roughness: 0.6, metalness: 0.05, bumpMap: grime, bumpScale: 1.4, emissive: '#2a1a10', emissiveIntensity: 0.35 })
     const side = new THREE.MeshStandardMaterial({ color: '#3e050a', roughness: 0.45, metalness: 0.35 })
     const iron = new THREE.MeshStandardMaterial({ color: '#17110f', roughness: 0.55, metalness: 0.8 })
     const bulbGeo = new THREE.SphereGeometry(0.05, 10, 8)
@@ -113,10 +113,10 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
       const m = insts.current[li]
       if (!m) return
       for (let i = 0; i < l.pts.length; i++, n++) {
-        let k = bulb(n + 500, t, 0.4)
+        let k = bulb(n + 500, t, 0.1) * (0.75 + 0.35 * Math.sin(n * 0.4 - t * 2.2))
         if (li === BROKEN) k *= flicker(9, t) // the broken letter's wiring keeps cutting out
         k *= power
-        m.setColorAt(i, color.setRGB(1.9 * k, 0.95 * k, 0.5 * k))
+        m.setColorAt(i, color.setRGB(2.2 * k, 1.1 * k, 0.45 * k))
       }
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     })

@@ -1,7 +1,7 @@
-import type { CategoryId } from '../data/fest'
+import type { IconId } from '../data/pages/types'
 
 /** Engraved-style line emblems, one per category, drawn for the poster cards. */
-const PATHS: Record<CategoryId, React.ReactNode> = {
+const PATHS: Record<IconId, React.ReactNode> = {
   music: (
     <>
       <path d="M40 66V22l30-8v44" />
@@ -70,7 +70,7 @@ const PATHS: Record<CategoryId, React.ReactNode> = {
   ),
 }
 
-export default function CategoryIcon({ id, className }: { id: CategoryId; className?: string }) {
+export default function CategoryIcon({ id, className }: { id: IconId; className?: string }) {
   return (
     <svg className={className} viewBox="0 0 100 90" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       {PATHS[id]}

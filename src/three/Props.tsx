@@ -201,7 +201,7 @@ function LaceClouds() {
   const res = useDisposable(() => {
     const tex = lace()
     tex.repeat.set(0.34, 0.6)
-    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, color: '#6a5e58', side: THREE.DoubleSide })
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88, color: '#c2b6a8', side: THREE.DoubleSide })
     const ex = { depth: 0.14, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 16 }
     const back = new THREE.ExtrudeGeometry(cloudShape(15, 0.9, 1.3, 0), ex)
     const mid = new THREE.ExtrudeGeometry(cloudShape(14, 0.7, 0.95, 2), ex)

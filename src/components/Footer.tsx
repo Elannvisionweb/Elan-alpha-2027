@@ -1,7 +1,8 @@
 import { useRef } from 'react'
 import { fest, hasRegistration } from '../data/fest'
 import { gsap, revealChars, revealLines, scrollToTarget, useGSAP } from '../lib/motion'
-import { NAV_LINKS } from '../data/nav'
+import { ROUTES } from '../data/nav'
+import { Link } from '../lib/router'
 import { Emblem } from './Nav'
 import TentEdge from './TentEdge'
 import './footer.css'
@@ -28,10 +29,11 @@ export default function Footer() {
     { scope: root },
   )
 
-  const go = (href: string) => (e: React.MouseEvent) => {
+  const tickets = (e: React.MouseEvent) => {
     e.preventDefault()
-    scrollToTarget(href)
+    scrollToTarget('#tickets')
   }
+  const toTop = () => window.dispatchEvent(new CustomEvent('elan:top'))
   const registrationOpen = hasRegistration(fest.registrationUrl)
 
   return (
@@ -76,21 +78,19 @@ export default function Footer() {
       <div className="finale__bottom">
         <div className="wrap finale__cols">
           <div className="finale__brand">
-            <a href="#top" onClick={go('#top')} className="finale__logo" aria-label={`${fest.name} — back to top`}>
+            <Link to="/" className="finale__logo" aria-label={`${fest.name} — home`}>
               <Emblem size={44} />
               <span>{fest.name}</span>
-            </a>
+            </Link>
             <p className="script">{fest.theme}</p>
             <p className="finale__small">{fest.tagline}</p>
           </div>
           <nav aria-label="Footer">
             <h4>Explore</h4>
             <ul>
-              {NAV_LINKS.map((l) => (
-                <li key={l.href}>
-                  <a href={l.href} onClick={go(l.href)}>
-                    {l.label}
-                  </a>
+              {ROUTES.map((l) => (
+                <li key={l.path}>
+                  <Link to={l.path}>{l.label}</Link>
                 </li>
               ))}
             </ul>
@@ -113,14 +113,17 @@ export default function Footer() {
               ))}
             </ul>
           </div>
-          <div id="contact">
+          <div>
             <h4>Contact</h4>
             {fest.contactEmail ? (
               <a href={`mailto:${fest.contactEmail}`}>{fest.contactEmail}</a>
             ) : (
               <p className="finale__small">Contact details for the organising team will be published here.</p>
             )}
-            <a className="btn btn--gold ticket-btn finale__reg" href="#tickets" onClick={go('#tickets')}>
+            <Link className="finale__more" to="/contact">
+              All contacts →
+            </Link>
+            <a className="btn btn--gold ticket-btn finale__reg" href="#tickets" onClick={tickets}>
               Box Office
             </a>
           </div>
@@ -130,8 +133,8 @@ export default function Footer() {
             © {fest.year} {fest.name} · {fest.theme}. All rights reserved.
           </p>
           <p>Event details shown are provisional until officially announced.</p>
-          <button className="finale__top" onClick={go('#top')}>
-            Back to the big top ↑
+          <button className="finale__top" onClick={toTop}>
+            Back to top ↑
           </button>
         </div>
       </div>

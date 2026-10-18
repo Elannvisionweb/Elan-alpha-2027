@@ -40,11 +40,11 @@ export function Stage({ shadows }: { shadows: boolean }) {
     apron.rotateX(-Math.PI / 2)
     const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.62, metalness: 0.05 })
     const fasciaMat = new THREE.MeshStandardMaterial({ color: '#1d0e09', roughness: 0.7 })
-    const gold = new THREE.MeshStandardMaterial({ color: '#56482f', metalness: 0.85, roughness: 0.55 })
-    const brass = new THREE.MeshStandardMaterial({ color: '#4a3b26', metalness: 0.85, roughness: 0.6 })
+    const gold = new THREE.MeshStandardMaterial({ color: '#c9a45c', metalness: 1, roughness: 0.3 })
+    const brass = new THREE.MeshStandardMaterial({ color: '#b48a46', metalness: 1, roughness: 0.4 })
     const black = new THREE.MeshStandardMaterial({ color: '#0e0b0a', roughness: 0.55 })
     const hatBand = new THREE.MeshStandardMaterial({ color: '#8e1a1f', roughness: 0.6 })
-    const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 0.32, 0.18), toneMapped: false })
+    const lamp = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.2, 1.2), toneMapped: false })
     const lipTrim = new THREE.TubeGeometry(apronLip(STAGE_TOP), 80, 0.05, 8, false)
     const lipTrimLow = new THREE.TubeGeometry(apronLip(0.12), 80, 0.035, 6, false)
     const hood = new THREE.SphereGeometry(0.2, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2)
@@ -61,7 +61,7 @@ export function Stage({ shadows }: { shadows: boolean }) {
     const post = new THREE.CylinderGeometry(0.03, 0.03, 1.05, 8)
     const pitWall = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-9.5, 0.4, 5.25), new THREE.Vector3(0, 0.4, 5.95), new THREE.Vector3(9.5, 0.4, 5.25)]), 64, 0.42, 4, false)
     const seat = new RoundedBoxGeometry(0.62, 0.78, 0.16, 3, 0.07)
-    const seatMat = new THREE.MeshPhysicalMaterial({ color: '#2a0609', roughness: 0.9, sheen: 0.6, sheenColor: new THREE.Color('#6a1a1a'), sheenRoughness: 0.5 })
+    const seatMat = new THREE.MeshPhysicalMaterial({ color: '#4a0a10', roughness: 0.85, sheen: 1, sheenColor: new THREE.Color('#ff6a5a'), sheenRoughness: 0.4 })
     const houseFloor = new THREE.CircleGeometry(30, 48)
     houseFloor.rotateX(-Math.PI / 2)
     const houseMat = new THREE.MeshStandardMaterial({ color: '#120a07', roughness: 0.95 })
@@ -105,8 +105,8 @@ export function Stage({ shadows }: { shadows: boolean }) {
   }, [seatLayout])
 
   useFrame(({ clock }) => {
-    const k = (0.25 + 0.75 * stage.lights) * flicker(3, clock.elapsedTime) * (0.3 + 0.7 * stage.flicker)
-    res.lamp.color.setRGB(1.3 * k, 0.32 * k, 0.18 * k)
+    const k = (0.25 + 0.75 * stage.lights) * (0.85 + 0.15 * flicker(3, clock.elapsedTime)) * (0.3 + 0.7 * stage.flicker)
+    res.lamp.color.setRGB(3.2 * k, 2.2 * k, 1.2 * k)
   })
 
   return (

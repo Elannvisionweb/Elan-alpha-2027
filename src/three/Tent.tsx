@@ -46,11 +46,11 @@ export function Tent({ bannerLeft, bannerRight }: { bannerLeft: THREE.Texture | 
     const wall = new THREE.CylinderGeometry(RADIUS, RADIUS, WALL_H, 96, 1, true)
     const roof = new THREE.ConeGeometry(RADIUS, ROOF_H, 96, 6, true)
     const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, side: THREE.BackSide, roughness: 0.9 })
-    const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, side: THREE.BackSide, roughness: 0.95, color: '#4e4a4c' })
+    const roofMat = new THREE.MeshStandardMaterial({ map: roofTex, side: THREE.BackSide, roughness: 0.9, color: '#9a8d84' })
     const pole = new THREE.CylinderGeometry(0.2, 0.26, 22, 20)
     const poleMat = new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: 0.7 })
     const band = new THREE.CylinderGeometry(0.27, 0.27, 0.16, 20)
-    const gold = new THREE.MeshStandardMaterial({ color: '#4c3e2a', metalness: 0.85, roughness: 0.6 })
+    const gold = new THREE.MeshStandardMaterial({ color: '#c9a45c', metalness: 1, roughness: 0.35 })
     const bulbGeo = new THREE.SphereGeometry(0.075, 8, 6)
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
     const wireMat = new THREE.MeshBasicMaterial({ color: '#1a1410' })
@@ -90,8 +90,8 @@ export function Tent({ bannerLeft, bannerRight }: { bannerLeft: THREE.Texture | 
     const m = inst.current
     const F = 0.1 + 0.9 * stage.flicker
     for (let i = 0; i < bulbs.length; i++) {
-      const k = bulb(i + 1000, t, 0.45) * F * 0.75
-      m.setColorAt(i, tmp.setRGB(1.1 * k, 0.6 * k, 0.36 * k))
+      const k = bulb(i + 1000, t, 0.12) * F * 1.5
+      m.setColorAt(i, tmp.setRGB(1.6 * k, 0.75 * k, 0.32 * k))
     }
     if (m.instanceColor) m.instanceColor.needsUpdate = true
   })

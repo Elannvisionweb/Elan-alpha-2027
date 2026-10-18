@@ -87,8 +87,8 @@ function World({ quality, textures }: { quality: Quality; textures: SceneTexture
   return (
     <>
       <color attach="background" args={['#020102']} />
-      {/* blue-black murk: distance swallows the tent instead of fading to flat black */}
-      <fogExp2 attach="fog" args={['#05070a', 0.05]} />
+      {/* the tent still fades into murk at the back, but the stage stays clear */}
+      <fogExp2 attach="fog" args={['#060304', 0.034]} />
       <CameraRig />
       <Lights shadows={q.shadows} />
       <Tent bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} />
@@ -103,11 +103,11 @@ function World({ quality, textures }: { quality: Quality; textures: SceneTexture
       {q.fog && <HouseHaze />}
       <Apparitions porcelain={textures.porcelainMask} jester={textures.jesterMask} />
       {/* in-scene environment for the gilt and brass — no HDR download needed */}
-      <Environment resolution={128} frames={1} environmentIntensity={0.12}>
-        <Lightformer form="rect" intensity={1.2} color="#6c7a8e" position={[0, 6, 6]} scale={[10, 3, 1]} />
-        <Lightformer form="rect" intensity={1.4} color="#8a0c10" position={[-8, 3, 0]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
-        <Lightformer form="rect" intensity={0.9} color="#5a7088" position={[8, 3, 0]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
-        <Lightformer form="ring" intensity={0.6} color="#8a94a2" position={[0, 9, -4]} scale={3} />
+      <Environment resolution={128} frames={1} environmentIntensity={0.22}>
+        <Lightformer form="rect" intensity={2} color="#d8cdb0" position={[0, 6, 6]} scale={[10, 3, 1]} />
+        <Lightformer form="rect" intensity={1.6} color="#ff2a1a" position={[-8, 3, 0]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
+        <Lightformer form="rect" intensity={1} color="#7fa6c0" position={[8, 3, 0]} rotation-y={-Math.PI / 2} scale={[8, 2, 1]} />
+        <Lightformer form="ring" intensity={1.2} color="#ffe0c0" position={[0, 9, -4]} scale={3} />
       </Environment>
     </>
   )
@@ -129,12 +129,12 @@ function Post({ quality }: { quality: Quality }) {
   return (
     // MSAA render targets come out black on some integrated GPUs, so anti-alias with SMAA instead
     <EffectComposer multisampling={0} enableNormalPass={false}>
-      {/* only genuinely hot sources bloom — the old low threshold put a gold haze over everything */}
-      <Bloom mipmapBlur levels={quality === 'high' ? 6 : 4} intensity={0.6} luminanceThreshold={0.88} luminanceSmoothing={0.12} radius={0.62} />
+      {/* the marquee glow is part of the show */}
+      <Bloom mipmapBlur levels={quality === 'high' ? 6 : 4} intensity={0.95} luminanceThreshold={0.78} luminanceSmoothing={0.2} radius={0.72} />
       <ChromaticAberration offset={offset} radialModulation={false} modulationOffset={0} />
-      <HueSaturation saturation={-0.28} />
-      <BrightnessContrast brightness={-0.03} contrast={0.14} />
-      <Vignette offset={0.14} darkness={1.2} />
+      <HueSaturation saturation={-0.08} />
+      <BrightnessContrast brightness={0} contrast={0.06} />
+      <Vignette offset={0.18} darkness={1.0} />
       {quality === 'high' ? <SMAA /> : <></>}
     </EffectComposer>
   )
@@ -178,7 +178,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
       dpr={dpr}
       shadows={q.shadows ? 'percentage' : false}
       camera={{ fov: 45, near: 0.5, far: 80, position: [0, 4.5, 10] }}
-      gl={{ antialias: !q.post, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.8, stencil: false }}
+      gl={{ antialias: !q.post, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.9, stencil: false }}
       onCreated={(state) => {
         const { gl } = state
         if (import.meta.env.DEV) Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
