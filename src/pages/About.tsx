@@ -1,48 +1,34 @@
-import CategoryIcon from '../components/CategoryIcon'
 import Gallery from '../components/Gallery'
-import { Ornament, SectionHead, Tba } from '../components/page/Ornament'
+import ArtistMarquee from '../components/page/ArtistMarquee'
+import Domains from '../components/page/Domains'
+import { Ornament, SectionHead } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
 import PageHero from '../components/page/PageHero'
-import { isTba } from '../data/fest'
-import { aboutIntro, aboutStatement, history, pillars, stats, themeNote, vision } from '../data/pages/about'
+import Stats from '../components/page/Stats'
+import WordReveal from '../components/page/WordReveal'
+import { festHighlights } from '../data/fest'
+import { aboutIntro, aboutText, socialCause, themeNote } from '../data/pages/about'
 
 export default function About() {
   return (
     <div className="page page--about">
       <PageHero intro={aboutIntro} />
       <PageBody>
-        {/* statement: oversized editorial lines */}
-        <section className="page-section statement" aria-label={aboutStatement.kicker}>
-          <div className="wrap statement__grid">
-            <p className="eyebrow" data-reveal="up">
-              {aboutStatement.kicker}
-            </p>
-            <div className="statement__lines">
-              {aboutStatement.lines.map((l, i) => (
-                <p key={i} className={`statement__line ${i === aboutStatement.lines.length - 1 ? 'is-last' : ''}`} data-reveal="lines">
-                  {l}
-                </p>
-              ))}
-            </div>
+        {/* the fest in one paragraph, lit word by word */}
+        <section className="page-section statement" aria-label="About the fest">
+          <div className="wrap">
+            <WordReveal text={aboutText} className="statement__text" />
           </div>
         </section>
 
-        {/* the four rings */}
-        <section className="page-section page-section--paper" aria-labelledby="pillars-title">
+        <section className="page-section page-section--paper" aria-labelledby="stats-title">
           <div className="wrap">
-            <SectionHead id="pillars-title" eyebrow="Four Rings" title="One Big Top" lede="A techno-cultural fest: the stage and the lab share one tent." />
-            <ul className="pillars" data-reveal="stagger">
-              {pillars.map((p) => (
-                <li key={p.title} className="pillar">
-                  <span className="pillar__no">{p.no}</span>
-                  <CategoryIcon id={p.icon} className="pillar__icon" />
-                  <h3 className="pillar__title">{p.title}</h3>
-                  <p className="pillar__text">{p.text}</p>
-                </li>
-              ))}
-            </ul>
+            <SectionHead id="stats-title" eyebrow="By the Numbers" title="The Fest in Figures" align="center" />
+            <Stats items={festHighlights} />
           </div>
         </section>
+
+        <Domains />
 
         {/* this edition's theme */}
         <section className="page-section theme" aria-labelledby="theme-title">
@@ -66,51 +52,19 @@ export default function About() {
           </div>
         </section>
 
-        {/* headline numbers */}
-        <section className="page-section page-section--paper" aria-labelledby="stats-title">
-          <div className="wrap">
-            <SectionHead id="stats-title" eyebrow="By the Numbers" title="The Fest in Figures" align="center" />
-            <dl className="stats" data-reveal="stagger">
-              {stats.map((s) => (
-                <div key={s.label} className="stat">
-                  <dt>{s.label}</dt>
-                  <dd>{isTba(s.value) ? <Tba /> : <span className="stat__value display">{s.value}</span>}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        </section>
+        <ArtistMarquee />
 
-        {/* past editions */}
-        <section className="page-section" aria-labelledby="history-title">
-          <div className="wrap">
-            <SectionHead id="history-title" eyebrow="Past Editions" title="The Show So Far" lede="Previous themes and highlights will be added here." />
-            <ol className="timeline">
-              <i className="timeline__rule" aria-hidden data-reveal="draw" />
-              {history.map((h, i) => (
-                <li key={i} className="timeline__item" data-reveal="up">
-                  <span className="timeline__year">{isTba(h.year) ? <Tba label="Year TBA" /> : h.year}</span>
-                  <h3 className="timeline__title">{h.title}</h3>
-                  <p className="timeline__text">{h.text}</p>
-                </li>
+        {/* told plainly: this one is not part of the act */}
+        <section className="page-section page-section--paper cause" aria-labelledby="cause-title">
+          <div className="wrap cause__grid">
+            <SectionHead id="cause-title" eyebrow="Beyond the Stage" title={socialCause.title} />
+            <div className="cause__text">
+              {socialCause.text.map((p) => (
+                <p key={p} data-reveal="lines">
+                  {p}
+                </p>
               ))}
-            </ol>
-          </div>
-        </section>
-
-        {/* vision */}
-        <section className="page-section vision" aria-label="Our vision">
-          <div className="wrap vision__inner">
-            <span className="vision__mark display" aria-hidden>
-              “
-            </span>
-            <blockquote>
-              <p className="vision__quote" data-reveal="lines">
-                {vision.quote}
-              </p>
-              <footer className="vision__by script">— {vision.by}</footer>
-            </blockquote>
-            <Tba label="Vision statement to be added" />
+            </div>
           </div>
         </section>
 

@@ -1,12 +1,11 @@
+import { fest } from '../fest'
+import { domains } from './about'
 import type { PageIntro } from './types'
+import { zonalContacts, zonalsEmail } from './zonals'
 
-/**
- * CONTACT — the roles follow the official site's structure; names, phone numbers
- * and role emails are PLACEHOLDERS (teams change every year). The general email,
- * social accounts and address live in fest.ts (verified).
- */
+/** CONTACT — emails, phone numbers and names from the fest's current site. */
 export const contactIntro: PageIntro = {
-  act: 'Act VII',
+  act: 'Act VIII',
   eyebrow: 'Contact Us',
   title: 'Find Us After Dark',
   script: 'someone is always awake',
@@ -14,26 +13,12 @@ export const contactIntro: PageIntro = {
   art: { src: '/assets/watcher.webp', alt: 'A pale, staring face painted in black and white', w: 831, h: 831 },
 }
 
-export interface Contact {
-  role: string
-  name: string
-  email: string
-  phone: string
-}
-
-/** PLACEHOLDER: fill name / email / phone for each person. */
-export const contacts: Contact[] = [
-  { role: 'Overall Coordinator', name: '', email: '', phone: '' },
-  { role: 'Overall Coordinator', name: '', email: '', phone: '' },
-  { role: 'Sponsorship', name: '', email: '', phone: '' },
-  { role: 'Sponsorship', name: '', email: '', phone: '' },
-  { role: 'PR & Outreach', name: '', email: '', phone: '' },
-  { role: 'PR & Outreach', name: '', email: '', phone: '' },
+export const inboxes = [
+  { label: 'General & business queries', email: fest.contactEmail },
+  { label: 'Zonals & outreach', email: zonalsEmail },
 ]
 
-/** Which inbox handles what — PLACEHOLDER routing; the general address is verified. */
-export const queryTypes = [
-  { label: 'General & business queries', key: 'general' as const },
-  { label: 'Sponsorship', key: 'role' as const, role: 'Sponsorship' },
-  { label: 'PR & outreach', key: 'role' as const, role: 'PR & Outreach' },
-]
+export const zonalDesk = { title: 'Zonal Eliminations desk', people: zonalContacts }
+
+/** The people most often asked for, taken from the domains on the About page. */
+export const team = ['overall', 'sponsorship', 'public-relations'].flatMap((id) => domains.find((d) => d.id === id)?.heads ?? [])

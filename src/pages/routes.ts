@@ -9,6 +9,7 @@ const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/': () => import('./Home'),
   '/about': () => import('./About'),
   '/events': () => import('./EventsPage'),
+  '/zonals': () => import('./Zonals'),
   '/competitions': () => import('./Competitions'),
   '/workshops': () => import('./Workshops'),
   '/accommodation': () => import('./Accommodation'),

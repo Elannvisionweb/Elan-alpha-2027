@@ -7,6 +7,13 @@
  *   ribbon teal          → vintage signage ribbons
  *   rose & azure         → the two harlequins
  */
+/* Pirata One's zero has an inner stroke and reads as an 8 ("Jan 10" as "Jan 18"), so digits come from this */
+@font-face {
+  font-family: 'Gothic Digits';
+  src: url('../../node_modules/@fontsource/germania-one/files/germania-one-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+0030-0039;
+}
 :root {
   /* colour */
   --ink: #060405;
@@ -33,6 +40,7 @@
 
   /* type */
   --f-display: 'Rye', 'Georgia', serif;
+  --f-gothic: 'Gothic Digits', 'Pirata One', 'Rye', serif; /* closest match to the design's lettering */
   --f-editorial: 'Cormorant Garamond', 'Georgia', serif;
   --f-script: 'Pinyon Script', cursive;
   --f-eerie: 'Creepster', 'Impact', sans-serif;

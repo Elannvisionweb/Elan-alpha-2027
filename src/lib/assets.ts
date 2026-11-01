@@ -9,6 +9,9 @@ const IMAGES = {
   jesterMask: '/assets/jester-mask.webp',
   porcelainMask: '/assets/porcelain-mask.webp',
   watcherFace: '/assets/watcher-face.webp',
+  signpost: '/assets/design/signpost.webp',
+  clownHead: '/assets/design/clown-head.webp',
+  clownTongue: '/assets/design/clown-tongue.webp',
 } as const
 
 export type ImageKey = keyof typeof IMAGES
@@ -16,6 +19,8 @@ export type SceneImages = Record<ImageKey, HTMLImageElement | null>
 
 const FONTS = [
   '400 1em Rye',
+  '400 1em "Pirata One"',
+  '400 1em "Gothic Digits"',
   '400 1em "Pinyon Script"',
   '400 1em Creepster',
   'italic 500 1em "Cormorant Garamond"',
@@ -75,7 +80,7 @@ export async function preloadHero(
       .finally(tick),
   )
   const fontPromises = FONTS.map((f) =>
-    withTimeout(document.fonts?.load(f) ?? Promise.resolve(), TASK_TIMEOUT)
+    withTimeout(document.fonts?.load(f, 'A0') ?? Promise.resolve(), TASK_TIMEOUT)
       .catch(() => failures.push(f))
       .finally(tick),
   )

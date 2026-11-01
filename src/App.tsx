@@ -28,7 +28,7 @@ function PageMounted({ path }: { path: string }) {
 
   useEffect(() => {
     const route = ROUTES.find((r) => r.path === path)
-    document.title = route?.title ?? 'Page not found · ELAN'
+    document.title = route?.title ?? 'Page not found · Elan & nVision'
     const stopSkew = initVelocitySkew()
     let hashTimer = 0
     if (window.location.hash) hashTimer = window.setTimeout(() => scrollToTarget(window.location.hash), 400)

@@ -90,11 +90,11 @@ function HangingMoonAndStars() {
   const top = 10.6
   return (
     <group>
-      <group ref={moon} position={[4.65, 6.2, -2.5]}>
+      <group ref={moon} position={[-1.15, 4.95, -3.0]} scale={0.62}>
         <mesh geometry={res.moonGeo} material={res.moonMat} rotation={[0, -0.2, 0.05]} castShadow />
         {[-0.75, 0.85].map((x, i) => {
           const y0 = i === 0 ? 1.45 : 0.9
-          const len = top - 6.2 - y0
+          const len = (top - 4.95) / 0.62 - y0
           return <mesh key={x} geometry={res.wireGeo} material={res.wire} position={[x, y0 + len / 2, 0]} scale={[1, len, 1]} />
         })}
       </group>
@@ -305,7 +305,7 @@ function PorcelainFigure({ map, shadows }: { map: THREE.Texture | null; shadows:
     h.rotation.x = THREE.MathUtils.damp(h.rotation.x, stage.cursorY * 0.15, 1.2, dt)
   })
   return (
-    <group ref={body} position={[4.4, STAGE_TOP, -1.35]} rotation={[0, -0.25, 0]} scale={1.12}>
+    <group ref={body} position={[2.75, STAGE_TOP, -2.0]} rotation={[0, -0.25, 0]} scale={1.12}>
       <mesh geometry={res.robe} material={res.cloth} castShadow={shadows} receiveShadow />
       <mesh geometry={res.ruff} material={res.ruffMat} position={[0, 2.34, 0]} scale={[0.75, 0.9, 0.75]} />
       <group ref={head} position={[0, 2.82, 0]}>
@@ -367,7 +367,7 @@ function HangingJesterMask({ map }: { map: THREE.Texture | null }) {
   const y = 4.9
   const len = top - y - res.h * 0.4
   return (
-    <group ref={g} position={[-4.2, y, -1.0]}>
+    <group ref={g} position={[-5.75, y, -1.0]}>
       <mesh geometry={res.geo} material={res.mat} castShadow />
       <mesh geometry={res.geo} material={res.back} />
       {[-0.55, 0.55].map((x) => (
@@ -444,10 +444,10 @@ function Balls({ shadows, withHeroBall }: { shadows: boolean; withHeroBall: bool
   })
   const balls = useMemo(() => {
     const b: { p: [number, number, number]; r: number; m: number }[] = [
-      { p: [-2.6, 0, 1.05], r: 0.52, m: 0 },
-      { p: [5.75, 0, 1.15], r: 0.34, m: 1 },
+      { p: [-4.75, 0, 1.45], r: 0.52, m: 0 },
+      { p: [6.55, 0, 1.2], r: 0.34, m: 1 },
       { p: [-6.1, 0, 0.35], r: 0.4, m: 2 },
-      { p: [2.7, 0, 0.55], r: 0.24, m: 0 },
+      { p: [2.35, 0, 1.1], r: 0.24, m: 0 },
     ]
     if (withHeroBall) b.push({ p: [-4.35, 0, -1.2], r: 0.78, m: 0 })
     return b

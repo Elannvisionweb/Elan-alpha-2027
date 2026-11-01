@@ -158,12 +158,14 @@
   color: rgb(230 220 198 / 0.62);
 }
 .poster__name {
-  font-family: var(--f-display);
-  font-size: clamp(2.6rem, 9svh, 4.6rem);
-  line-height: 0.95;
-  margin-top: 2%;
-  color: #e6dcc4;
-  text-shadow: 0.03em 0.03em 0 #8a0f15, 0.06em 0.06em 0 #4a070b, 0.09em 0.09em 0 #1a0204, 0 0 0.6em rgb(255 190 120 / 0.18);
+  width: 86%;
+  margin: 2% auto 0;
+}
+.poster__name img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0.12rem 0.12rem 0 #8a0f15) drop-shadow(0.12rem 0.12rem 0 #4a070b);
 }
 .poster__theme {
   font-family: var(--f-eerie);

@@ -18,13 +18,14 @@ npm run lint
 | Route | Page (`src/pages/`) | Content (`src/data/pages/`) |
 | --- | --- | --- |
 | `/` | `Home.tsx` — loader, 3D stage, story sections, "Choose your act" index | `../fest.ts` |
-| `/about` | `About.tsx` — statement, four pillars, theme, figures, past editions, vision, gallery | `about.ts` |
-| `/events` | `EventsPage.tsx` — headliner veils, poster wall (pro shows, performances, attractions, activities), schedule | `events.ts` |
+| `/about` | `About.tsx` — the fest in scroll-lit text, figures, domains & leadership dealt as playing cards, theme, past artists, social cause, gallery | `about.ts` |
+| `/events` | `EventsPage.tsx` — "To Be Announced Soon", what pronites, workshops, informals and Nexus are (sideways scroll), veiled headliners | `events.ts` |
+| `/zonals` | `Zonals.tsx` — prize count-up, the carnival wheel that scroll turns through the five competitions, how it works, perks, figures, contacts | `zonals.ts` |
 | `/competitions` | `Competitions.tsx` — category rings (filter), entry-ticket board, rulebook sheet, how to take part | `competitions.ts` |
-| `/workshops` | `Workshops.tsx` — one editorial row per session with its details and registration | `workshops.ts` |
-| `/accommodation` | `Accommodation.tsx` — facilities, stay options, getting here, guides, FAQ | `accommodation.ts` |
+| `/workshops` | `Workshops.tsx` — each workshop's poster held in place while its details scroll past | `workshops.ts` |
+| `/accommodation` | `Accommodation.tsx` — what is included, charges and ID, getting to IITH with a map, FAQ | `accommodation.ts` |
 | `/sponsors` | `SponsorsPage.tsx` — tiered marquee, why partner, sponsorship contact | `sponsors.ts` |
-| `/contact` | `Contact.tsx` — who to write to, team cards, address and map, socials | `contact.ts` |
+| `/contact` | `Contact.tsx` — inboxes, zonals desk, team, address and map, socials | `contact.ts` |
 | anything else | `NotFound.tsx` | — |
 
 - Routing is a small History-API router (`src/lib/router.tsx`: `Link`, `navigate`, `usePath`). The site map — paths, nav
@@ -42,8 +43,9 @@ npm run lint
 - `PageHero` — the top of every inner page: act number, letter-by-letter headline, script line, theme art in a lit arch.
 - `PageBody` + `useReveals` — scroll animation by attribute: `data-reveal="chars|lines|up|stagger|mask|draw"` and
   `data-parallax="n"`. Uses the same GSAP curves as the home page and does nothing under reduced motion.
-- `SectionHead`, `Ornament`, `Tba` (the dashed "To be announced" stamp), `DetailDialog` (the playbill sheet), `Faq`.
-- Styles: `page.css` (tokens from `src/styles/tokens.css`). Nav and footer are shared by every page.
+- `SectionHead`, `Ornament`, `Tba` (the dashed "To be announced" stamp), `DetailDialog` (the playbill sheet), `Faq`,
+  `Stats` (count-up figures), `ArtistMarquee`, `WordReveal` (text lit word by word), `PlayingCard`, `Domains`.
+- Styles: `page.css` and `content.css` (tokens from `src/styles/tokens.css`). Nav and footer are shared by every page.
 
 ## Home page
 
@@ -59,7 +61,16 @@ npm run lint
      momentum; limits keep the camera inside the closed stage house so no empty space is ever shown.
      On touch, a sideways swipe explores and a vertical swipe still scrolls the page.
    - **Intro:** spotlight on the closed curtain → curtains part → lights come up, candles catch one by one →
-     the extruded **ELAN** marquee is lowered from the fly on chains and its bulbs sputter on.
+     the **ELAN & NVISION** marquee (the design's lettering, traced and extruded) is lowered from the fly on chains, its bulbs
+     sputter on, and the clown bursts out of his box.
+   - **Signpost** (`src/three/Signpost.tsx`): the design's signpost as a brass post with four thick, separately swinging signs and
+     a real bulb on every painted one. The board shows a live countdown to `fest.startsAt`. Clicking **About**, **Theme** or **Pronite**
+     leans the camera in and opens a ticket overlay.
+   - **Ticket overlay** (`src/components/TicketDialog.tsx`, content in `src/data/pages/home.ts`): a real page over the stage with live text,
+     not an image. Back or Esc tears off the ringmaster's stub and drops it away. The same tickets open from text buttons for
+     keyboards, screen readers, phones and the no-WebGL stage.
+   - **Clown** (`src/three/Clown.tsx`): a built jack-in-the-box with hinged flaps and a working spring. The painted head is sculpted into relief,
+     with a real nose, burning eyes and a moving tongue. He lunges now and then, and if you click him.
    - **Set dressing:** sculpted relief masks from the reference art (see-through eye holes), the porcelain-masked
      figure, a self-rocking chair, haunted mirror, jack-in-the-box, chandelier, lanterns, chains, cobwebs, torn bunting,
      abandoned follow-spot rig. GLB props are CC0 from Poly Haven — see `public/models/CREDITS.md`.
@@ -87,11 +98,21 @@ curtain whoosh made with Web Audio (no audio files). Nothing plays until the vis
 
 - Fest-wide facts are in `src/data/fest.ts`, and each page's content is in `src/data/pages/<page>.ts`. Replace values in place;
   no component code needs to change. Empty values render as "To be announced", and empty links hide their button.
-- **Verified** (from the official site, elan.org.in): the fest's identity (Elan & nVision, IIT Hyderabad's three-day
-  techno-cultural fest), the general email, the official social accounts, the campus address and the directions to campus.
-- **Placeholders:** the year (2027), the theme title, and every event, competition, workshop, headliner, sponsor, contact person,
-  price, date, venue, registration and rulebook link. Each is marked in its data file and shown as TBA or "Placeholder" in the UI.
-  Sponsors are an empty list, so the marquee shows open slots.
+- **From the fest's current site** (`Elan_Beta_Hosted-main`): About text, domains and heads, fest figures, past artists, social cause, Zonal Eliminations,
+  workshops, accommodation details and FAQ, emails and phone numbers.
+- **From the design:** the dates (January 8, 9, 10). The year 2027 in `fest.startsAt` matches the zonals' "Elan & nVision 2027".
+- **Placeholders:** the competitions list (slots until this year's are published), sponsors (an empty list, so the marquee shows open slots), the events
+  line-up, the sponsorship brochure, and the theme story. Each is marked in its data file and shown as TBA in the UI.
+- **No photographs from past editions.** The gallery and Events page use the theme artwork; `public/assets/site/` holds only this year's zonal art and workshop posters
+  (`python scripts/prep-site-content.py <assets folder>` regenerates them).
+
+## Design art
+
+The design files are in `design-refs/hero-2027/`. `python scripts/prep-design-art.py` turns them into what the site uses: the traced lettering,
+the signpost and clown cut-outs, the painted bulb positions, the clean ticket paper and the ringmaster stub (written to
+`public/assets/design/` and `src/three/art/`). It only needs re-running if that art changes. Live text uses Pirata One (closest match to the
+design's lettering, with digits from Germania One because Pirata's zero reads as an 8) and Gelasio (the ticket's body text). `node scripts/hero-design.mjs <url> <outDir> [--mobile]` clicks the real 3D About sign and
+checks the overlay.
 
 ## Fallbacks & performance
 

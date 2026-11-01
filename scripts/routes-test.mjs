@@ -14,6 +14,7 @@ const browser = await chromium.launch({ executablePath: exe, headless: true, arg
 const ROUTES = [
   ['/about', 'Behind the Curtain'],
   ['/events', 'The Programme'],
+  ['/zonals', 'Zonal Eliminations'],
   ['/competitions', 'Enter the Ring'],
   ['/workshops', 'The Apprentice Hall'],
   ['/accommodation', 'Rest Among Us'],
@@ -102,16 +103,16 @@ for (const [label, viewport, extra] of [
   await p.waitForTimeout(300)
   await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
   await p.waitForFunction(() => location.pathname === '/events' && document.querySelector('h1')?.textContent === 'The Programme', null, { timeout: 8000 })
-  const ev = await p.evaluate(() => ({ posters: document.querySelectorAll('.poster').length, tickets: document.querySelectorAll('.cticket').length, schedule: !!document.getElementById('schedule'), y: scrollY }))
-  ok(ev.posters > 0 && ev.tickets === 0 && ev.schedule, `nav → /events: posters ${ev.posters}, schedule ${ev.schedule}, no competition tickets`)
+  const ev = await p.evaluate(() => ({ posters: document.querySelectorAll('.ekind').length, tickets: document.querySelectorAll('.cticket').length, schedule: !!document.querySelector('.tbas'), y: scrollY }))
+  ok(ev.posters > 0 && ev.tickets === 0 && ev.schedule, `nav → /events: ${ev.posters} event cards, to-be-announced band ${ev.schedule}, no competition tickets`)
   await p.waitForTimeout(1200)
   await p.click('.nav__links a[href="/competitions"]')
   await p.waitForFunction(() => location.pathname === '/competitions' && document.querySelector('h1')?.textContent === 'Enter the Ring', null, { timeout: 8000 })
   await p.waitForTimeout(1400)
-  const cp = await p.evaluate(() => ({ posters: document.querySelectorAll('.poster').length, tickets: document.querySelectorAll('.cticket').length, rings: document.querySelectorAll('.ring').length, y: scrollY, title: document.title }))
-  ok(cp.tickets === 10 && cp.posters === 0 && cp.rings === 3, `nav → /competitions: tickets ${cp.tickets}, rings ${cp.rings}, no event posters`)
+  const cp = await p.evaluate(() => ({ posters: document.querySelectorAll('.ekind').length, tickets: document.querySelectorAll('.cticket').length, rings: document.querySelectorAll('.ring').length, y: scrollY, title: document.title }))
+  ok(cp.tickets === 10 && cp.posters === 0 && cp.rings === 3, `nav → /competitions: tickets ${cp.tickets}, rings ${cp.rings}, no event cards`)
   ok(cp.y === 0, `nav → /competitions: starts at top (y=${cp.y})`)
-  ok(cp.title === 'Competitions · ELAN', `document.title "${cp.title}"`)
+  ok(cp.title === 'Competitions · Elan & nVision', `document.title "${cp.title}"`)
   // filter + detail sheet
   await p.evaluate(() => document.querySelector('.rings').scrollIntoView({ block: 'center' }))
   await p.waitForTimeout(1600)
@@ -148,7 +149,7 @@ for (const [label, viewport, extra] of [
   await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
   const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
   ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
-  ok(home.bill === 7, `home: "Choose your act" lists ${home.bill} pages`)
+  ok(home.bill === 8, `home: "Choose your act" lists ${home.bill} pages`)
   await p.waitForTimeout(800)
   await p.screenshot({ path: path.join(out, 'home-ready.png') })
   // go via the home bill to /workshops

@@ -1,63 +1,125 @@
-import { TBA } from '../fest'
 import type { PageIntro } from './types'
 
-/**
- * ABOUT US — VERIFIED lines are paraphrased from the official site (elan.org.in).
- * Everything marked PLACEHOLDER waits for the organising team.
- */
+/** ABOUT US — wording from the design and the fest's current site (Frontend/src/data/about_data.js). */
 export const aboutIntro: PageIntro = {
   act: 'Act I',
   eyebrow: 'About Us',
   title: 'Behind the Curtain',
   script: 'who keeps the lamps lit',
-  // VERIFIED (paraphrased): Elan & nVision is IIT Hyderabad's annual techno-cultural fest
-  intro:
-    'Elan & nVision is the annual techno-cultural festival of IIT Hyderabad — three days of competitions, performances and concerts, built by students, for everyone who walks through the gates.',
+  intro: 'Elan & nVision is the annual techno-cultural fest of IIT Hyderabad.',
   art: { src: '/assets/harlequins.webp', alt: 'Two harlequin performers face each other beneath a burst of stars', w: 1466, h: 794 },
 }
 
-/** Opening statement — PLACEHOLDER copy, written in the theme's voice. */
-export const aboutStatement = {
-  kicker: 'The fest',
-  lines: [
-    'Every year the campus stops being a campus.',
-    'For three days it becomes a stage — for code and choreography, robots and rhyme, music loud enough to move the tent poles.',
-    'This edition, the lights go down on something stranger.',
-  ],
-}
-
-/** What the fest is made of. Copy is PLACEHOLDER; pillars follow the techno-cultural format. */
-export const pillars = [
-  { no: 'I', title: 'Culture', icon: 'theatre' as const, text: 'Dance, music, drama, art and the performances that fill the main stage. Detailed description to be added.' },
-  { no: 'II', title: 'Technology', icon: 'tech' as const, text: 'Hackathons, robotics, coding challenges and exhibitions from across the country. Detailed description to be added.' },
-  { no: 'III', title: 'Words', icon: 'literary' as const, text: 'Quizzes, debates, open mics and stories told in the dark. Detailed description to be added.' },
-  { no: 'IV', title: 'Spectacle', icon: 'music' as const, text: 'Concerts, pro shows and the nights nobody forgets. Detailed description to be added.' },
-]
+/** The full About text, also shown on the About ticket on the home stage. */
+export const aboutText =
+  'Elan & nVision is the annual techno-cultural fest of IIT Hyderabad. It is a celebration of the stories, the melodies, and the memories that bring us together, as well as the technology and innovation that propels us forward. Elan & nVision offers to all those who attend, the exciting opportunity to witness some of the best aspects of student life, including, but not limited to, enthralling competitions, exhilarating performances and electrifying concerts, all jam-packed into three days.'
 
 /** The theme for this edition. */
 export const themeNote = {
   title: 'This year: The Evil Circus',
-  text: 'A travelling circus that arrived one night and never quite left. Cracked porcelain, painted grins, a marquee that hums with the wrong kind of electricity. Full theme story to be added.',
+  text: 'A travelling circus that arrived one night and never quite left. Cracked porcelain, painted grins, a marquee that hums with the wrong kind of electricity.',
 }
 
-/** Past editions — PLACEHOLDER rows; add real years, themes and highlights. */
-export const history = [
-  { year: TBA, title: 'Edition — to be added', text: 'Theme, highlights and footfall of a past edition.' },
-  { year: TBA, title: 'Edition — to be added', text: 'Theme, highlights and footfall of a past edition.' },
-  { year: TBA, title: 'Edition — to be added', text: 'Theme, highlights and footfall of a past edition.' },
-  { year: TBA, title: 'Edition — to be added', text: 'Theme, highlights and footfall of a past edition.' },
+export interface Head {
+  name: string
+  role: string
+}
+
+export interface Domain {
+  id: string
+  name: string
+  tagline: string
+  description: string
+  heads: Head[]
+}
+
+const heads = (role: string, ...names: string[]): Head[] => names.map((name) => ({ name, role }))
+
+export const domains: Domain[] = [
+  {
+    id: 'overall',
+    name: 'Overall Coordinators',
+    tagline: 'Vision, Strategy & Festival Direction',
+    description: 'Leading the overarching vision, administrative synergy, and seamless inter-domain execution of Elan & nVision.',
+    heads: heads('Overall Coordinator', 'Dhruv Goyal', 'Sai Midhun'),
+  },
+  {
+    id: 'competitions',
+    name: 'Competitions',
+    tagline: 'National Arenas of Skill & Innovation',
+    description: 'Curating national-level technical tournaments, cultural battles, robotics challenges, and high-stakes competitions.',
+    heads: heads('Competitions Head', 'Anushka Gupta', 'Gourish Dusa'),
+  },
+  {
+    id: 'creatives',
+    name: 'Creatives',
+    tagline: 'Design Language, Artistry & Visual Identity',
+    description: 'Crafting festival visual aesthetics, branding, campus decor, installations, and digital creative assets.',
+    heads: heads('Creatives Head', 'Swara Ashok', 'Aman Krishna Marandi'),
+  },
+  {
+    id: 'events',
+    name: 'Events',
+    tagline: 'Flagship Showcases & Cultural Experiences',
+    description: 'Orchestrating signature stage acts, pro-talks, workshops, literary exhibitions, and engaging cultural experiences.',
+    heads: heads('Events Head', 'G. Srihaas', 'Manogna Parvathareddy', 'K. Akhil'),
+  },
+  {
+    id: 'finance-logistics',
+    name: 'Finance & Logistics',
+    tagline: 'Budgeting, Procurement & Strategic Operations',
+    description: 'Managing multi-tier accounts, fiscal compliance, inventory logistics, and seamless infrastructure procurement.',
+    heads: heads('Finance & Logistics Head', 'Karthika Boddupally'),
+  },
+  {
+    id: 'public-relations',
+    name: 'Public Relations, Outreach & Multimedia',
+    tagline: 'Public Diplomacy, Digital Media & Brand Reach',
+    description: 'Amplifying festival presence across global institutions, media houses, cinematic video production, and social channels.',
+    heads: heads('PR, Outreach & Multimedia Head', 'Kruti Mandovra', 'Ansika Savireddy', 'Prashant Kumar'),
+  },
+  {
+    id: 'production-pronites',
+    name: 'Production & Pronites',
+    tagline: 'Mega Concerts, Sound Engineering & Stage Craft',
+    description: 'Executing high-octane celebrity concert nights, arena sound design, lighting rigs, and professional artist hospitality.',
+    heads: heads('Production & Pronites Head', 'Shreesh Kumar'),
+  },
+  {
+    id: 'sponsorship',
+    name: 'Sponsorship',
+    tagline: 'Corporate Alliances & Strategic Capital',
+    description: 'Securing major industry partnerships, brand sponsorships, co-branding activations, and long-term benefactor relations.',
+    heads: heads('Sponsorship Head', 'Shreedhanvi Yadlapally', 'Ameye Khonde', 'Satya Chopra'),
+  },
+  {
+    id: 'web',
+    name: 'Web',
+    tagline: 'Digital Architecture & Cyber Systems',
+    description: 'Architecting the official web portals, ticketing workflows, interactive interfaces, and core digital systems.',
+    heads: heads('Web Head', 'Preetham'),
+  },
+  {
+    id: 'hospitality-transport',
+    name: 'Hospitality & Transport',
+    tagline: 'Campus Welcome, Accommodation & Mobility',
+    description: 'Ensuring guest comfort, hospitality lounges, transportation networks, campus reception, and 24/7 participant assistance.',
+    heads: heads('Hospitality & Transport Head', 'A. Sai Tejeswar Reddy', 'Charan Rongali'),
+  },
+  {
+    id: 'infra-security',
+    name: 'Infra & Security',
+    tagline: 'Campus Infrastructure, Power Grids & Security Protocols',
+    description: 'Powering physical grounds, structural installations, rapid-response safety networks, power backup, and access control.',
+    heads: heads('Infra & Security Head', 'Pavan Dev'),
+  },
 ]
 
-/** Headline numbers — PLACEHOLDER: fill `value` once confirmed. */
-export const stats = [
-  { label: 'Days of the fest', value: '3' }, // VERIFIED: three-day format
-  { label: 'Footfall', value: TBA },
-  { label: 'Competitions', value: TBA },
-  { label: 'Prize pool', value: TBA },
-]
-
-/** Vision / mission — PLACEHOLDER */
-export const vision = {
-  quote: 'Our vision statement will be written here by the organising team.',
-  by: 'The organising team',
+export const socialCause = {
+  title: 'Social Cause',
+  text: [
+    'Every year, we have a social theme for our fest in support of a community cause. The main fest features talks given by prominent people who wish to support the cause. Meanwhile we do our fair share of engagement through social media campaigns and raising money through charity for the cause.',
+    'Last year the social cause theme was ‘Healing little hearts’, an endeavour launched by the Elan & nVision team to make sure that little children get the medical help they so rightly deserve. Every year, thousands of innocent children perish due to lack of medical care. We at Elan & nVision hope to do our best to change this grim reality. We believe every child has a right to a healthy life, and it is our duty as a society to make that happen.',
+    'As part of this initiative, we organized talks and seminars to spread awareness among the student community here at IITH. We also collected money through charity to fund local orphanages.',
+  ],
 }

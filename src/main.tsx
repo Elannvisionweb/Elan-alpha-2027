@@ -1,4 +1,6 @@
 import '@fontsource/rye/400.css'
+import '@fontsource/pirata-one/400.css'
+import '@fontsource/gelasio/400.css'
 import '@fontsource/pinyon-script/400.css'
 import '@fontsource/creepster/400.css'
 import '@fontsource/cormorant-garamond/500.css'

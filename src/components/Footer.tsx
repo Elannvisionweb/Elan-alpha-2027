@@ -3,7 +3,7 @@ import { fest, hasRegistration } from '../data/fest'
 import { gsap, revealChars, revealLines, scrollToTarget, useGSAP } from '../lib/motion'
 import { ROUTES } from '../data/nav'
 import { Link } from '../lib/router'
-import { Emblem } from './Nav'
+import { Logo } from './Nav'
 import TentEdge from './TentEdge'
 import './footer.css'
 
@@ -79,8 +79,7 @@ export default function Footer() {
         <div className="wrap finale__cols">
           <div className="finale__brand">
             <Link to="/" className="finale__logo" aria-label={`${fest.name} — home`}>
-              <Emblem size={44} />
-              <span>{fest.name}</span>
+              <Logo height={64} />
             </Link>
             <p className="script">{fest.theme}</p>
             <p className="finale__small">{fest.tagline}</p>

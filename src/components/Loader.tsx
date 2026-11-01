@@ -269,7 +269,9 @@ export default function Loader() {
           <div className="poster__body">
             <p className="poster__admit">Admit One · No Refunds · No Exit</p>
             <p className="poster__presents">The management regrets to present</p>
-            <p className="poster__name">{fest.name}</p>
+            <h2 className="poster__name">
+              <img src="/assets/design/title.svg" alt={fest.name} width={824} height={138} />
+            </h2>
             <p className="poster__theme">{fest.theme}</p>
 
             <div className="poster__stage">

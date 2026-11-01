@@ -8,14 +8,9 @@ import { Link, usePath } from '../lib/router'
 import SoundToggle from './SoundToggle'
 import './nav.css'
 
-export function Emblem({ size = 40 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className="emblem">
-      <circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" strokeWidth="1.5" opacity=".5" />
-      <path d="M32 7l4.6 13.6L50 15l-5.6 13.4L57 32l-12.6 3.6L50 49l-13.4-5.6L32 57l-4.6-13.6L14 49l5.6-13.4L7 32l12.6-3.6L14 15l13.4 5.6z" fill="currentColor" />
-      <circle cx="32" cy="32" r="8" fill="#b3262b" />
-    </svg>
-  )
+/** The fest's logo (design-refs/hero-2027/logo.jpg, cut out). */
+export function Logo({ height = 46 }: { height?: number }) {
+  return <img className="logo" src="/assets/design/logo.webp" alt="" width={Math.round((height * 324) / 158)} height={height} style={{ height }} />
 }
 
 export default function Nav() {
@@ -72,9 +67,7 @@ export default function Nav() {
   return (
     <header ref={root} className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
       <Link className="nav__brand" to="/" aria-label={`${fest.name} — home`} aria-current={isCurrent('/')}>
-        <Emblem size={34} />
-        <span className="nav__word">{fest.name}</span>
-        <span className="nav__year">’{fest.year.slice(-2)}</span>
+        <Logo />
       </Link>
       <nav aria-label="Primary">
         <ul className="nav__links">

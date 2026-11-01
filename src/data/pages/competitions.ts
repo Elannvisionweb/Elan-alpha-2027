@@ -7,7 +7,7 @@ import type { IconId, PageIntro, Tone } from './types'
  * every entry is a PLACEHOLDER slot to be replaced with this year's line-up.
  */
 export const competitionsIntro: PageIntro = {
-  act: 'Act III',
+  act: 'Act IV',
   eyebrow: 'Competitions',
   title: 'Enter the Ring',
   script: 'only one walks out with the crown',

@@ -34,7 +34,6 @@ html.has-cursor * {
   margin: -19px 0 0 -19px;
   border-radius: 50%;
   border: 1px solid rgb(230 220 198 / 0.45);
-  display: grid;
   place-items: center;
   transition: width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out), background 0.45s, border-color 0.45s;
 }
@@ -75,4 +74,20 @@ html.has-cursor * {
   width: 30px;
   height: 30px;
   margin: -15px 0 0 -15px;
+}
+
+/*
+ * A modal <dialog> sits in the browser's top layer, above any z-index, so the drawn
+ * cursor would be hidden behind it. While one is open the real pointer comes back.
+ */
+html.has-cursor:has(dialog[open]),
+html.has-cursor:has(dialog[open]) * {
+  cursor: auto !important;
+}
+html.has-cursor:has(dialog[open]) dialog :is(a, button, [role='button']) {
+  cursor: pointer !important;
+}
+html.has-cursor:has(dialog[open]) .cursor-dot,
+html.has-cursor:has(dialog[open]) .cursor-ring {
+  display: none;
 }

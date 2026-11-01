@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { lastInteraction, stage } from '../lib/store'
+import { SIGN_POS } from './Signpost'
 
 /** Orbit limits (degrees). The stage house is closed on every side within these. */
 export const YAW_MAX = 24
@@ -13,6 +14,8 @@ const deg = THREE.MathUtils.degToRad
 const tmpA = new THREE.Vector3()
 const SEAM_POS = new THREE.Vector3(0, 4.6, 4.2)
 const SEAM_AIM = new THREE.Vector3(0, 4.6, 0)
+const FOCUS_AIM = new THREE.Vector3(SIGN_POS.x, 3.4, SIGN_POS.z)
+const FOCUS_POS = new THREE.Vector3(SIGN_POS.x * 0.72, 3.9, SIGN_POS.z + 7.4)
 const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b)
 
 /**
@@ -23,7 +26,8 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 function framing(aspect: number) {
   const k = THREE.MathUtils.clamp((aspect - 0.45) / (1.3 - 0.45), 0, 1)
   const dist = THREE.MathUtils.lerp(16.5, 13.2, k)
-  const halfW = THREE.MathUtils.lerp(6.3, 9.8, k)
+  // wide enough on a phone for the whole marquee and the signpost
+  const halfW = THREE.MathUtils.lerp(8.3, 9.8, k)
   const halfH = Math.max(5.6, halfW / aspect)
   const fov = THREE.MathUtils.radToDeg(2 * Math.atan(halfH / dist))
   // portrait: aim below the stage so it rides in the upper half, leaving the dark
@@ -97,6 +101,11 @@ export function CameraRig() {
     if (push > 0) {
       pos.lerp(SEAM_POS, push)
       target.lerp(SEAM_AIM, push)
+    }
+    // opening a sign: the seat leans in towards the post
+    if (stage.focus > 0) {
+      pos.lerp(FOCUS_POS, stage.focus)
+      target.lerp(FOCUS_AIM, stage.focus)
     }
     camera.position.copy(pos)
     camera.lookAt(target)

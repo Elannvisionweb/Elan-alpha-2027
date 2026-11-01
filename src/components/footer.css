@@ -187,11 +187,6 @@
   gap: 12px;
   color: var(--gold-2) !important;
 }
-.finale__logo span {
-  font-family: var(--f-display);
-  font-size: 2.2rem;
-  color: var(--cream);
-}
 .finale__brand .script {
   font-size: 1.8rem;
   color: var(--gold-2);

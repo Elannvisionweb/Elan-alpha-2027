@@ -17,9 +17,8 @@ export const isTba = (v: string | undefined | null) => !v || v.trim() === '' || 
 export const hasRegistration = (url: string | undefined) => !!url && url.trim().length > 0
 
 export const fest = {
-  name: 'ELAN',
-  /** VERIFIED: the fest's full name and institute */
-  fullName: 'Elan & nVision',
+  /** VERIFIED: the fest's name and institute */
+  name: 'Elan & nVision',
   institute: 'IIT Hyderabad',
   instituteUrl: 'https://www.iith.ac.in/',
   /** PLACEHOLDER: edition year and theme title */
@@ -27,12 +26,13 @@ export const fest = {
   yearRoman: 'MMXXVII',
   theme: 'The Evil Circus',
   tagline: 'The Greatest Nightmare On Campus',
-  /** shown when the calendar dates are not yet announced */
-  datesLabel: 'Dates to be announced',
+  /** from the design. The countdown runs to `startsAt` (midnight, India time): change both together */
+  datesLabel: 'January 8, 9, 10',
+  startsAt: '2027-01-08T00:00:00+05:30',
   days: [
-    { day: 1 as const, label: 'Day 01', title: 'The Arrival', date: 'TBA' },
-    { day: 2 as const, label: 'Day 02', title: 'The Spectacle', date: 'TBA' },
-    { day: 3 as const, label: 'Day 03', title: 'The Finale', date: 'TBA' },
+    { day: 1 as const, label: 'Day 01', title: 'The Arrival', date: 'Jan 8' },
+    { day: 2 as const, label: 'Day 02', title: 'The Spectacle', date: 'Jan 9' },
+    { day: 3 as const, label: 'Day 03', title: 'The Finale', date: 'Jan 10' },
   ],
   /** PLACEHOLDER: empty → CTAs point to the Box Office block in the footer */
   registrationUrl: '',
@@ -50,6 +50,34 @@ export const fest = {
   address: ['Indian Institute of Technology Hyderabad', 'Kandi, Sangareddy', 'Telangana 502284, India'],
   mapUrl: 'https://www.google.com/maps/search/?api=1&query=IIT+Hyderabad+Kandi',
 }
+
+/** Headline numbers from the fest's current site. */
+export const festHighlights = [
+  { value: '50,000+', label: 'Attendees', detail: 'Drawing crowds from IIT Hyderabad and beyond' },
+  { value: '12,500+', label: 'Participants', detail: 'Competing across cultural, technical, and literary events' },
+  { value: '30+', label: 'Competitions', detail: 'Spanning cultural, technical, and literary domains' },
+  { value: '50+', label: 'Annual Events', detail: 'Including walkathons, tree plantation drives, and blood donation camps' },
+  { value: '1.2M+', label: 'Instagram Reach', detail: 'Engaged audience across official social handles' },
+  { value: '15+', label: 'Media Partners', detail: 'Eenadu, The Hindu, Telangana Today, ETV, NTV, Red FM, Big FM' },
+]
+
+export const pastArtists = [
+  'Darshan Raval',
+  'Papon',
+  'Mohit Chauhan',
+  'Zakir Khan',
+  'The Local Train',
+  'When Chai Met Toast',
+  'The Yellow Diary',
+  'Shreya Baruah',
+  'Shirley Setia',
+  'Gajendra Verma',
+  'DJ Tasha',
+  'Pranav Sharma',
+  'The Deccan Project',
+  'Anuj Rehan',
+]
+export const artistsIntro = 'Our fest has played host to some of the biggest names in music and comedy over the years. Past editions have featured renowned headliners alongside acclaimed acts.'
 
 /** Theme artwork used across the pages (the supplied references). */
 export const gallery = [

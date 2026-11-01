@@ -2,7 +2,7 @@ import type { PageIntro } from './types'
 
 /** SPONSORS — no sponsors are confirmed. Add entries to `sponsors`; empty tiers show open slots. */
 export const sponsorsIntro: PageIntro = {
-  act: 'Act VI',
+  act: 'Act VII',
   eyebrow: 'Sponsors',
   title: 'Patrons of the Circus',
   script: 'who keeps the lamps burning',

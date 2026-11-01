@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 
+import type { TicketId } from '../data/pages/home'
+
 export type Phase = 'loading' | 'intro' | 'ready'
 
 interface AppState {
@@ -11,11 +13,15 @@ interface AppState {
   phase: Phase
   /** set by the hero when the visitor asks to skip the intro */
   skipRequested: boolean
+  /** the ticket overlay opened from a sign on the stage */
+  ticket: TicketId | null
   setProgress: (p: number) => void
   setLoaded: () => void
   setSceneReady: () => void
   setPhase: (p: Phase) => void
   requestSkip: () => void
+  openTicket: (t: TicketId) => void
+  closeTicket: () => void
   /** coming back to the home page: the stage starts dark and closed again and replays its short intro */
   rearm: () => void
 }
@@ -26,14 +32,17 @@ export const useApp = create<AppState>((set) => ({
   sceneReady: false,
   phase: 'loading',
   skipRequested: false,
+  ticket: null,
   setProgress: (progress) => set({ progress }),
   setLoaded: () => set({ loaded: true, progress: 1 }),
   setSceneReady: () => set({ sceneReady: true }),
   setPhase: (phase) => set({ phase }),
   requestSkip: () => set({ skipRequested: true }),
+  openTicket: (ticket) => set({ ticket }),
+  closeTicket: () => set({ ticket: null }),
   rearm: () => {
     Object.assign(stage, STAGE_START)
-    set({ sceneReady: false, phase: 'loading', skipRequested: false })
+    set({ sceneReady: false, phase: 'loading', skipRequested: false, ticket: null })
   },
 }))
 
@@ -72,6 +81,8 @@ export const stage = {
   cursorY: 0,
   /** 1 = lights steady; dips toward 0 during a blackout flicker (written by the lighting rig) */
   flicker: 1,
+  /** 0 audience seat → 1 leaning in towards the signpost while a ticket opens */
+  focus: 0,
   /** smoothed look value, written by the camera rig — used by the HTML title for parallax */
   look: 0,
 }

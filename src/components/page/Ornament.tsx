@@ -1,4 +1,5 @@
 import './page.css'
+import './content.css'
 
 /** Antique divider: two tapering rules either side of a small eight-point star. */
 export function Ornament({ className = '' }: { className?: string }) {

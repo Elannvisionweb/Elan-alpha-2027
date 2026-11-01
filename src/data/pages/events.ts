@@ -1,74 +1,49 @@
-import type { IconId, PageIntro, Tone } from './types'
+import type { PageIntro } from './types'
 
 /**
- * EVENTS — the fest programme that is NOT a competition: pro shows,
- * performances, attractions and activities. Competitions live in competitions.ts.
- * Every entry below is a PLACEHOLDER slot: replace titles and details in place.
+ * EVENTS — this edition's line-up is not announced, so the page says so. The three
+ * kinds of event are described with the wording from the fest's current site.
  */
 export const eventsIntro: PageIntro = {
   act: 'Act II',
   eyebrow: 'Events',
   title: 'The Programme',
-  script: 'what happens under the big top',
-  intro: 'Pro shows, performances, attractions and late-night spectacles across three days. The full line-up will be announced here.',
+  script: 'to be announced soon',
+  intro: 'Pronites, workshops, informals and late-night spectacles across three days. The full line-up will be announced here soon.',
   art: { src: '/assets/screamer.webp', alt: 'A painted clown screaming, her mouth trailing red ribbons, against a black, star-flecked sky', w: 961, h: 956 },
 }
 
-export type EventCategoryId = 'proshow' | 'performance' | 'attraction' | 'activity'
-
-export interface EventCategory {
-  id: EventCategoryId
-  label: string
-  icon: IconId
-  tone: Tone
-}
-
-export const eventCategories: EventCategory[] = [
-  { id: 'proshow', label: 'Pro Shows', icon: 'music', tone: 'velvet' },
-  { id: 'performance', label: 'Performances', icon: 'theatre', tone: 'ink' },
-  { id: 'attraction', label: 'Attractions', icon: 'art', tone: 'teal' },
-  { id: 'activity', label: 'Activities', icon: 'gaming', tone: 'cream' },
-]
-export const eventCategoryById = Object.fromEntries(eventCategories.map((c) => [c.id, c])) as Record<EventCategoryId, EventCategory>
-
-export interface FestEvent {
+export interface EventKind {
   id: string
   title: string
-  tagline: string
-  description: string
-  category: EventCategoryId
-  /** leave empty while not announced — the UI shows "To be announced" */
-  day?: 1 | 2 | 3
-  /** 24h "HH:MM" */
-  start?: string
-  end?: string
-  venue?: string
-  registerUrl: string
-  /** true until the organising team confirms the entry */
-  placeholder: boolean
+  text: string
+  /** link to a page that already has this year's details */
+  link?: { to: string; label: string }
+  /** theme artwork */
+  art: { src: string; w: number; h: number }
 }
 
-const slot = (category: EventCategoryId, n: number, title: string): FestEvent => ({
-  id: `${category}-${n}`,
-  title,
-  tagline: 'Details to be announced',
-  description: 'Description, timings and venue for this event will be published here.',
-  category,
-  registerUrl: '',
-  placeholder: true,
-})
+export const pronitesText =
+  'Pronites are the highlight event of our fest, spanning three captivating evenings designed to leave the audience with unforgettable memories. Featuring a diverse array of performances by popular singers, musical bands, stand-up comedians and DJs, these talented artists bring their unique flair and energy to the stage, ensuring that every moment is filled with excitement and wonder. Our meticulously curated line-up, which has previously featured the likes of Darshan Raval, Zakir Khan, Divine, Shirley Setia, Gajendra Verma, The Local Train, When Chai Met Toast, Aashish Solanki, The Yellow Diary and many more, promises not only to entertain but also to create an electrifying atmosphere that resonates long after the event concludes.'
 
-export const events: FestEvent[] = [
-  slot('proshow', 1, 'Pro Show · Night I'),
-  slot('proshow', 2, 'Pro Show · Night II'),
-  slot('performance', 1, 'Performance 01'),
-  slot('performance', 2, 'Performance 02'),
-  slot('performance', 3, 'Performance 03'),
-  slot('attraction', 1, 'Attraction 01'),
-  slot('attraction', 2, 'Attraction 02'),
-  slot('activity', 1, 'Activity 01'),
-  slot('activity', 2, 'Activity 02'),
+export const eventKinds: EventKind[] = [
+  { id: 'pronites', title: 'Pronites', text: pronitesText, art: { src: '/assets/pierrot.webp', w: 680, h: 948 } },
+  {
+    id: 'workshops',
+    title: 'Workshops',
+    text: 'Along with the joy and fun part of our fest there must be some learning cornerstone which are the workshops. The workshops help the attendees delve into cutting-edge topics in the industry, offering valuable insights and practical skills. They are designed and planned in such a way that they improve students’ critical thinking skills along with the technical takeaways. From emerging trends to established practices, our workshops cover a diverse range of subjects, ensuring attendees stay ahead of the curve.',
+    link: { to: '/workshops', label: 'See the workshops' },
+    art: { src: '/assets/collage-birds.webp', w: 480, h: 380 },
+  },
+  {
+    id: 'informals',
+    title: 'Informals',
+    text: 'Informals are the place where fun begins. We curate an extensive variety of games like scavenger hunt, human knot and much more, ensuring our fest is a joyous and unforgettable experience. Every activity is designed for pure enjoyment, ranging from crazy antics to simple pleasures. With activities tailored for all, we guarantee every moment is filled with excitement and laughter.',
+    art: { src: '/assets/elephant.webp', w: 686, h: 962 },
+  },
 ]
+
+export const nexus = { title: 'Nexus', text: 'Coming Soon!! Stay Tuned' }
 
 /** Headliners — revealed one by one. Set `name` and `confirmed: true` to unveil. */
 export interface Headliner {
@@ -81,25 +56,7 @@ export interface Headliner {
   confirmed: boolean
 }
 export const headliners: Headliner[] = [
-  { id: 'act-1', slot: 'Act I', name: null, night: 'Pro Show · Night I', revealNote: 'Reveal date to be announced', art: '/assets/harlequin-rose.webp', confirmed: false },
-  { id: 'act-2', slot: 'Act II', name: null, night: 'Pro Show · Night II', revealNote: 'Reveal date to be announced', art: '/assets/harlequin-azure.webp', confirmed: false },
-  { id: 'act-3', slot: 'Act III', name: null, night: 'Special Attraction', revealNote: 'Reveal date to be announced', art: '/assets/collage-moon.webp', confirmed: false },
-]
-
-/** Fixed points in the running order (ceremonies etc.). PLACEHOLDER — times TBA. */
-export interface ScheduleExtra {
-  id: string
-  title: string
-  day: 1 | 2 | 3
-  start?: string
-  end?: string
-  venue?: string
-  kind: 'ceremony' | 'headliner' | 'break'
-  placeholder: boolean
-}
-export const scheduleExtras: ScheduleExtra[] = [
-  { id: 'opening', title: 'Opening Ceremony', day: 1, kind: 'ceremony', placeholder: true },
-  { id: 'night-1', title: 'Pro Show · Night I', day: 2, kind: 'headliner', placeholder: true },
-  { id: 'night-2', title: 'Pro Show · Night II', day: 3, kind: 'headliner', placeholder: true },
-  { id: 'closing', title: 'Closing Ceremony', day: 3, kind: 'ceremony', placeholder: true },
+  { id: 'act-1', slot: 'Act I', name: null, night: 'Pronite · Night I', revealNote: 'Reveal date to be announced', art: '/assets/harlequin-rose.webp', confirmed: false },
+  { id: 'act-2', slot: 'Act II', name: null, night: 'Pronite · Night II', revealNote: 'Reveal date to be announced', art: '/assets/harlequin-azure.webp', confirmed: false },
+  { id: 'act-3', slot: 'Act III', name: null, night: 'Pronite · Night III', revealNote: 'Reveal date to be announced', art: '/assets/collage-moon.webp', confirmed: false },
 ]

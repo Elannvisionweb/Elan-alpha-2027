@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { countdown } from '../lib/countdown'
 import { gsap } from '../lib/motion'
 import { stage } from '../lib/store'
 
@@ -34,6 +35,14 @@ export default function HeroFallback() {
       <div className="fallback__valance" />
       <div className="fallback__spot" />
       <div className="fallback__frame" />
+      <img className="fallback__title" src="/assets/design/title.svg" alt="" />
+      <div className="fallback__sign">
+        <img src="/assets/design/signpost.webp" alt="" />
+        <p>
+          <b>{countdown().big}</b>
+          {countdown().small}
+        </p>
+      </div>
     </div>
   )
 }

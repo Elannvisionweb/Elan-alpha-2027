@@ -5,6 +5,7 @@ import Hero from '../components/Hero'
 import Loader from '../components/Loader'
 import Programme from '../components/Programme'
 import Story, { Note } from '../components/Story'
+import TicketDialog from '../components/TicketDialog'
 import Watcher from '../components/Watcher'
 import { preloadHero, type SceneImages } from '../lib/assets'
 import { hasWebGL } from '../lib/device'
@@ -65,6 +66,7 @@ export default function Home() {
       <DarkRoom />
       <Note />
       <Programme />
+      <TicketDialog />
     </>
   )
 }

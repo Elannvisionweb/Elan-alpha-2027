@@ -12,6 +12,8 @@ import { GroundFog } from './GroundFog'
 import { Apparitions, HouseHaze } from './Apparitions'
 import { Horror } from './Horror'
 import { TitleSign } from './TitleSign'
+import { Clown } from './Clown'
+import { Signpost } from './Signpost'
 import { stage, useApp } from '../lib/store'
 import { Lights } from './Lights'
 import { Proscenium } from './Proscenium'
@@ -64,7 +66,8 @@ function useImageTextures(images: SceneImages): SceneTextures {
   return useDisposable(() => {
     const out = {} as SceneTextures
     for (const [k, img] of Object.entries(images) as [keyof SceneImages, HTMLImageElement | null][]) {
-      if (!img) {
+      // the signpost and clown are painted onto their own canvases
+      if (!img || k === 'signpost' || k === 'clownHead' || k === 'clownTongue') {
         out[k] = null
         continue
       }
@@ -78,7 +81,7 @@ function useImageTextures(images: SceneImages): SceneTextures {
   })
 }
 
-function World({ quality, textures }: { quality: Quality; textures: SceneTextures }) {
+function World({ quality, textures, images }: { quality: Quality; textures: SceneTextures; images: SceneImages }) {
   const q = qualitySettings[quality]
   const velvet = useDisposable(() => {
     const m = createVelvet()
@@ -96,6 +99,8 @@ function World({ quality, textures }: { quality: Quality; textures: SceneTexture
       <Proscenium velvet={velvet.m} />
       <Curtains material={velvet.m} castShadow={q.shadows} idle={quality !== 'low'} />
       <TitleSign shadows={q.shadows} />
+      <Signpost image={images.signpost} shadows={q.shadows} />
+      <Clown head={images.clownHead} tongue={images.clownTongue} shadows={q.shadows} />
       <Horror shadows={q.shadows} practicalLights={q.practical} face={textures.watcherFace} />
       <Props shadows={q.shadows} elephant={textures.elephant} jesterMask={textures.jesterMask} porcelainMask={textures.porcelainMask} watcherFace={textures.watcherFace} />
       <Dust count={q.dust} />
@@ -199,7 +204,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
         }}
       />}
       <Suspense fallback={null}>
-        <World quality={quality} textures={textures} />
+        <World quality={quality} textures={textures} images={images} />
         <FirstFrame onReady={onReady} offscreen={post} />
       </Suspense>
       {post && <Post quality={quality} />}

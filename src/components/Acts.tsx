@@ -35,7 +35,7 @@ export default function Acts() {
     <section id="acts" ref={root} className="acts section" aria-labelledby="acts-title">
       <div className="wrap">
         <div className="acts__head">
-          <p className="eyebrow">Headliners &amp; Attractions</p>
+          <p className="eyebrow">Pronites</p>
           <h2 id="acts-title" className="acts__title display">
             Main Attractions
           </h2>

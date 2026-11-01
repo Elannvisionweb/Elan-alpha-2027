@@ -1,5 +1,7 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { fest } from '../data/fest'
+import { tickets, type TicketId } from '../data/pages/home'
+import { countdown } from '../lib/countdown'
 import type { SceneImages } from '../lib/assets'
 import { detectQuality, introSeen, markIntroSeen, prefersReducedMotion } from '../lib/device'
 import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
@@ -371,9 +373,8 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
           </div>
           <div className="hero__tagline">
             <span className="hero__tagline-main">{fest.tagline}</span>
-            <span className="hero__tagline-sub">
-              {fest.yearRoman} · {fest.datesLabel}
-            </span>
+            <span className="hero__date">{fest.datesLabel}</span>
+            <span className="hero__tagline-sub">{fest.yearRoman}</span>
           </div>
         </div>
       </div>
@@ -401,6 +402,16 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         </a>
       </div>
 
+      {/* the signs on the stage, for keyboards, screen readers, small screens and the no-WebGL stage */}
+      <nav className={`hero__signs ${useFallback ? 'is-flat' : ''}`} aria-label="Signpost" data-no-drag>
+        <span className="hero__count">{[countdown().big, countdown().small].filter(Boolean).join(' ')}</span>
+        {(Object.keys(tickets) as TicketId[]).map((id) => (
+          <button key={id} onClick={() => useApp.getState().openTicket(id)}>
+            {tickets[id].sign}
+          </button>
+        ))}
+      </nav>
+
       {!useFallback && (
         <div className={`hero__look ${hinted ? 'is-hinted' : ''}`} data-no-drag>
           <div className="hero__pad" role="group" aria-label="Look around the stage">
@@ -417,7 +428,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
               ▾
             </button>
           </div>
-          <span className="hero__look-fine">Drag to explore the stage</span>
+          <span className="hero__look-fine">Drag to explore · click the signs</span>
           <span className="hero__look-touch">Swipe sideways to explore</span>
         </div>
       )}
