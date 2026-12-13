@@ -64,9 +64,9 @@ export function detectQuality(): Quality {
  */
 export const qualitySettings: Record<Quality, { dpr: [number, number]; pixels: number; dust: number; post: boolean; fog: boolean; shadows: boolean; practical: boolean; reflect: boolean; seatStep: number; shafts: number }> = {
   // shadows: one 2048² shadow-casting key light; other tiers use painted contact shadows
-  high: { dpr: [1, 2], pixels: 4.2, dust: 600, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
-  medium: { dpr: [0.8, 1.5], pixels: 1.3, dust: 340, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
-  low: { dpr: [0.8, 1.25], pixels: 0.85, dust: 140, post: true, fog: false, shadows: false, practical: false, reflect: false, seatStep: 1.7, shafts: 0 },
+  high: { dpr: [1, 1.75], pixels: 2.8, dust: 500, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
+  medium: { dpr: [0.85, 1.35], pixels: 1.45, dust: 300, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
+  low: { dpr: [0.8, 1.2], pixels: 0.9, dust: 140, post: true, fog: false, shadows: false, practical: false, reflect: false, seatStep: 1.7, shafts: 0 },
 }
 
 const INTRO_KEY = 'elan-intro-seen-v1'

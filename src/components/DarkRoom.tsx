@@ -73,8 +73,15 @@ export default function DarkRoom() {
       wander = performance.now()
     }
 
+    let active = false
+    const io = new IntersectionObserver(([e]) => {
+      active = e.isIntersecting
+    }, { threshold: 0 })
+    io.observe(el)
+
     // the torch breathes like a failing battery; on touch screens it also wanders by itself
     const tick = () => {
+      if (!active) return
       const t = performance.now() / 1000
       const flick = Math.random() < 0.02 ? 0.82 : 1
       el.style.setProperty('--r', `${(fine ? 200 : 150) * (0.96 + Math.sin(t * 3.1) * 0.03) * flick}px`)
@@ -93,6 +100,7 @@ export default function DarkRoom() {
     el.addEventListener('pointermove', onMove, { passive: true })
     el.addEventListener('pointerdown', onMove, { passive: true })
     return () => {
+      io.disconnect()
       gsap.ticker.remove(tick)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerdown', onMove)
@@ -108,6 +116,7 @@ export default function DarkRoom() {
           src={p.src}
           alt=""
           loading="lazy"
+          decoding="async"
           style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w}%`, rotate: `${p.r}deg` }}
         />
       ))}
@@ -133,7 +142,7 @@ export default function DarkRoom() {
           {wall(false)}
           {wall(true)}
           <div className="dark__beam" aria-hidden />
-          <img ref={visitor} className="dark__visitor" src="/assets/watcher-face.webp" alt="" aria-hidden />
+          <img ref={visitor} className="dark__visitor" src="/assets/watcher-face.webp" alt="" decoding="async" aria-hidden />
         </div>
         <div className="wrap dark__head">
           <p className="eyebrow">The Dark Room</p>

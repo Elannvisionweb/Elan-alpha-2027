@@ -268,7 +268,7 @@ function projectionLevel(index: number) {
 
 type Slot = { g: THREE.Group; base: THREE.Vector3; z: number }
 
-type Props = { id: PerformerId; index: number; angle: number; fine?: boolean }
+type Props = { id: PerformerId; index: number; angle: number; fine?: boolean; hiRes?: boolean }
 
 /** One performer's projection. Rides the ring with its mark and faces the camera. */
 export function PaintedBanner(props: Props) {
@@ -277,8 +277,8 @@ export function PaintedBanner(props: Props) {
   return meta ? <Projection {...props} meta={meta} /> : null
 }
 
-function Projection({ id, index, angle, fine = true, meta }: Props & { meta: CastMeta }) {
-  const size = fine ? 2048 : 1024
+function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props & { meta: CastMeta }) {
+  const size = hiRes ? 2048 : 1024
   const [sil, ...maps] = useLoader(THREE.TextureLoader, [`/assets/cast/layers/${id}/silhouette.webp`, ...meta.layers.map((l) => `/assets/cast/layers/${id}/${l.name}-${size}.webp`)])
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])

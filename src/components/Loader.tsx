@@ -214,14 +214,17 @@ export default function Loader() {
     const id = window.setTimeout(tear, 4200)
     const any = (e: Event) => {
       if (e instanceof KeyboardEvent && !['Enter', ' ', 'ArrowDown', 'PageDown', 'Escape'].includes(e.key)) return
+      if (e.target instanceof Element && e.target.closest('.loader__controls')) return
       tear()
     }
     window.addEventListener('wheel', any, { passive: true })
     window.addEventListener('keydown', any)
+    window.addEventListener('pointerdown', any, { passive: true })
     return () => {
       window.clearTimeout(id)
       window.removeEventListener('wheel', any)
       window.removeEventListener('keydown', any)
+      window.removeEventListener('pointerdown', any)
     }
   }, [gate, tear])
 

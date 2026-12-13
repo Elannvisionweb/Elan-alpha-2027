@@ -125,7 +125,7 @@ export function Note() {
     <section id="note" ref={root} className="story story--note">
       <div className="wrap story__note">
         <figure className="story__frame">
-          <img src="/assets/screamer.webp" alt="A painted clown screaming, her mouth trailing red ribbons, against a black, star-flecked sky" loading="lazy" width={961} height={956} />
+          <img src="/assets/screamer.webp" alt="A painted clown screaming, her mouth trailing red ribbons, against a black, star-flecked sky" loading="lazy" decoding="async" width={961} height={956} />
           <figcaption>Theme art · the opening act</figcaption>
         </figure>
         <div className="story__note-body">

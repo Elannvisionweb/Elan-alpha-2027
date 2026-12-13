@@ -13,7 +13,7 @@ import './hero.css'
 
 const StageScene = lazy(() => import('../three/StageScene'))
 /** automated screenshots (`?capture`) run on busy machines: give the GPU longer for its first frame there */
-const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 12000
+const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 25000
 
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -31,9 +31,7 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 
 
 const setCtaHot = (on: boolean) => {
-  void import('../three/show/state').then(({ show }) => {
-    show.ctaHot = on
-  })
+  stage.ctaHot = on
 }
 
 /** a keyboard user tabbing to a card's link is carried to that act */
@@ -90,6 +88,15 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     io.observe(el)
     return () => io.disconnect()
   }, [])
+
+  // hide the CSS film grain while the live WebGL post-processing stack (which has its own grain) is active
+  useEffect(() => {
+    const on = active && !useFallback && quality !== 'low' && phase !== 'loading'
+    document.documentElement.dataset.stageActive = on ? '1' : '0'
+    return () => {
+      document.documentElement.dataset.stageActive = '0'
+    }
+  }, [active, useFallback, quality, phase])
 
   /* ───────────── Phases 2–4: closed curtains → grand reveal → interactive ───────────── */
   useGSAP(
@@ -232,10 +239,12 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     const el = root.current
     if (!el) return
     const lenis = getLenis()
+    let releasingUntil = 0
     // the hero is engaged while it fills the screen and has not handed the page back
-    const engaged = () => !useApp.getState().ticket && window.scrollY < 4 && !useScenes.getState().released
+    const engaged = () => !useApp.getState().ticket && window.scrollY < 8 && !useScenes.getState().released
     const hold = () => lenis?.stop()
     const releasePage = () => {
+      releasingUntil = performance.now() + 500
       useScenes.setState({ released: true })
       lenis?.start()
       scrollToTarget('#story')
@@ -244,13 +253,22 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     const advance = (dir: 1 | -1) => {
       lastInteraction.t = performance.now()
       const s = useScenes.getState()
-      if (dir > 0 && s.scene === LAST && !s.playing) return releasePage()
+      if (dir > 0 && s.scene === LAST) {
+        if (!s.playing) return releasePage()
+        // Wait for the transition into the final scene to finish, then hand off to #story instead of re-running scene 6
+        const unsub = onSettle((settledScene) => {
+          unsub()
+          if (settledScene === LAST) releasePage()
+        })
+        return
+      }
       if (dir < 0 && s.scene === 0 && !s.playing) return
       step(dir)
     }
 
     // Wheels and trackpads: a gesture counts once. Trackpad momentum keeps firing for a second or more,
-    // so a new gesture only starts after ~150 ms of quiet, or when the size of the events jumps back up.
+    // so a new gesture starts after a brief pause (> 240 ms) or when the event magnitude surges past the
+    // decaying tail. Small jitter below 2 px is ignored without resetting the quiet timer.
     let last = 0
     let lastMag = 0
     let gestureAt = 0
@@ -260,7 +278,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       const s = useScenes.getState()
       if (!engaged()) {
         // coming back up from the page below: re-enter at the last act
-        if (s.released && window.scrollY < 4 && e.deltaY < 0) {
+        if (s.released && performance.now() > releasingUntil && window.scrollY < 8 && e.deltaY < 0) {
           e.preventDefault()
           e.stopPropagation()
           useScenes.setState({ released: false })
@@ -275,16 +293,13 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       e.preventDefault()
       e.stopPropagation()
       hold()
-      // a momentum tail only ever decays: a new gesture is a pause followed by a stronger event, a long
-      // silence, or a sharp surge inside a tail (a second flick before the first has died away)
+      if (mag < 2) return
       const gap = e.timeStamp - last
-      // (a silence of 0.7-1.4 s counts only if the next event is not weaker: a stalled, janky tail is still decaying;
-      // beyond 1.4 s it is always a new gesture, however gentle)
-      const fresh = (gap > 150 && mag >= lastMag * 1.1) || (gap > 700 && mag >= lastMag * 0.9) || gap > 1400
-      const surge = mag > lastMag * 2.2 && mag > 24 && e.timeStamp - gestureAt > 260
+      const fresh = gap > 240 || (gap > 140 && mag >= lastMag * 1.1)
+      const surge = mag > lastMag * 2.0 && mag > 20 && e.timeStamp - gestureAt > 240
       last = e.timeStamp
       lastMag = mag
-      if (mag < 2 || !(fresh || surge)) return
+      if (!(fresh || surge)) return
       gestureAt = e.timeStamp
       advance(e.deltaY > 0 ? 1 : -1)
     }
@@ -329,7 +344,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     }
     // the page can be scrolled back to the top some other way (a link, the scrollbar): engage again
     const onScroll = () => {
-      if (useScenes.getState().released && window.scrollY < 2 && !playingRef.current) {
+      if (performance.now() > releasingUntil && useScenes.getState().released && window.scrollY < 2 && !playingRef.current) {
         useScenes.setState({ released: false })
         hold()
       }
@@ -634,10 +649,8 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         <a
           className="show-cta"
           ref={(el) => {
-            void import('../three/show/state').then(({ show }) => {
-              show.cta = el
-              if (el) el.style.visibility = 'hidden'
-            })
+            stage.cta = el
+            if (el) el.style.visibility = 'hidden'
           }}
           href={showCards[0].registerUrl}
           target="_blank"

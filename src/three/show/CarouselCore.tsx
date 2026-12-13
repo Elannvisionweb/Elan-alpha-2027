@@ -117,7 +117,9 @@ export function CarouselCore({ shadows, capture: live = true }: { shadows: boole
       bulb: new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }),
       bulb_dead: new THREE.MeshStandardMaterial({ color: C.dead, roughness: 0.3 }),
     }
-    const reflection = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+    const reflection = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter })
+    // Attach envMap at creation so FirstFrame compiles the mirror shader ahead of time (zero mid-intro compile stall)
+    ;(mats.mirror as THREE.MeshStandardMaterial).envMap = reflection.texture
     return { mats, ao, reflection }
   })
   const core = useMemo(() => {
@@ -140,18 +142,17 @@ export function CarouselCore({ shadows, capture: live = true }: { shadows: boole
   // hidden (they move; a frozen copy of them in the glass would give the trick away).
   const capture = useMemo(() => {
     const c = new THREE.CubeCamera(0.4, 220, res.reflection)
-    // the mirrors see the whole tent, whichever half the show camera is drawing
-    c.children.forEach((o) => o.layers.enableAll())
+    // the mirrors only see inside the tent (default layer 0 + LAYER.inside 1), skipping the outside midway
+    c.layers.set(0)
+    c.layers.enable(1)
     return c
   }, [res])
-  const captured = useRef(false)
+  const captureFace = useRef(0)
   useFrame(({ gl, scene: world, camera }) => {
     const mirror = res.mats.mirror as THREE.MeshStandardMaterial
-    // the capture draws the whole tent six times and builds a cube-target variant of every shader: seconds of
-    // frozen main thread on a weak GPU, so the low tier keeps the HDRI reflection. It also waits until the
-    // scene is shown (the stage hides it while its shaders compile)
-    if (!captured.current && live && world.visible && stage.lights > 0.97 && stage.flicker > 0.97) {
-      captured.current = true
+    // Spread the 6 cube faces across 6 consecutive frames (1 face/frame) so the capture never drops a frame.
+    if (captureFace.current < 6 && live && world.visible && stage.lights > 0.97 && stage.flicker > 0.97) {
+      const face = captureFace.current++
       const hidden: THREE.Object3D[] = []
       world.traverse((o) => {
         if (o.visible && ((o as THREE.SkinnedMesh).isSkinnedMesh || o.userData.apparition || o === core)) hidden.push(o)
@@ -159,10 +160,22 @@ export function CarouselCore({ shadows, capture: live = true }: { shadows: boole
       hidden.forEach((o) => (o.visible = false))
       core.getWorldPosition(capture.position)
       capture.position.y += 1.2
-      capture.update(gl, world)
+      capture.updateMatrixWorld()
+      if (capture.coordinateSystem !== gl.coordinateSystem) {
+        capture.coordinateSystem = gl.coordinateSystem
+        capture.updateCoordinateSystem()
+      }
+      const prevTarget = gl.getRenderTarget()
+      const prevFace = gl.getActiveCubeFace()
+      const prevMip = gl.getActiveMipmapLevel()
+      const prevXr = gl.xr.enabled
+      gl.xr.enabled = false
+      res.reflection.texture.generateMipmaps = face === 5
+      gl.setRenderTarget(res.reflection, face, 0)
+      gl.render(world, capture.children[face] as THREE.PerspectiveCamera)
+      gl.setRenderTarget(prevTarget, prevFace, prevMip)
+      gl.xr.enabled = prevXr
       hidden.forEach((o) => (o.visible = true))
-      mirror.envMap = res.reflection.texture
-      mirror.needsUpdate = true
     }
     const k = (0.15 + 0.85 * stage.lights) * (0.45 + 0.55 * stage.flicker)
     // the glass dims with the house: in a blackout it holds only the bulbs' afterglow

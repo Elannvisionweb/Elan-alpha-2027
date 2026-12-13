@@ -22,9 +22,6 @@ export const show = {
   grip: new THREE.Vector3(),
   /** the stage's current rotation */
   angle: 0,
-  /** the Register link is hovered or focused */
-  ctaHot: false,
-  cta: null as HTMLAnchorElement | null,
   /** the current act's colour world blended over the moonlit base (written by Atmosphere's ActWorld) */
   world: { ambient: new THREE.Color(), fog: new THREE.Color(), under: new THREE.Color(), weight: 0 },
   /** 0..1: the beat of black while the ring carries the next performer to the mark (written by ShowLights) */

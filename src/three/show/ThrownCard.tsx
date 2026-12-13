@@ -259,6 +259,11 @@ export function ThrownCard({ fine }: { fine: boolean }) {
   const last = useRef({ act: -1, throw: 0, hold: 0 })
 
   useEffect(() => {
+    // Pre-upload all 4 act card textures during boot so switching acts mid-show never stalls on texture upload
+    for (const t of res.fronts) gl.initTexture(t)
+  }, [gl, res])
+
+  useEffect(() => {
     if (import.meta.env.DEV) Object.assign(((window as unknown as { __elan: object }).__elan ??= {}), { card: probe, show })
   }, [])
 
@@ -331,7 +336,6 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       lastBeat.act = b.act
       res.face.map = res.fronts[b.act]
       res.face.emissiveMap = res.fronts[b.act]
-      res.face.needsUpdate = true
     }
 
     const shown = (b.windup > 0 || b.throw > 0 || b.hold > 0) && b.leave < 1 && b.outro === 0
@@ -340,7 +344,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     if (sparks.current) sparks.current.visible = false
     if (shadowMesh.current) shadowMesh.current.visible = shown
     puffs.current.forEach((m) => m && (m.visible = false))
-    if (show.cta) show.cta.style.visibility = 'hidden'
+    if (stage.cta) stage.cta.style.visibility = 'hidden'
     if (!shown) {
       lastBeat.throw = 0
       lastBeat.hold = 0
@@ -458,7 +462,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     res.sheen.uniforms.uPos.value = lerp(-0.2, 1.2, sw)
     res.sheen.uniforms.uAmt.value = sw > 0 && sw < 1 ? 0.28 * Math.sin(Math.PI * sw) : 0
     if (sheenMesh.current) sheenMesh.current.visible = res.sheen.uniforms.uAmt.value > 0.001
-    res.hot.opacity = THREE.MathUtils.damp(res.hot.opacity, show.ctaHot ? 0.22 : 0, 10, 1 / 60)
+    res.hot.opacity = THREE.MathUtils.damp(res.hot.opacity, stage.ctaHot ? 0.22 : 0, 10, 1 / 60)
 
     const toWorld = (p: THREE.Vector3) => p.applyMatrix4(camera.matrixWorld)
     if (fine) {
@@ -586,7 +590,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     }
 
     // the real link sits exactly over the printed button
-    const link = show.cta
+    const link = stage.cta
     if (link && h > CTA_AT && b.leave < 0.2) {
       px(CTA_BOX.x, CTA_BOX.y, p0)
       px(CTA_BOX.x + CTA_BOX.w, CTA_BOX.y + CTA_BOX.h, p1)

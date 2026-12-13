@@ -87,7 +87,7 @@ export default function Programme() {
       </div>
       <div className="bill__peek" ref={peek} aria-hidden>
         {BILL.map(({ to, intro }) => (
-          <img key={to} src={intro.art.src} alt="" loading="lazy" />
+          <img key={to} src={intro.art.src} alt="" loading="lazy" decoding="async" />
         ))}
       </div>
     </section>

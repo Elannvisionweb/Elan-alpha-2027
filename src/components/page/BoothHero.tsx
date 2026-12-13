@@ -83,7 +83,7 @@ export default function BoothHero({ intro, banner, side = 'right', children }: {
               <span>{banner.top}</span>
             </p>
             <div className="banner__field">
-              <img src={banner.art.src} alt="" width={banner.art.w} height={banner.art.h} fetchPriority="high" />
+              <img src={banner.art.src} alt="" width={banner.art.w} height={banner.art.h} fetchPriority="high" decoding="async" />
             </div>
             <p className="banner__foot">{banner.foot}</p>
           </div>

@@ -334,7 +334,7 @@ export function TentExterior() {
   })
   const z = TENT_R + 0.35
   return (
-    <group>
+    <group name="tent-exterior">
       <mesh geometry={res.lower} material={res.wallMat} />
       <mesh geometry={res.upper} material={res.wallMat} />
       <mesh geometry={res.roof} material={res.roofMat} />
@@ -367,10 +367,23 @@ function groundTextures() {
   const rnd = mulberry(91)
   x.fillStyle = mix(PAL.bg, PAL.surface, 0.6)
   x.fillRect(0, 0, S, S)
-  for (let i = 0; i < 26000; i++) {
-    x.fillStyle = rnd() < 0.5 ? rgba(shade(PAL.surface, 1.25), 0.5) : rgba(PAL.bg, 0.6)
-    const s = 1 + rnd() * 4
-    x.fillRect(rnd() * S, rnd() * S, s, s * (0.4 + rnd()))
+  {
+    const T = 256
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = T
+    const tx = tile.getContext('2d')!
+    const light = rgba(shade(PAL.surface, 1.25), 0.5)
+    const dark = rgba(PAL.bg, 0.6)
+    for (let i = 0; i < 1700; i++) {
+      tx.fillStyle = rnd() < 0.5 ? light : dark
+      const s = 1 + rnd() * 4
+      tx.fillRect(rnd() * T, rnd() * T, s, s * (0.4 + rnd()))
+    }
+    const pat = x.createPattern(tile, 'repeat')
+    if (pat) {
+      x.fillStyle = pat
+      x.fillRect(0, 0, S, S)
+    }
   }
   // ruts down the avenue, and footprints
   for (let i = 0; i < 6; i++) {

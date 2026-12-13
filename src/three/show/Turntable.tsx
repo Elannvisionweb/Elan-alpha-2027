@@ -153,7 +153,7 @@ function mergeAll(geos: THREE.BufferGeometry[]) {
  * carousel at the centre; outside it, trodden earth over painted risers and a sagging rope on iron posts.
  * The inner disc and the first step turn with the performers; the outer steps hold still.
  */
-export function Turntable({ shadows, fine = true }: { shadows: boolean; reflect?: boolean; fine?: boolean }) {
+export function Turntable({ shadows, fine = true, hiRes = true }: { shadows: boolean; reflect?: boolean; fine?: boolean; hiRes?: boolean }) {
   const tableAo = useLoader(THREE.TextureLoader, '/assets/stage/turntable-ao.webp')
 
   const res = useDisposable(() => {
@@ -257,7 +257,7 @@ export function Turntable({ shadows, fine = true }: { shadows: boolean; reflect?
               <mesh geometry={res.plinth} material={res.tub} position={[px, 0, pz]} />
               <mesh geometry={res.contactGeo} material={res.contactMat} position={[px, 0.18, pz]} />
               <group position={[0, 0.17, 0]}>
-                <PaintedBanner id={card.performer} index={i} angle={ANGLES[i]} fine={fine} />
+                <PaintedBanner id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
               </group>
             </group>
           )

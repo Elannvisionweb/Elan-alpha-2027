@@ -17,8 +17,10 @@ export function Zone({ layer, children }: { layer: number; children: ReactNode }
   const g = useRef<THREE.Group>(null)
   const n = useRef(0)
   useFrame(() => {
-    // re-tag now and then: models and lazily built parts arrive after the first frame
-    if (!g.current || n.current++ % 45 !== 0 || n.current > 45 * 40) return
+    // tag on frame 0 and once after late attachments settle (not continuously for 40 seconds)
+    if (!g.current || n.current > 30) return
+    const i = n.current++
+    if (i !== 0 && i !== 30) return
     g.current.traverse((o) => {
       if (!(o as THREE.Light).isLight) o.layers.set(layer)
     })

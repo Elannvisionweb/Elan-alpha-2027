@@ -92,6 +92,10 @@ export const stage = {
   focus: 0,
   /** smoothed look value, written by the camera rig — used by the HTML title for parallax */
   look: 0,
+  /** the Register link is hovered or focused */
+  ctaHot: false,
+  /** live anchor overlay projected over the thrown card's printed button */
+  cta: null as HTMLAnchorElement | null,
 }
 
 const STAGE_START = { ...stage }

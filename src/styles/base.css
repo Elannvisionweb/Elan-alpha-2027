@@ -122,8 +122,10 @@ button {
   animation: grain 1.6s steps(5) infinite;
   will-change: transform;
 }
-/* weak GPUs and phones: a full-screen blended layer over a live WebGL canvas costs a whole extra screen of fill */
-html[data-quality='low'] .grain {
+/* weak GPUs and phones: a full-screen blended layer over a live WebGL canvas costs a whole extra screen of fill;
+   when the 3D stage is active with post-processing, WebGL's own Noise pass provides the grain instead */
+html[data-quality='low'] .grain,
+html[data-stage-active='1'] .grain {
   display: none;
 }
 @keyframes grain {

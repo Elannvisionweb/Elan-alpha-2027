@@ -418,7 +418,7 @@ export function BigTop({ bannerLeft, bannerRight, rich = true }: { bannerLeft: T
   const carpetY = rakeY(TENT_R) / 2 + 0.08
 
   return (
-    <group>
+    <group name="tent-interior">
       <mesh geometry={res.wall} material={res.shell} position={[0, WALL_H / 2, 0]} />
       <mesh geometry={res.roof} material={res.roofMat} />
 

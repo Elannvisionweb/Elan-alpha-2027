@@ -1,5 +1,5 @@
 import { Halos } from './show/Halos'
-import { Environment } from '@react-three/drei'
+import { Environment, useEnvironment } from '@react-three/drei'
 import { Canvas, createPortal, useFrame } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, HueSaturation, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
@@ -46,8 +46,10 @@ const FORCED_POST = PARAMS.get('post')
 
 /** layer used to draw one batch of objects at a time while warming (nothing else uses it) */
 const WARM_LAYER = 31
-/** milliseconds of warming work per frame, so the loader keeps animating */
-const WARM_BUDGET = 12
+/** milliseconds of warming work per frame, so the loader keeps animating smoothly */
+const WARM_BUDGET = 6
+
+useEnvironment.preload({ files: '/hdri/circus_arena_1k.hdr' })
 
 /**
  * Gets every shader and texture ready before the show is revealed, spread over many frames.
@@ -58,7 +60,18 @@ const WARM_BUDGET = 12
  * a normal frame would otherwise do all that work in the foreground in one go.
  */
 function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: boolean }) {
-  const st = useRef<{ step: 'start' | 'textures' | 'compiling' | 'drawing' | 'done'; textures: THREE.Texture[]; objects: THREE.Object3D[] }>({ step: 'start', textures: [], objects: [] })
+  const st = useRef<{
+    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'done'
+    textures: THREE.Texture[]
+    objects: THREE.Object3D[]
+    lights: THREE.Object3D[]
+    rt: THREE.WebGLRenderTarget | null
+    restore: (() => void) | null
+  }>({ step: 'start', textures: [], objects: [], lights: [], rt: null, restore: null })
+  useEffect(() => () => {
+    st.current.restore?.()
+    st.current.rt?.dispose()
+  }, [])
   useFrame(({ gl, scene, camera }) => {
     const s = st.current
     if (s.step === 'done' || s.step === 'compiling') return
@@ -101,16 +114,56 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       s.step = 'compiling'
       void pending.finally(() => {
         rt?.dispose()
+        s.lights.length = 0
+        s.objects.length = 0
         scene.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) s.objects.push(o)
+          if ((o as THREE.Light).isLight) s.lights.push(o)
+          else if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) s.objects.push(o)
         })
+        // Prepare visibility/culling state once for the entire drawing pass instead of traversing on every batch
+        const hidden: THREE.Object3D[] = []
+        const culled: THREE.Object3D[] = []
+        const darkLights: THREE.Object3D[] = []
+        scene.traverse((o) => {
+          if ((o as THREE.Light).isLight) {
+            let on = o.visible
+            o.traverseAncestors((p) => {
+              if (!p.visible && p !== scene) on = false
+            })
+            if (!on) darkLights.push(o)
+          }
+          if (!o.visible) {
+            hidden.push(o)
+            o.visible = true
+          }
+          if (o.frustumCulled) {
+            culled.push(o)
+            o.frustumCulled = false
+          }
+        })
+        const darkWasVisible = darkLights.map((l) => l.visible)
+        darkLights.forEach((l) => (l.visible = false))
+        s.lights.forEach((l) => l.layers.enable(WARM_LAYER))
+        s.restore = () => {
+          s.lights.forEach((l) => l.layers.disable(WARM_LAYER))
+          hidden.forEach((o) => (o.visible = false))
+          culled.forEach((o) => (o.frustumCulled = true))
+          darkLights.forEach((l, i) => (l.visible = darkWasVisible[i]))
+        }
+        if (offscreen && !s.rt) s.rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
         s.step = 'drawing'
       })
       return
     }
-    // drawing: a few objects per batch, as many batches as fit the frame's budget
-    while (s.objects.length && performance.now() - t0 < WARM_BUDGET) drawBatch(gl, scene, camera, s.objects.splice(0, 6), offscreen)
+    // drawing: 2 objects per batch so no single batch stalls ANGLE/Direct3D
+    while (s.objects.length && performance.now() - t0 < WARM_BUDGET) {
+      drawBatch(gl, scene, camera, s.objects.splice(0, 2), s.rt)
+    }
     if (s.objects.length) return
+    s.restore?.()
+    s.restore = null
+    s.rt?.dispose()
+    s.rt = null
     s.step = 'done'
     scene.visible = true
     requestAnimationFrame(onReady)
@@ -119,18 +172,32 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
 }
 
 /** Draws only `objects` (everything else skipped through the camera's layers) into a one-pixel target. */
-function drawBatch(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], offscreen: boolean) {
-  // the lights must count exactly as in the show (the light count is part of every lit shader), so they
-  // join the batch's layer too
-  const lights: THREE.Object3D[] = []
-  scene.traverse((o) => {
-    if ((o as THREE.Light).isLight) lights.push(o)
-  })
-  const all = [...objects, ...lights]
-  const masks = all.map((o) => o.layers.mask)
-  all.forEach((o) => o.layers.enable(WARM_LAYER))
-  prerender(gl, scene, camera, offscreen, WARM_LAYER)
-  all.forEach((o, i) => (o.layers.mask = masks[i]))
+function drawBatch(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], rt: THREE.WebGLRenderTarget | null) {
+  const masks = objects.map((o) => o.layers.mask)
+  objects.forEach((o) => o.layers.enable(WARM_LAYER))
+  const prevCamMask = camera.layers.mask
+  camera.layers.set(WARM_LAYER)
+  const prev = gl.getRenderTarget()
+  if (rt) {
+    gl.setRenderTarget(rt)
+    gl.render(scene, camera)
+    gl.setRenderTarget(prev)
+  } else {
+    gl.setRenderTarget(null)
+    gl.getViewport(savedViewport)
+    gl.getScissor(savedScissor)
+    const scissorOn = gl.getScissorTest()
+    gl.setViewport(tiny.set(0, 0, 1, 1))
+    gl.setScissor(tiny)
+    gl.setScissorTest(true)
+    gl.render(scene, camera)
+    gl.setViewport(savedViewport)
+    gl.setScissor(savedScissor)
+    gl.setScissorTest(scissorOn)
+    gl.setRenderTarget(prev)
+  }
+  camera.layers.mask = prevCamMask
+  objects.forEach((o, i) => (o.layers.mask = masks[i]))
 }
 
 /** Compiles every material in `scene`, hidden or on another layer, then puts visibility back. */
@@ -186,16 +253,16 @@ const savedScissor = new THREE.Vector4()
  * same shadows), so every shader variant the show will ever need exists before anyone sees it.
  * Compiling alone misses some: three.js only settles a few variants at draw time.
  */
-export function prerender(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, offscreen: boolean, layer?: number) {
+export function prerender(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, offscreen: boolean, layer?: number, sharedRt?: THREE.WebGLRenderTarget) {
   everything(scene, camera, () => {
     if (layer !== undefined) camera.layers.set(layer)
     const prev = gl.getRenderTarget()
     if (offscreen) {
-      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
+      const rt = sharedRt ?? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType })
       gl.setRenderTarget(rt)
       gl.render(scene, camera)
       gl.setRenderTarget(prev)
-      rt.dispose()
+      if (!sharedRt) rt.dispose()
     } else {
       gl.setRenderTarget(null)
       gl.getViewport(savedViewport)
@@ -214,43 +281,33 @@ export function prerender(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: T
 }
 
 /**
- * Keeps compiling ahead of the show: models, the cast and restyled materials arrive after the first frame,
- * and each would otherwise compile (a stall) the first time the camera sees it. A pass every second or so
- * for the first half minute catches them while they are still off screen; cached shaders cost nothing.
+ * Keeps compiling ahead of the show: one async pass once the scene is settled catches any late
+ * material variants without causing a mid-show synchronous full-world draw hitch.
  */
 function Warmup({ offscreen }: { offscreen: boolean }) {
   const n = useRef(0)
-  const busy = useRef(false)
+  const done = useRef(false)
   useFrame(({ gl, scene, camera }) => {
-    // not while the first warm-up is still drawing its batches (the scene is hidden until it's done)
-    if (!scene.visible) return
-    const i = n.current++
-    if (busy.current || i < 30 || i > 1800 || i % 30 !== 0) return
-    busy.current = true
-    const before = gl.info.programs?.length ?? 0
-    // compile in the background first (parallel where the browser allows), then settle the rest with
-    // one hidden one-pixel draw of everything
+    if (!scene.visible || done.current) return
+    if (n.current++ < 25) return
+    done.current = true
     const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
     const prev = gl.getRenderTarget()
     gl.setRenderTarget(rt)
     const pending = warmAll(gl, scene, camera)
     gl.setRenderTarget(prev)
-    void pending.finally(() => {
-      rt?.dispose()
-      // the one-pixel draw settles uniforms and uploads, but only when something new was compiled
-      if ((gl.info.programs?.length ?? 0) !== before) prerender(gl, scene as THREE.Scene, camera, offscreen)
-      busy.current = false
-    })
+    void pending.finally(() => rt?.dispose())
   })
   return null
 }
 
-/** Takes the gilt out of materials as they load (the house and cast arrive after the first frame). */
+/** Takes the gilt out of materials as they load (on mount and once after late attachments). */
 function Restyle() {
   const n = useRef(0)
   useFrame(({ scene }) => {
-    if (!restyled || n.current > 1200) return
-    if (n.current++ % 30 === 0) restyleScene(scene)
+    if (!restyled || n.current > 30) return
+    const i = n.current++
+    if (i === 0 || i === 30) restyleScene(scene)
   }, -1)
   return null
 }
@@ -325,7 +382,7 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
         <BigTop bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} rich={quality === 'high'} />
         {/* modelled figures where the GPU can carry them; the painted rows on the low tier */}
         {quality === 'low' ? <Audience step={2 * q.seatStep} /> : <House near={quality === 'high' ? 40 : 21} />}
-        <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} />
+        <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} hiRes={quality === 'high'} />
         {restyled && <MoonShafts count={q.shafts} />}
         {restyled && <Halos fine={quality !== 'low'} />}
         {restyled && <RedBalloon />}
@@ -512,15 +569,15 @@ function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boole
     if (st.deltas.length < 120) return
     const missed = st.deltas.filter((x) => x > 25).length / st.deltas.length
     st.deltas.length = 0
-    if (missed > 0.03) {
+    if (missed > 0.05) {
       st.ceiling = Math.min(st.ceiling, level() - 0.01)
       st.cleanWindows = 0
-      if (onDecline()) st.quiet = now + 1500
+      if (onDecline()) st.quiet = now + 2500
     } else if (missed === 0) {
       // about ten clean seconds before trying for more
       if (++st.cleanWindows >= 5 && level() + 0.08 < st.ceiling) {
         st.cleanWindows = 0
-        if (onIncline()) st.quiet = now + 1500
+        if (onIncline()) st.quiet = now + 2500
       }
     } else st.cleanWindows = 0
   })
@@ -588,7 +645,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
             // direct-to-canvas path, a multi-second freeze on weak GPUs (the tier already chose post or not)
             const d = live.current.dpr
             if (d > floor + 0.04) {
-              setDpr(Math.max(floor, +(d - 0.12).toFixed(2)))
+              setDpr(Math.max(floor, +(d - 0.15).toFixed(2)))
               return true
             }
             return false

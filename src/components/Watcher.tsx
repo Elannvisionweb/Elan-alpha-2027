@@ -44,7 +44,7 @@ export default function Watcher() {
     <section id="watcher" ref={root} className="watch" aria-label="Interlude">
       <div className="watch__pin">
         <div className="watch__glow" aria-hidden />
-        <img className="watch__face" src="/assets/watcher.webp" alt="" loading="lazy" width={831} height={831} />
+        <img className="watch__face" src="/assets/watcher.webp" alt="" loading="lazy" decoding="async" width={831} height={831} />
         <div className="watch__copy">
           {LINES.map((l) => (
             <p key={l} className="watch__line editorial">

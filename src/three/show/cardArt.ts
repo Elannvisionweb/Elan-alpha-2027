@@ -111,9 +111,22 @@ function linen(x: CanvasRenderingContext2D, seed: number) {
     x.fillStyle = rgba(INK, 0.01 + rnd() * 0.018)
     x.fillRect(xx, 0, 1, h)
   }
-  for (let i = 0; i < 6000; i++) {
-    x.fillStyle = rnd() > 0.5 ? rgba(INK, 0.045) : rgba(PAL.lightCore, 0.3)
-    x.fillRect(rnd() * w, rnd() * h, 1.5, 1.5)
+  {
+    const T = 256
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = T
+    const tx = tile.getContext('2d')!
+    const dark = rgba(INK, 0.045)
+    const light = rgba(PAL.lightCore, 0.3)
+    for (let i = 0; i < 300; i++) {
+      tx.fillStyle = rnd() > 0.5 ? dark : light
+      tx.fillRect(rnd() * T, rnd() * T, 1.5, 1.5)
+    }
+    const pat = x.createPattern(tile, 'repeat')
+    if (pat) {
+      x.fillStyle = pat
+      x.fillRect(0, 0, w, h)
+    }
   }
 }
 
@@ -138,9 +151,22 @@ function lacquer(x: CanvasRenderingContext2D, seed: number) {
     x.fillStyle = f
     x.fillRect(px - r, py - r, r * 2, r * 2)
   }
-  for (let i = 0; i < 8000; i++) {
-    x.fillStyle = rnd() > 0.5 ? rgba(PAL.bg, 0.22) : rgba(PAL.fill, 0.03)
-    x.fillRect(rnd() * w, rnd() * h, 1.6, 1.6)
+  {
+    const T = 256
+    const tile = document.createElement('canvas')
+    tile.width = tile.height = T
+    const tx = tile.getContext('2d')!
+    const dark = rgba(PAL.bg, 0.22)
+    const light = rgba(PAL.fill, 0.03)
+    for (let i = 0; i < 400; i++) {
+      tx.fillStyle = rnd() > 0.5 ? dark : light
+      tx.fillRect(rnd() * T, rnd() * T, 1.6, 1.6)
+    }
+    const pat = x.createPattern(tile, 'repeat')
+    if (pat) {
+      x.fillStyle = pat
+      x.fillRect(0, 0, w, h)
+    }
   }
 }
 
