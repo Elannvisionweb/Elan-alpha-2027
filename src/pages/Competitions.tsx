@@ -3,12 +3,13 @@ import CategoryIcon from '../components/CategoryIcon'
 import DetailDialog from '../components/page/DetailDialog'
 import { SectionHead, Tba } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
-import PageHero from '../components/page/PageHero'
+import BoothHero from '../components/page/BoothHero'
 import { hasRegistration } from '../data/fest'
 import { competitionCategories, competitions, competitionsIntro, participationSteps, type Competition, type CompetitionCategoryId } from '../data/pages/competitions'
 import { prefersReducedMotion } from '../lib/device'
 import { orTba } from '../lib/format'
 import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import './competitions.css'
 
 type Filter = 'all' | CompetitionCategoryId
 type Category = (typeof competitionCategories)[number]
@@ -19,9 +20,9 @@ const ROMAN = ['I', 'II', 'III', 'IV']
 const Value = ({ v }: { v?: string }) => (v ? <>{v}</> : <Tba label="TBA" />)
 
 /**
- * Competitions: a contest-first layout, deliberately unlike the Events page —
- * category rings that filter a board of entry tickets (prize, team, deadline),
- * a rulebook sheet per competition, and the steps to take part.
+ * Competitions is the entry board: three ring tokens that filter a board of
+ * ticket stubs pinned to dark felt (prize, team, deadline on each stub), a
+ * rulebook sheet per competition, and the steps to take part chalked beneath.
  */
 export default function Competitions() {
   const [filter, setFilter] = useState<Filter>('all')
@@ -55,7 +56,7 @@ export default function Competitions() {
   const cat = open ? catById[open.category] : null
   return (
     <div className="page page--competitions">
-      <PageHero intro={competitionsIntro}>
+      <BoothHero intro={competitionsIntro} banner={{ art: { src: '/assets/booths/clown.webp', w: 450, h: 900 }, top: 'Challengers', foot: 'Step up · if you dare', tone: 'night' }}>
         <ul className="phero__chips" aria-label="Competition categories">
           {competitionCategories.map((c) => (
             <li key={c.id}>
@@ -63,10 +64,10 @@ export default function Competitions() {
             </li>
           ))}
         </ul>
-      </PageHero>
+      </BoothHero>
       <PageBody>
         {/* the three rings double as the filter */}
-        <section className="page-section" aria-labelledby="rings-title">
+        <section className="ringside" aria-labelledby="rings-title">
           <div className="wrap">
             <SectionHead id="rings-title" eyebrow="Choose Your Ring" title="Three Rings, One Crown" lede="Pick a category to see its competitions. Titles, rules and prizes will be announced for each one." />
             <div className="rings" role="group" aria-label="Filter competitions by category" data-reveal="stagger">
@@ -89,7 +90,7 @@ export default function Competitions() {
         </section>
 
         {/* the board: one entry ticket per competition */}
-        <section className="page-section page-section--paper" aria-labelledby="board-title">
+        <section className="entry" aria-labelledby="board-title">
           <div className="wrap" ref={board}>
             <div className="board__head">
               <h2 id="board-title" className="board__title display">
@@ -106,11 +107,14 @@ export default function Competitions() {
             <ul className="board" aria-live="polite">
               {list.map((c) => {
                 const k = catById[c.category]
+                const serial = String(competitions.indexOf(c) + 1).padStart(4, '0')
                 return (
-                  <li key={c.id} className={`cticket tone-${k.tone}`}>
+                  <li key={c.id} className={`cticket cat-${c.category}`}>
                     <div className="cticket__stub" aria-hidden>
+                      <span className="cticket__admit">Admit one</span>
                       <CategoryIcon id={k.icon} className="cticket__icon" />
-                      <span>{k.label}</span>
+                      <span className="cticket__cat">{k.label}</span>
+                      <span className="cticket__serial">No. {serial}</span>
                     </div>
                     <div className="cticket__main">
                       <h3 className="cticket__title">{c.title}</h3>
@@ -156,7 +160,7 @@ export default function Competitions() {
         </section>
 
         {/* how to take part */}
-        <section className="page-section" aria-labelledby="steps-title">
+        <section className="chalk" aria-labelledby="steps-title">
           <div className="wrap">
             <SectionHead id="steps-title" eyebrow="How to Take Part" title="From the Stands to the Ring" />
             <ol className="steps" data-reveal="stagger">

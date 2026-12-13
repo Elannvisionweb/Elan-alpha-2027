@@ -1,9 +1,10 @@
 /* The ticket overlay. Sizes are in cqw, so it keeps the design's exact proportions at any width. */
 .tkt {
-  --maroon: #4f0a1c;
-  --ink-brown: #3a1016;
-  --hole: rgb(16 6 8);
+  --maroon: color-mix(in srgb, var(--p-curtain) 75%, var(--p-bg));
+  --ink-brown: color-mix(in srgb, var(--p-curtain) 40%, var(--p-bg));
+  --hole: var(--p-bg);
   --r: 3cqw;
+  --focus: var(--focus-on-light); /* the ticket is light paper: a dark ring reads on it (7.8:1) */
   width: min(94vw, 1320px, calc(90svh * 2.6));
   max-width: none;
   max-height: none;
@@ -16,8 +17,8 @@
   container-type: inline-size;
 }
 .tkt::backdrop {
-  background: rgb(10 3 5 / 0.62);
-  backdrop-filter: blur(3px);
+  background: radial-gradient(ellipse 60% 60% at 50% 50%, color-mix(in srgb, var(--p-surface) 55%, transparent), color-mix(in srgb, var(--p-bg) 82%, transparent));
+  backdrop-filter: blur(3px) saturate(0.7);
 }
 .tkt__ticket {
   position: relative;
@@ -43,7 +44,7 @@
 .tkt__main {
   position: relative;
   min-width: 0;
-  background: url('/assets/design/ticket-paper.webp') center / cover #c9a68e;
+  background: url('/assets/design/ticket-paper.webp') center / cover var(--paper);
 }
 .tkt__rim {
   --at: -0.42cqw;
@@ -57,7 +58,7 @@
   --scoop: calc(var(--r) + 1.04cqw);
   position: absolute;
   inset: 0.74cqw 0 0.74cqw 0.74cqw;
-  background: url('/assets/design/ticket-paper.webp') center / cover #c9a68e;
+  background: url('/assets/design/ticket-paper.webp') center / cover var(--paper);
 }
 /* the perforation: real holes would need the stub attached, so they are punched in the backdrop's colour */
 .tkt__holes {
@@ -119,13 +120,13 @@
   line-height: 1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #e3c4ab;
+  color: var(--bone);
   background: var(--maroon);
   clip-path: polygon(0.22em 0, calc(100% - 0.22em) 0, 100% 0.22em, 100% calc(100% - 0.22em), calc(100% - 0.22em) 100%, 0.22em 100%, 0 calc(100% - 0.22em), 0 0.22em);
   transition: background var(--d-micro), letter-spacing 0.4s var(--ease-out);
 }
 .tkt__back:hover {
-  background: #7a0f24;
+  background: var(--candy);
   letter-spacing: 0.07em;
 }
 .tkt__back:focus-visible {
@@ -149,7 +150,7 @@
   gap: 0.2cqw;
   width: 11cqw;
   aspect-ratio: 1;
-  color: #7a0f24;
+  color: var(--p-curtain);
   border: 0.3cqw double currentColor;
   border-radius: 50%;
   opacity: 0.8;

@@ -19,9 +19,11 @@ export default function Watcher() {
         const [l1, l2] = q('.watch__line')
         const face = q('.watch__face')[0]
         const tl = gsap.timeline({
+          // a short film that plays once when the face comes into view, instead of a 220% pinned scrub
           defaults: { ease: 'none' },
-          scrollTrigger: { trigger: q('.watch__pin')[0], start: 'top top', end: '+=220%', scrub: 0.7, pin: true, anticipatePin: 1 },
+          scrollTrigger: { trigger: q('.watch__pin')[0], start: 'top 55%', once: true },
         })
+        tl.timeScale(1.6)
         tl.fromTo(face, { scale: 1.7, autoAlpha: 0 }, { scale: 1, autoAlpha: 0.92, duration: 3, ease: 'power1.out' })
           .fromTo(l1, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 1 }, 1.4)
           .to(l1, { autoAlpha: 0, y: -20, duration: 0.8 }, 3.4)

@@ -49,17 +49,12 @@ export default function Story() {
             q('.story__word'),
             { opacity: 0.1 },
             {
+              // plays by itself once it is in view: no pinned stretch to scroll through
               opacity: 1,
-              stagger: 0.1,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: q('.story__prologue')[0],
-                start: desktop ? 'top top' : 'top 75%',
-                end: desktop ? '+=140%' : 'bottom 45%',
-                scrub: 0.6,
-                pin: desktop,
-                anticipatePin: 1,
-              },
+              stagger: desktop ? 0.045 : 0.035,
+              duration: 0.5,
+              ease: 'power1.out',
+              scrollTrigger: { trigger: q('.story__prologue')[0], start: 'top 65%', once: true },
             },
           )
           gsap.to(q('.story__ring'), {

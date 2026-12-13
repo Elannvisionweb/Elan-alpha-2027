@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import Company from '../components/Company'
 import DarkRoom from '../components/DarkRoom'
 import Hero from '../components/Hero'
 import Loader from '../components/Loader'
@@ -10,6 +9,7 @@ import Watcher from '../components/Watcher'
 import { preloadHero, type SceneImages } from '../lib/assets'
 import { hasWebGL } from '../lib/device'
 import { lockScroll } from '../lib/motion'
+import { goToScene, useScenes } from '../lib/scenes'
 import { useApp } from '../lib/store'
 
 const webgl = typeof window !== 'undefined' && hasWebGL()
@@ -32,14 +32,28 @@ function loadHero() {
 /** The only page with the 3D stage: loader → curtain intro → scroll story. */
 export default function Home() {
   // a return visit (the loader already ran on this visit) skips the loader and replays the short intro
-  const [returning] = useState(() => useApp.getState().loaded)
+  const [returning] = useState(() => {
+    const back = useApp.getState().loaded
+    // back from another page: start out on the midway, not wherever the visitor left the show (the last act
+    // or the "come back" board). Done before the hero mounts, so it never builds that scene's overlay state
+    if (back) {
+      goToScene(0, true)
+      useScenes.setState({ released: false })
+    }
+    return back
+  })
   const [images, setImages] = useState<SceneImages | null>(null)
   const phase = useApp((s) => s.phase)
   const sceneReady = useApp((s) => s.sceneReady)
 
   useEffect(() => {
     let alive = true
-    if (returning) useApp.getState().rearm()
+    if (returning) {
+      // back from another page: the whole landing again, from the top and out on the midway, not wherever
+      // the visitor left it (the last act, or the "come back" board)
+      useApp.getState().rearm()
+      window.scrollTo(0, 0)
+    }
     lockScroll(true)
     loadHero().then((imgs) => alive && setImages(imgs))
     return () => {
@@ -49,7 +63,9 @@ export default function Home() {
   }, [returning])
 
   useEffect(() => {
-    if (returning && sceneReady && useApp.getState().phase === 'loading') useApp.getState().setPhase('intro')
+    // read the live store: on the first pass `sceneReady` is still the previous visit's (rearm has just cleared it)
+    const app = useApp.getState()
+    if (returning && sceneReady && app.sceneReady && app.phase === 'loading') app.setPhase('intro')
   }, [returning, sceneReady])
 
   useEffect(() => {
@@ -62,7 +78,6 @@ export default function Home() {
       <Hero images={images} webgl={webgl} />
       <Story />
       <Watcher />
-      <Company />
       <DarkRoom />
       <Note />
       <Programme />

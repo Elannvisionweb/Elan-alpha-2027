@@ -5,6 +5,8 @@ import { stage } from '../lib/store'
 import { curtainDye, fibreNoise } from './textures'
 import { noise, Omen } from './dread'
 import { useDisposable } from './useDisposable'
+import { restyled } from './look'
+import { PAL, shade } from '../lib/palette'
 
 /** Opening geometry shared with the proscenium */
 export const OPENING = { halfWidth: 6.2, floor: 1, top: 8.85 }
@@ -104,7 +106,7 @@ export function createVelvet() {
     map: dye,
     roughness: 0.82,
     sheen: 1,
-    sheenColor: new THREE.Color('#c0302a'),
+    sheenColor: new THREE.Color(restyled ? shade(PAL.curtain, 1.35) : '#c0302a'),
     sheenRoughness: 0.35,
     bumpMap: bump,
     bumpScale: 0.6,

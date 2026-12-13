@@ -23,10 +23,10 @@
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 4% 7% at 50% 50%, rgb(90 40 30 / 0.5), transparent 70%) 0 0 / 90px 120px,
-    radial-gradient(ellipse 4% 7% at 0 0, rgb(90 40 30 / 0.5), transparent 70%) 0 0 / 90px 120px,
+    radial-gradient(ellipse 4% 7% at 50% 50%, color-mix(in srgb, var(--p-curtain) 50%, transparent), transparent 70%) 0 0 / 90px 120px,
+    radial-gradient(ellipse 4% 7% at 0 0, color-mix(in srgb, var(--p-curtain) 50%, transparent), transparent 70%) 0 0 / 90px 120px,
     linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 1px, transparent 1px 180px) 0 0 / 180px 100%,
-    radial-gradient(ellipse at 30% 40%, #3a2420, #1c100e 70%);
+    radial-gradient(ellipse at 30% 40%, color-mix(in srgb, var(--p-surface) 80%, var(--p-curtain)), color-mix(in srgb, var(--p-surface) 60%, var(--p-bg)) 70%);
   opacity: 0.045; /* almost nothing without the torch */
 }
 .dark__wall.is-lit {
@@ -38,7 +38,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(circle calc(var(--r) * 1.4) at calc(var(--x) * 1px) calc(var(--y) * 1px), rgb(255 214 150 / 0.12), transparent 70%);
+  background: radial-gradient(circle calc(var(--r) * 1.4) at calc(var(--x) * 1px) calc(var(--y) * 1px), color-mix(in srgb, var(--p-light-core) 12%, transparent), transparent 70%);
   mix-blend-mode: screen;
 }
 .dark__pinned {
@@ -55,19 +55,19 @@
   position: absolute;
   white-space: nowrap;
   line-height: 1;
-  color: rgb(230 220 198 / 0.7);
+  color: color-mix(in srgb, var(--p-text) 70%, transparent);
   transform-origin: left center;
 }
 .dark__scrawl.f-eerie { font-family: var(--f-eerie); }
 .dark__scrawl.f-script { font-family: var(--f-script); }
 .dark__scrawl.f-display { font-family: var(--f-display); letter-spacing: 0.2em; }
 .dark__scrawl.f-hand { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.3em; }
-.dark__scrawl.t-red { color: #8e1218; text-shadow: 0 0 1px #3a0204; }
+.dark__scrawl.t-red { color: color-mix(in srgb, var(--p-hot) 55%, var(--p-curtain)); text-shadow: 0 0 1px color-mix(in srgb, var(--p-curtain) 45%, var(--p-bg)); }
 .dark__scrawl.t-bone { color: var(--cream); }
 .dark__hand {
   position: absolute;
   width: 6%;
-  fill: rgb(120 10 14 / 0.75);
+  fill: color-mix(in srgb, var(--p-curtain) 75%, transparent);
   rotate: -14deg;
 }
 

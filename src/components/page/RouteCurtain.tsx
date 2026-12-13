@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 import { prefersReducedMotion } from '../../lib/device'
 import { gsap } from '../../lib/motion'
 import { setNavigationGuard, usePath } from '../../lib/router'
+import './page.css'
 
 /**
- * Between pages the house curtains swing shut, the route changes behind them,
- * and they part again on the new page. With reduced motion pages just swap.
+ * Between booths the tent's striped canvas flaps swing shut, the route changes
+ * behind them, and they are drawn back on the new page. With reduced motion pages just swap.
  */
 export default function RouteCurtain({ prepare }: { prepare?: (to: string) => Promise<unknown> }) {
   const root = useRef<HTMLDivElement>(null)

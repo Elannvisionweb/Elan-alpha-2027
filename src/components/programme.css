@@ -2,7 +2,7 @@
 .bill {
   position: relative;
   background:
-    radial-gradient(ellipse 50% 60% at 85% 30%, rgb(106 12 18 / 0.22), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 85% 30%, color-mix(in srgb, var(--p-curtain) 22%, transparent), transparent 70%),
     var(--ink);
   overflow: clip;
 }
@@ -15,7 +15,7 @@
   font-size: var(--t-3xl);
   line-height: 0.92;
   color: var(--cream);
-  text-shadow: 0.03em 0.03em 0 var(--velvet-2), 0.06em 0.06em 0 #1a0204;
+  text-shadow: 0.03em 0.03em 0 var(--velvet-2), 0.06em 0.06em 0 color-mix(in srgb, var(--p-curtain) 20%, var(--p-bg));
 }
 .bill__list {
   list-style: none;
@@ -53,7 +53,7 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(90deg, rgb(106 12 18 / 0.5), rgb(106 12 18 / 0.05));
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-curtain) 50%, transparent), color-mix(in srgb, var(--p-curtain) 5%, transparent));
   transform: scaleY(0);
   transform-origin: bottom;
   transition: transform 0.6s var(--ease-out);
@@ -64,7 +64,7 @@
   font-weight: 700;
   letter-spacing: 0.24em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--moon);
 }
 .bill__name {
   font-family: var(--f-display);
@@ -74,12 +74,12 @@
 }
 .bill__line {
   font-size: clamp(1.1rem, 0.9rem + 0.8vw, 1.7rem);
-  color: var(--gold-2);
+  color: var(--candy-lit);
   opacity: 0.75;
 }
 .bill__arrow {
   font-size: var(--t-xl);
-  color: var(--gold-2);
+  color: var(--moon);
   transform: translateX(-12px);
   opacity: 0;
   transition: transform 0.5s var(--ease-out), opacity 0.3s;
@@ -110,7 +110,7 @@
   visibility: hidden;
   border-radius: 999px 999px 4px 4px;
   overflow: hidden;
-  box-shadow: 0 0 0 1px var(--gold-deep), 0 30px 80px rgb(0 0 0 / 0.7);
+  box-shadow: 0 0 0 1px var(--bruise-2), 0 30px 80px rgb(0 0 0 / 0.7);
 }
 .bill__peek img {
   position: absolute;

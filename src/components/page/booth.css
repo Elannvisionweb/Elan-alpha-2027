@@ -1,0 +1,340 @@
+/*
+ * The Midnight Midway — shared booth front (BoothHero) and the 2D textures the
+ * booths are built from: paper grain, canvas weave, wood grain, torn edges.
+ * Colours are the tokens in styles/tokens.css; tungsten is only ever a bulb.
+ */
+
+.page {
+  --f-text: 'Gelasio', 'Georgia', serif;
+  /* dark specks: paper / canvas tooth (alpha from noise, so it multiplies onto anything) */
+  --tex-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .05 0 0 0 0 .03 0 0 0 0 .06 1.1 0 0 0 -.42'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* long streaky grain for boards and hoardings */
+  --tex-wood: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='240'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .16' numOctaves='3' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .01 0 0 0 0 .03 1.6 0 0 0 -.55'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E");
+  /* canvas weave */
+  --tex-weave: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px);
+}
+:where(.page__body) :where(p, li, dd, address) {
+  font-family: var(--f-text);
+}
+
+/* ───────────── booth front ───────────── */
+.bhero {
+  position: relative;
+  min-height: min(100svh, 940px);
+  display: grid;
+  align-items: center;
+  padding-block: clamp(120px, 17svh, 190px) clamp(64px, 10svh, 120px);
+  overflow: hidden;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse 40% 50% at var(--lamp-x, 72%) 46%, color-mix(in srgb, var(--p-fill) 8%, transparent), transparent 70%),
+    linear-gradient(180deg, transparent 70%, var(--void) 100%),
+    var(--void);
+}
+.bhero--left {
+  --lamp-x: 28%;
+}
+/* the big top's canvas overhead, candy and bone gores sinking into the dark */
+.bhero__canvas {
+  position: absolute;
+  z-index: -1;
+  inset: -12% -20% auto;
+  height: 70%;
+  transform-origin: 50% 0;
+  transform: perspective(900px) rotateX(52deg);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--p-bg) 60%, transparent), transparent 30% 70%, color-mix(in srgb, var(--p-bg) 60%, transparent)),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-bg) 55%, transparent) 0, transparent 1.4%, transparent 2.8%, color-mix(in srgb, var(--p-bg) 50%, transparent) 4.2%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-signal) 42%, transparent) 0 4.2%, color-mix(in srgb, color-mix(in srgb, var(--p-text) 11%, var(--p-surface)) 55%, transparent) 4.2% 8.4%);
+  -webkit-mask: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.45) 45%, transparent 85%);
+  mask: linear-gradient(180deg, #000 0%, rgb(0 0 0 / 0.45) 45%, transparent 85%);
+  pointer-events: none;
+}
+/* a string of bulbs strung between the booths */
+.bhero__festoon {
+  position: absolute;
+  z-index: -1;
+  inset: clamp(70px, 9svh, 96px) 0 auto;
+  height: clamp(56px, 9vw, 120px);
+  pointer-events: none;
+}
+.bhero__festoon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.bhero__festoon path {
+  fill: none;
+  stroke: var(--p-surface);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+.bhero__festoon i {
+  position: absolute;
+  width: clamp(7px, 0.7vw, 11px);
+  aspect-ratio: 1;
+  translate: -50% -20%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, var(--p-light-core), var(--p-light-halo) 35%, var(--tungsten) 66%, color-mix(in srgb, var(--p-light-halo) 41%, var(--p-bg)));
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--p-light-halo) 80%, transparent), 0 0 18px 5px color-mix(in srgb, var(--p-light-halo) 22%, transparent);
+}
+.bhero__festoon i.is-dead {
+  background: radial-gradient(circle at 40% 35%, color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), color-mix(in srgb, var(--p-surface) 45%, var(--p-bg)) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal) 50%, transparent);
+}
+.bhero__festoon i.is-stutter {
+  animation: booth-stutter 2.6s steps(1) infinite;
+}
+@keyframes booth-stutter {
+  0%, 22%, 48%, 72%, 100% { filter: brightness(1); }
+  14%, 40%, 62%, 86% { filter: brightness(0.12); }
+}
+
+.bhero__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
+}
+.bhero--left .bhero__grid {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+}
+.bhero--left .banner {
+  order: -1;
+}
+.bhero__copy {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.bhero__booth {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.35em 0.9em 0.3em;
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-curtain) 42%, var(--p-bg)), color-mix(in srgb, var(--p-surface) 48%, var(--p-bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal) 70%, transparent), inset 0 0 0 4px color-mix(in srgb, var(--p-surface) 48%, var(--p-bg)), inset 0 0 0 5px color-mix(in srgb, var(--p-metal) 35%, transparent);
+}
+.bhero__title {
+  font-size: clamp(2.7rem, 0.9rem + 7vw, 8.2rem);
+  line-height: 0.92;
+  color: var(--bone);
+  text-shadow: 0.025em 0.025em 0 var(--p-signal), 0.05em 0.05em 0 var(--candy-deep), 0.075em 0.075em 0 color-mix(in srgb, var(--p-surface) 63%, var(--p-bg)), 0 0 0.6em rgb(0 0 0 / 0.7);
+  max-width: 11ch;
+  overflow-wrap: normal;
+  hyphens: none;
+}
+.bhero__script {
+  font-size: clamp(1.5rem, 1rem + 1.8vw, 2.6rem);
+  line-height: 1.05;
+  color: var(--uv-lit);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--p-signal) 50%, transparent);
+}
+.bhero__intro {
+  max-width: 46ch;
+  font-family: var(--f-editorial);
+  font-size: var(--t-xl);
+  line-height: 1.3;
+  color: var(--text-dim);
+}
+.bhero__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 10px;
+}
+
+/* ───────────── the painted sideshow banner ───────────── */
+.banner {
+  --b1: var(--p-curtain);
+  --b2: color-mix(in srgb, var(--p-curtain) 34%, var(--p-bg));
+  --ink: var(--bone);
+  --ribbon: var(--p-signal);
+  position: relative;
+  justify-self: center;
+  width: min(100%, 440px);
+  margin: 0;
+  padding-top: 56px;
+}
+.banner--uv { --b1: color-mix(in srgb, var(--p-signal) 46%, var(--p-bg)); --b2: var(--p-surface); --ribbon: color-mix(in srgb, var(--p-canvas-a) 60%, var(--p-curtain)); }
+.banner--moon { --b1: color-mix(in srgb, var(--p-text) 16%, var(--p-surface)); --b2: var(--p-surface); --ribbon: var(--p-signal); }
+.banner--verdigris { --b1: color-mix(in srgb, var(--p-text) 22%, var(--p-surface)); --b2: color-mix(in srgb, var(--p-text) 5%, var(--p-surface)); --ribbon: color-mix(in srgb, var(--p-canvas-a) 60%, var(--p-curtain)); }
+.banner--night { --b1: var(--p-surface); --b2: color-mix(in srgb, var(--p-surface) 26%, var(--p-bg)); --ribbon: var(--p-signal); }
+/* the lamp hung above it — the only warm light on the cloth */
+.banner__lamp {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 50%;
+  width: 2px;
+  height: 40px;
+  translate: -50% 0;
+  background: var(--p-surface);
+}
+.banner__lamp::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -14px;
+  width: 30px;
+  height: 18px;
+  translate: -50% 0;
+  border-radius: 50% 50% 4px 4px / 100% 100% 4px 4px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), color-mix(in srgb, var(--p-surface) 66%, var(--p-bg)));
+  box-shadow: 0 10px 14px -4px color-mix(in srgb, var(--p-light-halo) 90%, transparent), 0 16px 60px 20px color-mix(in srgb, var(--p-light-halo) 12%, transparent);
+}
+.banner__cloth {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  aspect-ratio: 3 / 4;
+  padding: 7% 7% 6%;
+  color: var(--ink);
+  transform-origin: 50% -40px;
+  animation: banner-sway 9s ease-in-out infinite alternate;
+  /* painted border band, the ground, then the light falling off the lamp */
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, var(--p-light-halo) 20%, transparent), transparent 70%),
+    var(--tex-weave),
+    var(--tex-grain),
+    linear-gradient(180deg, transparent 55%, color-mix(in srgb, var(--p-bg) 55%, transparent));
+  background-color: color-mix(in srgb, var(--p-curtain) 39%, var(--p-bg));
+  box-shadow:
+    inset 0 0 0 6px color-mix(in srgb, var(--p-canvas-a) 60%, var(--p-curtain)),
+    inset 0 0 0 8px color-mix(in srgb, var(--p-text) 55%, transparent),
+    inset 0 0 0 10px color-mix(in srgb, var(--p-curtain) 39%, var(--p-bg)),
+    0 40px 80px -20px rgb(0 0 0 / 0.9),
+    0 0 0 1px color-mix(in srgb, var(--p-bg) 80%, transparent);
+  /* a frayed, slightly ragged hem */
+  -webkit-mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 18px 10px repeat-x;
+  mask: linear-gradient(#000, #000) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at 50% 100%, #000 90deg, #0000 0) bottom / 18px 10px repeat-x;
+}
+@keyframes banner-sway {
+  from { rotate: -0.7deg; }
+  to { rotate: 0.7deg; }
+}
+/* brass grommets along the top where the rope goes through */
+.banner__grommets {
+  position: absolute;
+  top: 2.4%;
+  left: 6%;
+  right: 6%;
+  height: 12px;
+  background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--p-surface) 45%, var(--p-bg)) 0 3px, var(--p-metal) 3.5px 5px, transparent 5.5px) 0 0 / calc(100% / 6) 12px repeat-x;
+  opacity: 0.9;
+}
+.banner__top {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  margin-top: 6%;
+  padding: 0.18em 1.1em 0.24em;
+  font-family: var(--f-display);
+  font-size: clamp(1.4rem, 1rem + 1.4vw, 2.3rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--bone);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ribbon) 100%, #fff 8%), var(--ribbon) 55%, color-mix(in srgb, var(--ribbon) 70%, #000));
+  box-shadow: 0 6px 12px rgb(0 0 0 / 0.5), inset 0 0 0 1px color-mix(in srgb, var(--p-text) 30%, transparent);
+  text-shadow: 0 2px 0 rgb(0 0 0 / 0.55);
+}
+/* swallowtail ribbon ends */
+.banner__top::before,
+.banner__top::after {
+  content: '';
+  position: absolute;
+  top: 18%;
+  width: 0.9em;
+  height: 100%;
+  background: color-mix(in srgb, var(--ribbon) 60%, #000);
+  z-index: -1;
+}
+.banner__top::before {
+  right: 100%;
+  margin-right: -0.25em;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 40% 50%);
+}
+.banner__top::after {
+  left: 100%;
+  margin-left: -0.25em;
+  clip-path: polygon(0 0, 100% 0, 60% 50%, 100% 100%, 0 100%);
+}
+.banner__field {
+  position: relative;
+  min-height: 0;
+  margin: -1.4em 0 0;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 50% at 50% 46%, color-mix(in srgb, var(--p-text) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse at 50% 50%, transparent 40%, color-mix(in srgb, var(--p-bg) 70%, transparent) 100%),
+    repeating-conic-gradient(from 0deg at 50% 46%, var(--b1) 0 7.5deg, var(--b2) 7.5deg 15deg);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--p-text) 25%, transparent), inset 0 0 40px rgb(0 0 0 / 0.6);
+}
+.banner__field img {
+  position: relative;
+  width: auto;
+  max-width: 92%;
+  height: 94%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  /* a painted keyline round the figure, then the shadow it throws on the canvas */
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--p-text) 85%, transparent)) drop-shadow(10px 14px 0 color-mix(in srgb, var(--p-bg) 45%, transparent)) saturate(0.85) contrast(1.05);
+}
+.banner__foot {
+  justify-self: center;
+  margin-top: 0.6em;
+  font-family: var(--f-display);
+  font-size: clamp(1rem, 0.85rem + 0.5vw, 1.35rem);
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--bone);
+  text-shadow: 0 0 10px rgb(0 0 0 / 0.8);
+}
+
+@media (max-width: 860px) {
+  .bhero {
+    min-height: 0;
+  }
+  .bhero__grid,
+  .bhero--left .bhero__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bhero--left .banner {
+    order: 0;
+  }
+  .banner {
+    width: min(78%, 320px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner__cloth,
+  .bhero__festoon i.is-stutter {
+    animation: none;
+  }
+}
+
+/* ───────────── shared booth atoms ───────────── */
+/* a painted shop sign that heads a booth's section */
+.booth-sign {
+  display: inline-block;
+  padding: 0.35em 1em 0.4em;
+  font-family: var(--f-display);
+  font-size: clamp(1.6rem, 1.1rem + 2vw, 3rem);
+  line-height: 1;
+  color: var(--bone);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-text) 7%, var(--p-surface)), color-mix(in srgb, var(--p-surface) 87%, var(--p-bg)));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--p-metal) 70%, transparent), inset 0 0 0 6px color-mix(in srgb, var(--p-surface) 87%, var(--p-bg)), inset 0 0 0 7px color-mix(in srgb, var(--p-metal) 40%, transparent), 0 18px 30px -10px rgb(0 0 0 / 0.8);
+  text-shadow: 0.04em 0.04em 0 var(--candy-deep);
+}

@@ -1,0 +1,440 @@
+/* Accommodation — a caravan behind the midway, door ajar, lamp lit inside. */
+
+.cv-yard {
+  position: relative;
+  padding-block: var(--section-y) calc(var(--section-y) * 0.8);
+  overflow: hidden;
+  background:
+    /* trodden ground the caravan stands on */
+    linear-gradient(180deg, transparent 84%, color-mix(in srgb, var(--p-surface) 91%, var(--p-bg)) 84.2%, color-mix(in srgb, var(--p-surface) 43%, var(--p-bg)) 100%),
+    radial-gradient(ellipse 50% 40% at 80% 12%, color-mix(in srgb, var(--p-fill) 10%, transparent), transparent 70%),
+    var(--void);
+}
+.cv-yard__moon {
+  position: absolute;
+  top: clamp(30px, 5vw, 70px);
+  right: 9%;
+  width: clamp(54px, 7vw, 96px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 36%, var(--p-fill), var(--p-fill) 60%, color-mix(in srgb, var(--p-fill) 62%, var(--p-surface)));
+  box-shadow: 0 0 60px 10px color-mix(in srgb, var(--p-fill) 18%, transparent);
+  -webkit-mask: radial-gradient(circle at 70% 36%, #0000 46%, #000 47%);
+  mask: radial-gradient(circle at 70% 36%, #0000 46%, #000 47%);
+}
+
+.caravan {
+  --wood: color-mix(in srgb, var(--p-text) 5%, var(--p-surface));
+  --wood-2: var(--p-surface);
+  --trim: color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 60%, transparent);
+  position: relative;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+/* the barrel roof, its striped eave hanging over the side */
+.caravan__roof {
+  position: relative;
+  height: clamp(54px, 8vw, 110px);
+  margin-inline: -1.5%;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background:
+    radial-gradient(ellipse 50% 100% at 50% 100%, color-mix(in srgb, var(--p-fill) 8%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.25) 0 2px, transparent 2px 46px),
+    linear-gradient(180deg, color-mix(in srgb, var(--p-text) 8%, var(--p-surface)), var(--p-surface));
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--p-fill) 18%, transparent);
+}
+.caravan__roof::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -18px;
+  height: 22px;
+  background:
+    radial-gradient(circle at 50% 0, var(--p-canvas-a) 0 13px, transparent 13.5px) 0 0 / 52px 22px repeat-x,
+    radial-gradient(circle at 50% 0, var(--p-text) 0 13px, transparent 13.5px) 26px 0 / 52px 22px repeat-x;
+  filter: brightness(0.75);
+}
+.caravan__chimney {
+  position: absolute;
+  bottom: 70%;
+  right: 22%;
+  width: clamp(14px, 1.6vw, 22px);
+  height: clamp(34px, 5vw, 64px);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--p-surface) 88%, var(--p-bg)), color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), color-mix(in srgb, var(--p-surface) 88%, var(--p-bg)));
+  box-shadow: 0 -4px 0 -1px color-mix(in srgb, var(--p-text) 17%, var(--p-surface));
+}
+
+/* the body: tongue-and-groove boards, brass beading */
+.caravan__body {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 24vw, 300px);
+  background:
+    radial-gradient(ellipse 60% 70% at 30% 30%, color-mix(in srgb, var(--p-fill) 5%, transparent), transparent 70%),
+    var(--tex-grain),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, color-mix(in srgb, var(--p-light-core) 3%, transparent) 2px 3px, transparent 3px 26px),
+    linear-gradient(180deg, var(--wood), var(--wood-2));
+  box-shadow: inset 0 0 0 4px color-mix(in srgb, var(--p-surface) 81%, var(--p-bg)), inset 0 0 0 5px var(--trim), inset 0 0 0 10px color-mix(in srgb, var(--p-surface) 81%, var(--p-bg)), 0 40px 60px -30px rgb(0 0 0 / 0.9);
+}
+.caravan__inside {
+  display: grid;
+  gap: clamp(18px, 2.4vw, 30px);
+  align-content: start;
+  padding: clamp(36px, 4vw, 56px) clamp(22px, 4vw, 56px);
+}
+.caravan__board {
+  padding: 0.8em 1.1em;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: clamp(1.15rem, 0.95rem + 0.8vw, 1.6rem);
+  line-height: 1.35;
+  color: var(--bone);
+  background: color-mix(in srgb, var(--p-bg) 60%, transparent);
+  box-shadow: inset 0 0 0 1px var(--trim);
+}
+.caravan__title {
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.6rem);
+  line-height: 1;
+  color: var(--bone);
+  text-shadow: 0.03em 0.03em 0 var(--candy-deep);
+}
+
+/* windows: arched, curtained, glass catching the moon */
+.caravan__windows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 24px);
+}
+.cv-window {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: clamp(34px, 3.4vw, 46px) clamp(18px, 2vw, 26px) clamp(18px, 2vw, 24px);
+  border-radius: 999px 999px 6px 6px / 70px 70px 6px 6px;
+  background:
+    linear-gradient(125deg, transparent 30%, color-mix(in srgb, var(--p-fill) 8%, transparent) 38%, transparent 46%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--p-fill) 12%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--p-text) 6%, var(--p-surface)), color-mix(in srgb, var(--p-surface) 84%, var(--p-bg)));
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), inset 0 0 0 7px var(--trim), inset 0 0 0 9px var(--p-surface), 0 10px 20px rgb(0 0 0 / 0.5);
+}
+/* the curtain gathered at one side */
+.cv-window::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  bottom: 9px;
+  width: 12%;
+  border-radius: 0 60px 0 0;
+  background: repeating-linear-gradient(90deg, var(--p-curtain) 0 5px, color-mix(in srgb, var(--p-canvas-a) 60%, var(--p-curtain)) 5px 9px);
+  opacity: 0.85;
+}
+.cv-window > * {
+  position: relative;
+  padding-right: 10%;
+}
+.cv-window__no {
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  color: var(--moon);
+}
+.cv-window h3 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  line-height: 1;
+  color: var(--bone);
+}
+.cv-window p {
+  font-size: var(--t-sm);
+  color: var(--text-dim);
+}
+
+/* the charge, on a ticket stub; the ID rule on a plaque */
+.caravan__plaques {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(14px, 2vw, 24px);
+}
+.cv-ticket,
+.cv-plaque {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: clamp(20px, 2.2vw, 28px);
+  color: var(--bone);
+}
+.cv-ticket {
+  --notch: 12px;
+  background: var(--tex-grain), linear-gradient(100deg, color-mix(in srgb, var(--p-curtain) 52%, var(--p-bg)), color-mix(in srgb, var(--p-surface) 42%, var(--p-bg)));
+  box-shadow: inset 0 0 0 6px color-mix(in srgb, var(--p-surface) 42%, var(--p-bg)), inset 0 0 0 7px color-mix(in srgb, var(--p-text) 40%, transparent);
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.cv-ticket__admit {
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.cv-ticket__price {
+  font-family: var(--f-display);
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.4rem);
+  line-height: 1;
+  color: var(--bone);
+}
+.cv-ticket h3,
+.cv-plaque h3 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-lg);
+  color: var(--bone);
+}
+.cv-ticket p:not(.cv-ticket__price),
+.cv-plaque p {
+  font-size: var(--t-sm);
+  color: var(--text-dim);
+}
+.cv-ticket p:not(.cv-ticket__price) {
+  color: color-mix(in srgb, var(--p-text) 86%, transparent);
+}
+.cv-plaque {
+  background: var(--tex-grain), linear-gradient(180deg, var(--p-surface), color-mix(in srgb, var(--p-surface) 57%, var(--p-bg)));
+  box-shadow: inset 0 0 0 1px var(--trim), inset 0 0 0 5px color-mix(in srgb, var(--p-surface) 57%, var(--p-bg)), inset 0 0 0 6px color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 30%, transparent);
+}
+
+/* the doorway: lamp light from inside, the door swung part-way open */
+.caravan__doorway {
+  position: relative;
+  display: grid;
+  align-content: end;
+  min-height: 460px;
+  padding: 0 clamp(18px, 2vw, 28px) clamp(26px, 3vw, 36px);
+  border-left: 4px solid color-mix(in srgb, var(--p-surface) 81%, var(--p-bg));
+  perspective: 900px;
+}
+.caravan__doorway::before {
+  /* the opening, and the warm room behind it */
+  content: '';
+  position: absolute;
+  inset: clamp(26px, 3vw, 40px) clamp(22px, 2.4vw, 34px) clamp(140px, 13vw, 170px);
+  border-radius: 999px 999px 3px 3px / 90px 90px 3px 3px;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 32%, color-mix(in srgb, var(--p-light-core) 85%, transparent), color-mix(in srgb, var(--p-light-halo) 45%, transparent) 40%, color-mix(in srgb, var(--p-curtain) 60%, transparent) 75%, color-mix(in srgb, var(--p-surface) 68%, var(--p-bg))),
+    color-mix(in srgb, var(--p-surface) 68%, var(--p-bg));
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), inset 0 0 0 6px var(--trim), 0 0 40px color-mix(in srgb, var(--p-light-halo) 18%, transparent);
+}
+.caravan__lamp {
+  position: absolute;
+  z-index: 1;
+  top: clamp(64px, 6vw, 84px);
+  left: 46%;
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 40% 40%;
+  background: radial-gradient(circle at 50% 60%, var(--p-light-core), var(--tungsten) 60%, color-mix(in srgb, var(--p-light-halo) 41%, var(--p-bg)));
+  box-shadow: 0 0 16px 6px color-mix(in srgb, var(--p-light-halo) 55%, transparent);
+  animation: cv-flicker 4.6s steps(1) infinite;
+}
+@keyframes cv-flicker {
+  0%, 70%, 74%, 100% { opacity: 1; }
+  72% { opacity: 0.55; }
+}
+.caravan__door {
+  position: absolute;
+  z-index: 2;
+  inset: clamp(26px, 3vw, 40px) clamp(22px, 2.4vw, 34px) clamp(140px, 13vw, 170px);
+  border-radius: 999px 999px 3px 3px / 90px 90px 3px 3px;
+  transform-origin: 100% 50%;
+  transform: rotateY(-58deg);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--p-light-halo) 18%, transparent), transparent 22%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.35) 0 2px, transparent 2px 22px),
+    linear-gradient(180deg, color-mix(in srgb, var(--p-text) 11%, var(--p-surface)), var(--p-surface));
+  box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--p-surface) 81%, var(--p-bg)), inset 0 0 0 6px var(--trim), -10px 0 30px rgb(0 0 0 / 0.6);
+}
+.caravan__knob {
+  position: absolute;
+  top: 56%;
+  left: 14%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--p-metal) 55%, var(--p-text)), var(--p-metal) 60%, color-mix(in srgb, var(--p-text) 9%, var(--p-surface)));
+}
+/* light spilling down the steps */
+.caravan__light {
+  position: absolute;
+  z-index: 0;
+  left: 12%;
+  right: 12%;
+  bottom: -60px;
+  height: clamp(200px, 18vw, 240px);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-light-halo) 16%, transparent), transparent 85%);
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+}
+.caravan__way {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.caravan__sign {
+  font-family: var(--f-script);
+  font-size: var(--t-xl);
+  color: var(--bone);
+  text-shadow: 0 0 14px rgb(0 0 0 / 0.9);
+}
+
+/* chassis: wheels and the folding steps under the door */
+.caravan__chassis {
+  position: relative;
+  height: clamp(70px, 9vw, 120px);
+}
+.cv-wheel {
+  position: absolute;
+  top: calc(clamp(70px, 9vw, 120px) * -0.55);
+  width: clamp(120px, 15vw, 200px);
+  stroke-linecap: round;
+}
+.cv-wheel--back { left: 10%; }
+.cv-wheel--front { left: 48%; }
+.cv-wheel__tyre { fill: none; stroke: color-mix(in srgb, var(--p-surface) 43%, var(--p-bg)); stroke-width: 10; }
+.cv-wheel__felloe { fill: none; stroke: color-mix(in srgb, var(--p-canvas-a) 60%, var(--p-curtain)); stroke-width: 12; }
+.cv-wheel__spoke { stroke: var(--p-text); stroke-width: 5; stroke-opacity: 0.7; }
+.cv-wheel__hub { fill: color-mix(in srgb, var(--p-text) 9%, var(--p-surface)); stroke: color-mix(in srgb, var(--p-metal) 70%, white); stroke-width: 3; }
+.cv-wheel__pin { fill: color-mix(in srgb, var(--p-metal) 70%, white); }
+.caravan__steps {
+  position: absolute;
+  top: 0;
+  right: clamp(30px, 6vw, 80px);
+  width: clamp(120px, 14vw, 180px);
+  height: 100%;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--p-text) 7%, var(--p-surface)) 0 10px, transparent 10px 33%, color-mix(in srgb, var(--p-text) 7%, var(--p-surface)) 33% calc(33% + 10px), transparent 0 66%, color-mix(in srgb, var(--p-text) 7%, var(--p-surface)) 66% calc(66% + 10px), transparent 0),
+    linear-gradient(90deg, var(--p-surface) 0 8px, transparent 8px calc(100% - 8px), var(--p-surface) 0);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--p-light-halo) 8%, transparent);
+}
+
+/* ── the road ── */
+.road {
+  position: relative;
+  padding-block: var(--section-y);
+  background: var(--tex-grain), var(--void-2);
+}
+.road__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.road__steps {
+  position: relative;
+  display: grid;
+  gap: 22px;
+  padding-left: 8px;
+}
+.road__steps::before {
+  /* the road itself, dashed down the middle */
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 18px;
+  left: 29px;
+  width: 2px;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--p-text) 45%, transparent) 0 10px, transparent 10px 20px);
+}
+.road__steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+}
+.road__mile {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 52px;
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  color: var(--void);
+  background: var(--bone);
+  border-radius: 22px 22px 3px 3px;
+  box-shadow: inset 0 -10px 0 var(--p-canvas-a);
+}
+.road__steps p {
+  padding-top: 10px;
+  color: var(--text-dim);
+}
+.road__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 28px;
+}
+.road__map {
+  margin: 0;
+  aspect-ratio: 4 / 3;
+  padding: 10px;
+  background: var(--p-surface);
+  box-shadow: inset 0 0 0 1px var(--trim, color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 60%, transparent)), 0 30px 60px -20px rgb(0 0 0 / 0.9);
+  rotate: 0.8deg;
+}
+.road__map iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  /* the daylight map, pulled into the night */
+  filter: grayscale(0.7) invert(0.92) hue-rotate(200deg) brightness(0.9) contrast(0.9);
+}
+
+.cv-faq {
+  position: relative;
+  padding-block: var(--section-y);
+  background: var(--void);
+}
+
+@media (max-width: 960px) {
+  .caravan__body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caravan__doorway {
+    min-height: 420px;
+    border-left: 0;
+    border-top: 4px solid color-mix(in srgb, var(--p-surface) 81%, var(--p-bg));
+    width: min(100%, 340px);
+    justify-self: center;
+  }
+  .road__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cv-wheel--front { left: auto; right: 6%; }
+  .caravan__steps { right: 50%; translate: 50% 0; }
+}
+@media (max-width: 600px) {
+  .caravan__windows,
+  .caravan__plaques {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .caravan__inside {
+    padding-inline: 18px;
+  }
+  .cv-wheel--back { left: 2%; }
+  .cv-wheel--front { right: 2%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caravan__lamp {
+    animation: none;
+  }
+}

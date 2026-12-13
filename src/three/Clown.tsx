@@ -8,6 +8,18 @@ import { reliefFromImage } from './relief'
 import { Instances } from './Instances'
 import { STAGE_TOP } from './Stage'
 import { useDisposable } from './useDisposable'
+import { restyled } from './look'
+import { PAL, mix, rgbOf, shade } from '../lib/palette'
+
+/**
+ * The box, spring and fittings (not the painted head, tongue or nose, which are the client's art).
+ * Restyled: velvet box, signal/interact spring, metal corners, the bulb light in the eyes.
+ */
+const C = restyled
+  ? { box: shade(PAL.curtain, 0.85), scuffDark: rgbOf(shade(PAL.curtain, 0.25)).join(','), scuffLight: rgbOf(shade(PAL.curtain, 1.2)).join(','), edge: shade(PAL.curtain, 0.3), star: PAL.interact, coilA: shade(PAL.signal, 0.8), coilB: PAL.interact, back: shade(PAL.surface, 0.9), pit: PAL.bg, metal: PAL.metal, metalGlow: shade(PAL.metal, 0.3), flap: shade(PAL.curtain, 0.75), coilGlow: shade(PAL.surface, 0.8) }
+  : { box: '#8f1a20', scuffDark: '30,4,6', scuffLight: '170,50,50', edge: '#2a0406', star: '#2f7f83', coilA: '#a3141b', coilB: '#3b9c9a', back: '#1a1012', pit: '#0c0304', metal: '#d9a52c', metalGlow: '#4a2c02', flap: '#7f161c', coilGlow: '#2a0a0a' }
+/** the burning eyes, linear */
+const EYE = restyled ? new THREE.Color(mix(PAL.lightCore, PAL.lightHalo, 0.5)).multiplyScalar(2.4 / Math.max(0.01, ...new THREE.Color(mix(PAL.lightCore, PAL.lightHalo, 0.5)).toArray())) : new THREE.Color(2.4, 2.0, 0.55)
 
 const BOX = 1.08
 const HEAD_W = 2.75
@@ -27,16 +39,16 @@ function boxTexture() {
   const c = document.createElement('canvas')
   c.width = c.height = 256
   const x = c.getContext('2d')!
-  x.fillStyle = '#8f1a20'
+  x.fillStyle = C.box
   x.fillRect(0, 0, 256, 256)
   for (let i = 0; i < 90; i++) {
-    x.fillStyle = `rgba(${i % 2 ? '30,4,6' : '170,50,50'},${0.05 + Math.random() * 0.1})`
+    x.fillStyle = `rgba(${i % 2 ? C.scuffDark : C.scuffLight},${0.05 + Math.random() * 0.1})`
     x.fillRect(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 50, 2 + Math.random() * 16)
   }
-  x.strokeStyle = '#2a0406'
+  x.strokeStyle = C.edge
   x.lineWidth = 7
   x.strokeRect(4, 4, 248, 248)
-  x.fillStyle = '#2f7f83'
+  x.fillStyle = C.star
   x.beginPath()
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2 - Math.PI / 2
@@ -61,8 +73,8 @@ function coilGeometry() {
   const g = new THREE.TubeGeometry(curve, COILS * 40, 0.075, 8, false)
   const uv = g.attributes.uv as THREE.BufferAttribute
   const colors = new Float32Array(uv.count * 3)
-  const red = new THREE.Color('#a3141b')
-  const teal = new THREE.Color('#3b9c9a')
+  const red = new THREE.Color(C.coilA)
+  const teal = new THREE.Color(C.coilB)
   for (let i = 0; i < uv.count; i++) {
     const c = Math.floor(uv.getX(i) * COILS * 2) % 2 ? teal : red
     colors.set([c.r, c.g, c.b], i * 3)
@@ -79,10 +91,10 @@ function coilGeometry() {
  */
 export function Clown({ head, tongue, shadows }: { head: HTMLImageElement | null; tongue: HTMLImageElement | null; shadows: boolean }) {
   const res = useDisposable(() => {
-    const relief = head ? reliefFromImage(head, { width: HEAD_W, inflate: 0.42, dome: 0.34, detail: 0.1, segments: 64 }) : null
+    const relief = head ? reliefFromImage(head, { width: HEAD_W, inflate: 0.42, dome: 0.34, detail: 0.1, segments: 110 }) : null
     const lick = tongue ? reliefFromImage(tongue, { width: (art.tongue.box[2] * K) as number, inflate: 0.1, dome: 0.05, segments: 20 }) : null
     const faceMat = new THREE.MeshStandardMaterial({ map: relief?.map ?? null, alphaTest: 0.5, roughness: 0.42, emissive: '#ffffff', emissiveMap: relief?.map ?? null, emissiveIntensity: 0.22 })
-    const backMat = new THREE.MeshStandardMaterial({ map: relief?.map ?? null, alphaTest: 0.5, roughness: 0.9, side: THREE.BackSide, color: '#1a1012' })
+    const backMat = new THREE.MeshStandardMaterial({ map: relief?.map ?? null, alphaTest: 0.5, roughness: 0.9, side: THREE.BackSide, color: C.back })
     const tongueMat = new THREE.MeshPhysicalMaterial({ map: lick?.map ?? null, alphaTest: 0.5, roughness: 0.3, clearcoat: 0.8, emissive: '#ffffff', emissiveMap: lick?.map ?? null, emissiveIntensity: 0.22 })
     const nose = new THREE.SphereGeometry(1, 28, 20)
     const noseMat = new THREE.MeshPhysicalMaterial({ color: '#a30f18', roughness: 0.22, clearcoat: 1, emissive: '#3a0205', emissiveIntensity: 0.8 })
@@ -91,15 +103,15 @@ export function Clown({ head, tongue, shadows }: { head: HTMLImageElement | null
 
     const panel = boxTexture()
     const wall = new THREE.MeshStandardMaterial({ map: panel, roughness: 0.62, emissive: '#ffffff', emissiveMap: panel, emissiveIntensity: 0.1 })
-    const pit = new THREE.MeshStandardMaterial({ color: '#0c0304', roughness: 1 })
+    const pit = new THREE.MeshStandardMaterial({ color: C.pit, roughness: 1 })
     const box = new THREE.BoxGeometry(BOX, BOX, BOX)
     const flap = new THREE.BoxGeometry(BOX, 0.05, BOX * 0.72)
     flap.translate(0, 0, BOX * 0.36)
-    const gold = new THREE.MeshStandardMaterial({ color: '#d9a52c', metalness: 0.85, roughness: 0.35, emissive: '#4a2c02', emissiveIntensity: 0.5 })
+    const gold = new THREE.MeshStandardMaterial({ color: C.metal, metalness: 0.85, roughness: 0.35, emissive: C.metalGlow, emissiveIntensity: 0.5 })
     const corner = new THREE.BoxGeometry(0.17, 0.17, 0.17)
-    const flapMat = new THREE.MeshStandardMaterial({ color: '#7f161c', roughness: 0.7 })
+    const flapMat = new THREE.MeshStandardMaterial({ color: C.flap, roughness: 0.7 })
     const coil = coilGeometry()
-    const coilMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, emissive: '#2a0a0a', emissiveIntensity: 0.4 })
+    const coilMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, emissive: C.coilGlow, emissiveIntensity: 0.4 })
     return { relief, lick, faceMat, backMat, tongueMat, nose, noseMat, eyeGeo, eyeMat, panel, wall, pit, box, flap, flapMat, gold, corner, coil, coilMat }
   })
 
@@ -160,7 +172,7 @@ export function Clown({ head, tongue, shadows }: { head: HTMLImageElement | null
     // the eyes hold their light when everything else dies
     const dark = 1 - stage.flicker
     const e = THREE.MathUtils.clamp(stage.lights * 0.8 + dark * 2.2 + lunge.current * 2, 0, 3.4)
-    res.eyeMat.color.copy(color.setRGB(2.4, 2.0, 0.55)).multiplyScalar(e)
+    res.eyeMat.color.copy(color.copy(EYE)).multiplyScalar(e)
     res.faceMat.emissiveIntensity = (0.1 + 0.16 * stage.lights) * stage.flicker
     res.tongueMat.emissiveIntensity = res.faceMat.emissiveIntensity
   })

@@ -246,6 +246,55 @@ class SoundEngine {
     this.boxBus.gain.linearRampToValueAtTime(0.5, t + 1.6)
   }
 
+  /** the high-striker's bell, rung by nobody: a struck brass bell, far off, `level` 0..1 */
+  bell(level = 1) {
+    if (!this.on || !this.ctx) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0, t)
+    g.gain.linearRampToValueAtTime(0.12 * level, t + 0.003)
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 2.6)
+    g.connect(this.master)
+    g.connect(this.reverb)
+    // a bell's partials: hum, prime, tierce, quint, nominal
+    for (const [f, a] of [[0.5, 0.5], [1, 1], [1.19, 0.45], [1.5, 0.3], [2, 0.5], [2.74, 0.2]] as const) {
+      const o = ctx.createOscillator()
+      o.frequency.value = 1180 * f
+      const og = ctx.createGain()
+      og.gain.value = a
+      o.connect(og).connect(g)
+      o.start(t)
+      o.stop(t + 2.7)
+    }
+  }
+
+  /** a firework far off: a thud, then crackle */
+  firework() {
+    if (!this.on || !this.ctx) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    const sub = ctx.createOscillator()
+    sub.frequency.setValueAtTime(120, t)
+    sub.frequency.exponentialRampToValueAtTime(40, t + 0.4)
+    const sg = ctx.createGain()
+    sg.gain.setValueAtTime(0.3, t)
+    sg.gain.exponentialRampToValueAtTime(0.001, t + 0.5)
+    sub.connect(sg).connect(this.master)
+    sub.start(t)
+    sub.stop(t + 0.55)
+    const n = this.noise(1.2)
+    const hp = ctx.createBiquadFilter()
+    hp.type = 'highpass'
+    hp.frequency.value = 2500
+    const ng = ctx.createGain()
+    ng.gain.setValueAtTime(0.0001, t)
+    ng.gain.linearRampToValueAtTime(0.08, t + 0.35)
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 1.2)
+    n.connect(hp).connect(ng).connect(this.reverb)
+    n.start(t)
+  }
+
   scare() {
     if (!this.on || !this.ctx) return
     const ctx = this.ctx

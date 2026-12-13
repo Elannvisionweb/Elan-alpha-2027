@@ -1,0 +1,298 @@
+/* Workshops — posters pasted as bills on the hall's brick wall, graded to the night. */
+
+.brick {
+  position: relative;
+  padding-block: var(--section-y);
+  background:
+    radial-gradient(ellipse 60% 55% at 50% 40%, transparent 35%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 7%, var(--p-bg)) 88%, transparent) 100%),
+    linear-gradient(180deg, var(--void), transparent 10% 90%, var(--void)),
+    /* damp plaster patches */
+    radial-gradient(ellipse 22% 18% at 18% 30%, color-mix(in srgb, var(--p-text) 5%, transparent), transparent 70%),
+    radial-gradient(ellipse 18% 24% at 82% 70%, color-mix(in srgb, var(--p-text) 4%, transparent), transparent 70%),
+    var(--tex-grain),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='64'%3E%3Cpath d='M0 1.5H128M0 33.5H128M32 0V32M96 0V32M0 32V64M64 32V64M128 32V64' fill='none' stroke='%23040306' stroke-width='3' stroke-opacity='.85'/%3E%3Cpath d='M0 4H128M0 36H128' stroke='%23ffffff' stroke-opacity='.035' stroke-width='1'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, var(--p-surface), var(--p-surface));
+}
+
+/* ── intro: stencilled on the wall, with a handbill pasted beside it ── */
+.wintro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
+}
+.wintro__text {
+  display: grid;
+  gap: 1em;
+  max-width: 62ch;
+  padding: clamp(20px, 3vw, 36px);
+  background: color-mix(in srgb, var(--p-bg) 72%, transparent);
+  box-shadow: 0 0 40px 20px color-mix(in srgb, var(--p-bg) 50%, transparent);
+}
+.wintro__text p {
+  font-size: var(--t-lg);
+  line-height: 1.55;
+  color: var(--bone);
+}
+.wintro__text .wintro__stencil {
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.4rem);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--uv-lit);
+}
+.wstay {
+  --focus: var(--absinthe);
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  padding: clamp(24px, 2.6vw, 34px);
+  rotate: 1.6deg;
+  color: var(--bone);
+  background:
+    radial-gradient(ellipse 80% 70% at 50% 30%, transparent 45%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 77%, var(--p-bg)) 40%, transparent)),
+    var(--tex-grain),
+    color-mix(in srgb, var(--p-text) 22%, var(--p-surface));
+  clip-path: polygon(0 1%, 8% 0, 17% 1.4%, 28% 0.2%, 39% 1.2%, 51% 0, 62% 1.3%, 74% 0.2%, 86% 1.1%, 100% 0, 99.2% 20%, 100% 41%, 99.3% 63%, 100% 84%, 99.4% 100%, 85% 98.8%, 71% 100%, 57% 98.7%, 43% 100%, 29% 98.9%, 15% 100%, 0 99%, 0.8% 78%, 0 56%, 0.7% 34%, 0 14%);
+  filter: drop-shadow(0 16px 20px rgb(0 0 0 / 0.6));
+}
+.wstay__tag {
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--p-fill);
+}
+.wstay__title {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  line-height: 1;
+}
+.wstay p:not(.wstay__tag) {
+  color: var(--bone);
+}
+
+/* ── the posters ── */
+.brick--posters .shead__title {
+  max-width: none;
+}
+.wlist {
+  display: grid;
+  gap: clamp(72px, 10vw, 140px);
+}
+.wshop {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+}
+.wshop.is-flip .wshop__poster {
+  order: 2;
+}
+.wshop__poster {
+  position: relative;
+  rotate: -1.4deg;
+  filter: drop-shadow(0 22px 26px rgb(0 0 0 / 0.75));
+}
+.wshop.is-flip .wshop__poster {
+  rotate: 1.2deg;
+}
+/* tape over two corners */
+.wshop__poster::before,
+.wshop__poster::after {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  width: 26%;
+  height: 34px;
+  background: color-mix(in srgb, color-mix(in srgb, var(--p-metal) 55%, var(--p-text)) 55%, transparent);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  pointer-events: none;
+}
+.wshop__poster::before {
+  top: -12px;
+  left: -6%;
+  rotate: -32deg;
+}
+.wshop__poster::after {
+  bottom: -10px;
+  right: -6%;
+  rotate: -28deg;
+}
+.wshop__frame {
+  position: relative;
+  display: block;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--p-text);
+  clip-path: polygon(0 0.6%, 12% 0, 25% 0.8%, 38% 0.1%, 52% 0.7%, 66% 0, 80% 0.8%, 92% 0.2%, 100% 0.7%, 99.5% 24%, 100% 49%, 99.4% 74%, 100% 99.4%, 86% 100%, 72% 99.3%, 57% 100%, 43% 99.2%, 28% 100%, 14% 99.4%, 0 100%, 0.5% 76%, 0 51%, 0.6% 26%);
+  transition: scale 0.6s var(--ease-out);
+}
+.wshop__frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* printed again in the midway's two inks: bruise in the shadows, bone in the lights */
+  filter: grayscale(1) contrast(1.12) brightness(0.94);
+}
+.wshop__frame::before,
+.wshop__frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
+}
+/* shadows → bruise violet */
+.wshop__frame::before {
+  z-index: 1;
+  background: var(--p-surface);
+  mix-blend-mode: lighten;
+}
+/* lights → aged bone, with a candy wash and the paste's gloss */
+.wshop__frame::after {
+  z-index: 2;
+  background:
+    linear-gradient(104deg, transparent 20%, rgb(255 255 255 / 0.12) 24%, transparent 30%),
+    radial-gradient(ellipse 80% 70% at 50% 40%, transparent 40%, color-mix(in srgb, var(--p-surface) 55%, transparent) 100%),
+    linear-gradient(170deg, var(--p-text), var(--p-text) 70%, color-mix(in srgb, var(--p-text) 46%, var(--p-surface)));
+  mix-blend-mode: multiply;
+}
+.wshop__frame:hover {
+  scale: 1.015;
+}
+.wshop__frame:hover::after {
+  opacity: 0.8;
+}
+.wshop__frame:focus-visible {
+  outline: none;
+}
+.wshop__poster:has(.wshop__frame:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 6px;
+}
+
+/* the particulars: a dark card tacked up beside the poster */
+.wshop__body {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: clamp(26px, 3vw, 42px);
+  background:
+    radial-gradient(ellipse 70% 50% at 30% 0%, color-mix(in srgb, var(--p-fill) 6%, transparent), transparent 70%),
+    var(--tex-grain),
+    linear-gradient(180deg, var(--p-surface), color-mix(in srgb, var(--p-surface) 57%, var(--p-bg)));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal) 45%, transparent), 0 24px 40px -18px rgb(0 0 0 / 0.9);
+}
+.wshop__body::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, color-mix(in srgb, var(--p-metal) 55%, var(--p-text)), var(--p-metal) 60%, color-mix(in srgb, var(--p-text) 9%, var(--p-surface)));
+  box-shadow: 0 3px 4px rgb(0 0 0 / 0.7);
+}
+.wshop__domain {
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--moon);
+}
+.wshop__title {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(1.9rem, 1.2rem + 2vw, 3.2rem);
+  line-height: 1;
+  color: var(--bone);
+  text-wrap: balance;
+}
+.wshop__sub {
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-base);
+  color: var(--text-dim);
+}
+.wshop__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wshop__pills li {
+  padding: 0.35em 0.9em;
+  font-size: var(--t-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bone);
+  border: 1px dashed color-mix(in srgb, var(--p-text) 40%, transparent);
+}
+.wshop__desc {
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+.wshop__label {
+  margin-top: 6px;
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  color: var(--uv-lit);
+}
+.wshop__learn {
+  display: grid;
+  gap: 6px;
+}
+.wshop__learn li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr;
+  gap: 8px;
+  color: var(--bone);
+}
+.wshop__learn i {
+  font-style: normal;
+  color: var(--moon);
+}
+.wshop__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  width: 100%;
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--p-text) 12%, transparent);
+}
+.wshop__people {
+  font-size: var(--t-sm);
+  color: var(--text-dim);
+}
+.wshop__people a {
+  color: var(--bone);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.wshop__people a:hover {
+  color: var(--absinthe);
+}
+
+@media (max-width: 860px) {
+  .wintro,
+  .wshop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wshop.is-flip .wshop__poster {
+    order: 0;
+  }
+  .wshop__poster {
+    width: min(100%, 420px);
+    justify-self: center;
+  }
+  .wstay {
+    rotate: 0.8deg;
+  }
+}

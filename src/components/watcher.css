@@ -23,7 +23,7 @@
 .watch__glow {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 45% 55% at 50% 55%, rgb(150 10 16 / 0.35), transparent 70%);
+  background: radial-gradient(ellipse 45% 55% at 50% 55%, color-mix(in srgb, var(--p-signal) 35%, transparent), transparent 70%);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -52,7 +52,7 @@
   font-size: clamp(5rem, 2rem + 14vw, 15rem);
   line-height: 1;
   color: var(--blood);
-  text-shadow: 0 0 40px rgb(0 0 0 / 0.9), 0 0 80px rgb(168 22 29 / 0.5);
+  text-shadow: 0 0 40px rgb(0 0 0 / 0.9), 0 0 80px color-mix(in srgb, var(--p-signal) 50%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {

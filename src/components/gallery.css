@@ -17,7 +17,7 @@
   font-size: var(--t-2xl);
   max-width: 14ch;
   color: var(--cream);
-  text-shadow: 0.03em 0.03em 0 var(--velvet-2), 0.06em 0.06em 0 #3a0608;
+  text-shadow: 0.03em 0.03em 0 var(--velvet-2), 0.06em 0.06em 0 color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg));
 }
 .gallery__note {
   color: var(--text-dim);
@@ -72,7 +72,7 @@
 }
 .gallery__cap span {
   font-family: var(--f-display);
-  color: var(--gold-2);
+  color: var(--candy-lit);
 }
 .gallery__item:hover .gallery__cap,
 .gallery__item button:focus-visible .gallery__cap {
@@ -80,7 +80,7 @@
 }
 .g-a { grid-column: 1 / span 8; grid-row: span 2; }
 .g-b { grid-column: 9 / span 4; grid-row: span 3; }
-.g-b { background: radial-gradient(ellipse at 50% 40%, #2a1d17, #120c0a 75%); }
+.g-b { background: radial-gradient(ellipse at 50% 40%, var(--p-surface), color-mix(in srgb, var(--p-surface) 40%, var(--p-bg)) 75%); }
 .g-b img { object-fit: contain; padding: 8% 6% 4%; height: 112%; margin-top: -6%; }
 .g-c { grid-column: 1 / span 5; grid-row: span 2; }
 .g-d { grid-column: 6 / span 3; grid-row: span 2; }
@@ -97,7 +97,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: rgb(6 4 3 / 0.94);
+  background: color-mix(in srgb, var(--p-bg) 94%, transparent);
   color: var(--cream);
 }
 .lightbox::backdrop {
@@ -140,7 +140,7 @@
 }
 .lightbox figcaption span {
   font-family: var(--f-display);
-  color: var(--gold-2);
+  color: var(--candy-lit);
   white-space: nowrap;
 }
 .lightbox__btn,
@@ -154,13 +154,14 @@
   line-height: 1;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgb(11 9 8 / 0.6);
+  background: color-mix(in srgb, var(--p-bg) 60%, transparent);
   transition: background var(--d-micro), border-color var(--d-micro);
 }
 .lightbox__btn:hover,
 .lightbox__close:hover {
-  background: var(--velvet-2);
-  border-color: var(--gold);
+  background: var(--bruise-2);
+  border-color: var(--gaslight);
+  box-shadow: var(--glow-gaslight);
 }
 .lightbox__prev { left: var(--gutter); top: 50%; translate: 0 -50%; }
 .lightbox__next { right: var(--gutter); top: 50%; translate: 0 -50%; }

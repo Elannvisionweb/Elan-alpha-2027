@@ -9,7 +9,7 @@ html {
   color: var(--text);
   -webkit-text-size-adjust: 100%;
   overscroll-behavior-x: none;
-  scrollbar-color: var(--velvet-2) var(--ink);
+  scrollbar-color: var(--bruise-2) var(--ink);
 }
 html.is-locked,
 html.is-locked body {
@@ -73,8 +73,10 @@ button {
   cursor: pointer;
 }
 
+/* absinthe on the dark (≥ 14:1 against void, bruise and blood). Light surfaces
+   (tickets, playing cards, paper) set --focus to --focus-on-light. */
 :focus-visible {
-  outline: 2px solid var(--gold-2);
+  outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -96,24 +98,33 @@ button {
   left: 12px;
   z-index: 1000;
   padding: 10px 16px;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--bone);
+  color: var(--void);
+  --focus: var(--uv);
   transform: translateY(-200%);
 }
 .skip-link:focus {
   transform: none;
 }
 
-/* film grain over everything — a nod to the printed, aged references */
+/* film grain over everything — cold, like moonlight on old stock */
 .grain {
   position: fixed;
-  inset: -50%;
+  /* just past the screen edges: the jitter below moves it a few percent, and every extra pixel here is
+     blended over the whole page on every frame */
+  inset: -8%;
   z-index: 900;
   pointer-events: none;
-  opacity: 0.13;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.2;
+  /* overlay: grain on the midtones, while black stays black (law 1: black is black) */
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .88 0 0 0 0 1 0 0 0 1.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 1.6s steps(5) infinite;
   will-change: transform;
+}
+/* weak GPUs and phones: a full-screen blended layer over a live WebGL canvas costs a whole extra screen of fill */
+html[data-quality='low'] .grain {
+  display: none;
 }
 @keyframes grain {
   0% { transform: translate(0, 0); }
@@ -147,13 +158,14 @@ button {
   font-weight: 600;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--moon);
 }
 .eyebrow::before {
   content: '';
   width: 2.4em;
   height: 1px;
-  background: currentColor;
+  background: var(--candy);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--p-hot) 80%, transparent);
 }
 
 .display {
@@ -161,6 +173,14 @@ button {
   font-weight: 400;
   line-height: 0.92;
   letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+/* Headings never break inside a word. SplitText wraps each word in an inline-block
+   whose letters are inline-blocks too, so a word wider than its column used to wrap
+   between letters ("The Programm / e"). Long words are sized with clamp() instead. */
+.display > div,
+[data-reveal='chars'] > div {
+  white-space: nowrap;
 }
 .editorial {
   font-family: var(--f-editorial);
@@ -177,9 +197,9 @@ button {
   letter-spacing: 0.02em;
 }
 
-/* gilt lettering used for big headings */
+/* moonlit lettering for big headings (the class name is historical) */
 .gilt {
-  background: linear-gradient(180deg, #f6e2a8 0%, #e3c47e 38%, #a98340 62%, #f0d792 100%);
+  background: linear-gradient(180deg, #ffffff 0%, var(--bone) 42%, color-mix(in srgb, var(--p-fill) 80%, var(--p-bg)) 66%, var(--bone) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -191,31 +211,35 @@ button {
 
 /* buttons */
 .btn {
-  --bg: var(--blood);
-  --fg: var(--cream);
+  --bg: var(--candy);
+  --fg: var(--bone);
+  --fill: var(--bone);
+  --fill-fg: var(--void);
+  --halo: color-mix(in srgb, var(--p-interact) 40%, transparent);
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.7em;
   min-height: 48px;
-  padding: 0.85em 1.6em;
+  padding: 0.8em 1.6em;
   font-family: var(--f-display);
-  font-size: var(--t-sm);
-  letter-spacing: 0.08em;
+  font-size: calc(var(--t-sm) * 1.18);
+  line-height: 1.1;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
   color: var(--fg);
   background: var(--bg);
   border-radius: 2px;
   isolation: isolate;
   overflow: hidden;
-  transition: transform var(--d-micro) var(--ease-out), color var(--d-micro);
+  transition: transform var(--d-micro) var(--ease-out), color var(--d-micro), box-shadow 0.5s var(--ease-out);
 }
 .btn::before {
   content: '';
   position: absolute;
   inset: 4px;
-  border: 1px solid rgb(241 228 200 / 0.55);
+  border: 1px solid color-mix(in srgb, var(--p-text) 45%, transparent);
   border-radius: 1px;
   pointer-events: none;
 }
@@ -224,12 +248,13 @@ button {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--gold-2);
+  background: var(--fill);
   transform: translateY(101%);
   transition: transform 0.5s var(--ease-out);
 }
 .btn:hover {
-  color: var(--ink);
+  color: var(--fill-fg);
+  box-shadow: 0 0 0 1px var(--absinthe), 0 0 26px var(--halo);
 }
 .btn:hover::after {
   transform: none;
@@ -239,27 +264,49 @@ button {
 }
 .btn--ghost {
   --bg: transparent;
-  --fg: var(--cream);
-  box-shadow: inset 0 0 0 1px rgb(241 228 200 / 0.5);
+  --fg: var(--bone);
+  --fill: color-mix(in srgb, var(--p-poison) 10%, transparent);
+  --fill-fg: var(--gaslight);
+  --halo: color-mix(in srgb, var(--p-poison) 35%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-text) 50%, transparent);
 }
 .btn--ghost::before {
   display: none;
 }
-.btn--gold {
-  --bg: var(--gold-2);
-  --fg: var(--ink);
+.btn--ghost:hover {
+  box-shadow: inset 0 0 0 1px var(--gaslight), 0 0 24px var(--halo);
 }
-.btn--gold::after {
-  background: var(--cream);
+/* the ticket lure (class name kept for the TSX): bone ticket stock, blood type */
+.btn--gold {
+  --bg: var(--bone);
+  --fg: color-mix(in srgb, var(--p-curtain) 55%, var(--p-bg));
+  --fill: var(--candy);
+  --fill-fg: var(--bone);
+  --halo: color-mix(in srgb, var(--p-light-halo) 35%, transparent);
+}
+.btn--gold::before {
+  border: 1px dashed color-mix(in srgb, var(--p-curtain) 50%, transparent);
+}
+.btn--gold:hover::before {
+  border-color: color-mix(in srgb, var(--p-text) 50%, transparent);
 }
 
-/* ticket-shaped CTA */
+/* ticket-shaped CTA — one of the few places Rye (ticket-stub lettering) survives */
 .ticket-btn {
   --notch: 9px;
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
   -webkit-mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
     radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
   mask: radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
     radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+/* the mask clips an outside outline, so a ticket shows its focus ring inside:
+   a near-black ring reads on the bone stock (14.5:1) and on the candy hover fill (3:1) */
+.ticket-btn:focus-visible {
+  outline: 3px solid var(--focus-on-light);
+  outline-offset: -7px;
 }
 
 .chip {
@@ -274,7 +321,6 @@ button {
   border: 1px solid currentColor;
   border-radius: 999px;
 }
-
 
 /* scalloped big-top valance used between sections */
 .valance {
@@ -295,6 +341,75 @@ button {
   transform: scaleY(-1);
 }
 
+/* ───────────── atmosphere: striped canvas, torn posters, the cursor's lamp ───────────── */
+
+/* big-top canvas: candy-blood and unlit bone gores, falling away into shadow */
+.canvas-stripes {
+  background:
+    linear-gradient(180deg, transparent 0%, var(--void) 92%),
+    radial-gradient(ellipse 80% 60% at 50% 0%, transparent 30%, var(--void) 85%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-canvas-a) 34%, transparent) 0 56px, color-mix(in srgb, var(--bone-dark) 50%, transparent) 56px 112px);
+}
+
+/* torn-poster edges: a ragged top and bottom cut with a mask (no images, no JS) */
+.torn,
+.pitch,
+.zprize {
+  --tear: 12px;
+  --tear-top: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M0 12V7l6-4 5 3 7-5 6 6 8-4 5 2 7-5 6 4 9-3 4 5 8-6 7 5 5-2 8 4 6-5 7 3 6-4 5 5V12z'/%3E%3C/svg%3E");
+  --tear-bottom: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M0 0v5l7 4 5-3 8 5 5-6 7 4 6-2 8 5 5-4 9 3 6-5 7 6 5-3 8 4 6-5 5 3 7-4 6 5 5-3V0z'/%3E%3C/svg%3E");
+  -webkit-mask:
+    var(--tear-top) top / 240px var(--tear) repeat-x,
+    linear-gradient(#000, #000) 0 calc(var(--tear) - 1px) / 100% calc(100% - 2 * var(--tear) + 2px) no-repeat,
+    var(--tear-bottom) bottom / 260px var(--tear) repeat-x;
+  mask:
+    var(--tear-top) top / 240px var(--tear) repeat-x,
+    linear-gradient(#000, #000) 0 calc(var(--tear) - 1px) / 100% calc(100% - 2 * var(--tear) + 2px) no-repeat,
+    var(--tear-bottom) bottom / 260px var(--tear) repeat-x;
+}
+
+/* The lamp that follows a mouse on inner pages, and the ultraviolet graffiti it
+   finds. lib/spotlight.ts only runs on fine pointers without reduced motion; without
+   it html.has-spot is never set and none of this is drawn. */
+.haunt,
+.haunt__spot {
+  display: none;
+  pointer-events: none;
+}
+html.has-spot .haunt {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: block;
+  overflow: hidden;
+}
+.haunt__graffiti {
+  position: absolute;
+  inset: 0;
+  opacity: 0.24;
+  mix-blend-mode: screen;
+  background:
+    url('/assets/haunt/smile.svg') 6% 420px / min(44vw, 520px) auto no-repeat,
+    url('/assets/haunt/hands.svg') 90% 1150px / min(28vw, 300px) auto no-repeat,
+    url('/assets/haunt/noexit.svg') 72% 1950px / min(38vw, 420px) auto no-repeat,
+    url('/assets/haunt/hands.svg') 8% 2750px / min(24vw, 240px) auto no-repeat,
+    url('/assets/haunt/smile.svg') 94% 3550px / min(36vw, 420px) auto no-repeat,
+    url('/assets/haunt/noexit.svg') 12% 4450px / min(38vw, 420px) auto no-repeat,
+    url('/assets/haunt/hands.svg') 86% 5350px / min(26vw, 260px) auto no-repeat,
+    url('/assets/haunt/smile.svg') 16% 6250px / min(40vw, 440px) auto no-repeat,
+    url('/assets/haunt/hands.svg') 80% 7150px / min(24vw, 240px) auto no-repeat;
+  -webkit-mask: radial-gradient(circle 230px at var(--mx) var(--py), #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
+  mask: radial-gradient(circle 230px at var(--mx) var(--py), #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
+}
+html.has-spot .haunt__spot {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  display: block;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(circle 360px at var(--mx) var(--my), color-mix(in srgb, var(--p-fill) 55%, transparent), color-mix(in srgb, var(--p-fill) 14%, transparent) 50%, transparent 72%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -306,4 +421,9 @@ button {
   .grain {
     animation: none;
   }
+}
+
+/* the graffiti layer is positioned against <main> (inner pages only) */
+html.has-spot main:has(> .haunt) {
+  position: relative;
 }

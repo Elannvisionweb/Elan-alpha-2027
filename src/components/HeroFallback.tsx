@@ -2,10 +2,11 @@ import { useEffect, useRef } from 'react'
 import { countdown } from '../lib/countdown'
 import { gsap } from '../lib/motion'
 import { stage } from '../lib/store'
+import './fallback.css'
 
 /**
- * Stage for devices without WebGL (or after a GPU failure). Built from the
- * supplied collage and CSS velvet, and driven by the same `stage` values as the
+ * Stage for devices without WebGL (or after a GPU failure): a still of the midway and the tent
+ * (taken from the 3D stage) behind CSS velvet, and driven by the same `stage` values as the
  * 3D scene, so the intro timeline still opens the curtains and raises the lights.
  */
 export default function HeroFallback() {
@@ -27,15 +28,14 @@ export default function HeroFallback() {
 
   return (
     <div className="fallback" ref={root} aria-hidden>
-      <div className="fallback__backdrop" />
-      <img className="fallback__elephant" src="/assets/elephant.webp" alt="" />
+      {/* a still of the midway at midnight, taken from the 3D stage: the tent, its shadow play and the marquee */}
+      <img className="fallback__midway" src="/assets/stage/fallback-midway.webp" alt="" />
       <div className="fallback__dark" />
       <div className="fallback__curtain fallback__curtain--l" />
       <div className="fallback__curtain fallback__curtain--r" />
       <div className="fallback__valance" />
       <div className="fallback__spot" />
       <div className="fallback__frame" />
-      <img className="fallback__title" src="/assets/design/title.svg" alt="" />
       <div className="fallback__sign">
         <img src="/assets/design/signpost.webp" alt="" />
         <p>

@@ -1,10 +1,11 @@
 import { Suspense, useEffect, useLayoutEffect } from 'react'
 import Cursor from './components/Cursor'
 import Footer from './components/Footer'
+import Haunt from './components/Haunt'
 import Nav from './components/Nav'
 import RouteCurtain from './components/page/RouteCurtain'
 import { ROUTES } from './data/nav'
-import { prefersReducedMotion } from './lib/device'
+import { detectQuality, prefersReducedMotion } from './lib/device'
 import { getLenis, initSmoothScroll, initVelocitySkew, ScrollTrigger, scrollToTarget } from './lib/motion'
 import { usePath } from './lib/router'
 import { NotFoundPage, PAGES, preloadPage } from './pages/routes'
@@ -54,6 +55,9 @@ function PageMounted({ path }: { path: string }) {
   return null
 }
 
+// the rendering tier, for CSS too: weak devices drop the full-screen blended layers
+if (typeof document !== 'undefined') document.documentElement.dataset.quality = detectQuality()
+
 export default function App() {
   const path = usePath()
   const Page = PAGES[path] ?? NotFoundPage
@@ -87,6 +91,8 @@ export default function App() {
       </a>
       <Nav />
       <main id="main" tabIndex={-1}>
+        {/* always mounted (pinned scroll sections move DOM around it); dormant on the 3D home */}
+        <Haunt active={path !== '/'} />
         <Suspense fallback={<div className="page-pending" aria-busy="true" />}>
           <Page key={path} />
           <PageMounted path={path} />

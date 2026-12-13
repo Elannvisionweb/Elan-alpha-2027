@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 200">
+  <defs>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="3"/>
+      <feDisplacementMap in="SourceGraphic" scale="8"/>
+    </filter>
+  </defs>
+  <g filter="url(#rough)" transform="rotate(4 220 100)">
+    <text x="20" y="96" font-family="Impact, 'Arial Black', sans-serif" font-size="88" letter-spacing="10" fill="#a46bff">NO EXIT</text>
+    <path d="M24 118 H410" stroke="#a46bff" stroke-width="5" stroke-linecap="round"/>
+    <text x="70" y="172" font-family="'Brush Script MT', 'Segoe Script', cursive" font-size="44" fill="#5cffb0" opacity="0.8">stay for the show</text>
+    <rect x="120" y="92" width="5" height="44" rx="2.5" fill="#a46bff"/>
+    <rect x="300" y="94" width="6" height="30" rx="3" fill="#a46bff"/>
+  </g>
+</svg>

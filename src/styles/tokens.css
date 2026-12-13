@@ -1,11 +1,20 @@
 /*
- * ELAN — The Midnight Circus · design tokens
- * Palette sampled from the supplied references:
- *   velvet & blood reds  → curtains, elephant blanket, coffee-sign banner
- *   cream & paper        → sunburst collage, ticket stock, lettering
- *   antique gold         → filigree, stars, gilt trim
- *   ribbon teal          → vintage signage ribbons
- *   rose & azure         → the two harlequins
+ * ELAN — The Evil Circus · design tokens · pass 4: colour comes from palette roles (?palette=<id>)
+ *
+ * Cold world, hot bait. Roughly 70% near-black void, ~25% light in hard pools,
+ * ~5% loud saturated colour. Warmth only in the lures: bulbs, tickets, CTAs.
+ *
+ *   void / bruise      → the dark; shadows lean violet, never brown
+ *   bone               → text and headings (bone on void ≈ 16:1)
+ *   candy blood        → circus signal: stripes, key CTAs
+ *   absinthe/gaslight  → interaction: hover glow, focus
+ *   ultraviolet        → accents, the signpost purple
+ *   moon               → cool rims, secondary text accents
+ *   tungsten           → bulbs, lights, flames — nothing else
+ *   brass / verdigris  → small trim only (gold is a rare accent now)
+ *
+ * Old token names (ink, cream, gold, velvet…) are kept and re-pointed so existing
+ * styles keep working.
  */
 /* Pirata One's zero has an inner stroke and reads as an 8 ("Jan 10" as "Jan 18"), so digits come from this */
 @font-face {
@@ -14,33 +23,157 @@
   font-display: swap;
   unicode-range: U+0030-0039;
 }
-:root {
-  /* colour */
-  --ink: #060405;
-  --ink-2: #0c0708;
-  --ink-3: #160d0d;
-  --velvet: #4a070b;
-  --velvet-2: #6a0c12;
-  --blood: #a8161d;
-  --cream: #e6dcc6; /* bone */
-  --paper: #cdbd98;
-  --paper-2: #a8936a;
-  --gold: #a8874a; /* tarnished */
-  --gold-2: #c9a865;
-  --gold-deep: #5e4620;
-  --teal: #5f9d94;
-  --teal-deep: #2e4f4a;
-  --rose: #ec6f9b;
-  --azure: #3a4fd6;
-  --star: #eef3c0;
+/* ── palette roles (src/lib/palette.ts holds the same values for the 3D and canvas art) ── */
+:root[data-palette='violet'] {
+  --p-bg: #07040d;
+  --p-surface: #1c0f2e;
+  --p-curtain: #4b1f7a;
+  --p-canvas-a: #4b1f7a;
+  --p-canvas-b: #d9cfe6;
+  --p-signal: #7a2cff;
+  --p-signal-2: #7a2cff;
+  --p-hot: #ff3ec8;
+  --p-interact: #2ee6d6;
+  --p-poison: #a6ff4d;
+  --p-fill: #c9d4ff;
+  --p-light-core: #f6f0ff;
+  --p-light-halo: #b48cff;
+  --p-text: #eee7f6;
+  --p-metal: #9a93ae;
+}
+:root[data-palette='poison'] {
+  --p-bg: #030d0c;
+  --p-surface: #0a2420;
+  --p-curtain: #0e5048;
+  --p-canvas-a: #0e5048;
+  --p-canvas-b: #d8e6da;
+  --p-signal: #2ee6b0;
+  --p-signal-2: #2ee6b0;
+  --p-hot: #e040fb;
+  --p-interact: #a6ff4d;
+  --p-poison: #b48cff;
+  --p-fill: #bfffe8;
+  --p-light-core: #effff6;
+  --p-light-halo: #5cffc0;
+  --p-text: #e6f2ea;
+  --p-metal: #5e8c80;
+}
+:root[data-palette='sapphire'] {
+  --p-bg: #04060f;
+  --p-surface: #0f1733;
+  --p-curtain: #1d2a6b;
+  --p-canvas-a: #1d2a6b;
+  --p-canvas-b: #d6def2;
+  --p-signal: #4c7dff;
+  --p-signal-2: #4c7dff;
+  --p-hot: #ff5fa2;
+  --p-interact: #7ff0ff;
+  --p-poison: #b48cff;
+  --p-fill: #c9d8ff;
+  --p-light-core: #f2f7ff;
+  --p-light-halo: #7fb0ff;
+  --p-text: #e8eefa;
+  --p-metal: #a9b4c8;
+}
+:root[data-palette='jewel'] {
+  --p-bg: #050407;
+  --p-surface: #15101c;
+  --p-curtain: #3a1460;
+  --p-canvas-a: #3a1460;
+  --p-canvas-b: #0e4d44;
+  --p-signal: #7a2cff;
+  --p-signal-2: #1fd1a0;
+  --p-hot: #ff3ec8;
+  --p-interact: #2ec8ff;
+  --p-poison: #a6ff4d;
+  --p-fill: #d0d6ff;
+  --p-light-core: #fff6ff;
+  --p-light-halo: #b48cff;
+  --p-text: #f0eaf4;
+  --p-metal: #8e8aa0;
+}
+:root,
+:root[data-palette='midway'] {
+  --p-bg: #040306;
+  --p-surface: #140b1c;
+  --p-curtain: #6a0a16;
+  --p-canvas-a: #a3121f;
+  --p-canvas-b: #cfc4b0;
+  --p-signal: #c3101f;
+  --p-signal-2: #c3101f;
+  --p-hot: #c3101f;
+  --p-interact: #8cff3f;
+  --p-poison: #5cffb0;
+  --p-fill: #9db8ff;
+  --p-light-core: #fff0dc;
+  --p-light-halo: #ffb45a;
+  --p-text: #ece4d4;
+  --p-metal: #6e5a34;
+}
 
-  --text: var(--cream);
-  --text-dim: rgb(230 220 198 / 0.62);
-  --line: rgb(168 135 74 / 0.24);
+:root {
+  /* derived surfaces: every older token below is built from the roles */
+  --void: var(--p-bg);
+  --void-2: color-mix(in srgb, var(--p-bg) 82%, var(--p-surface));
+  --bruise: color-mix(in srgb, var(--p-surface) 72%, var(--p-bg));
+  --bruise-2: var(--p-surface);
+  --bone: var(--p-text);
+  --bone-dark: color-mix(in srgb, var(--p-canvas-b) 18%, var(--p-bg)); /* the unlit canvas gores */
+  --candy: var(--p-hot);
+  --candy-deep: color-mix(in srgb, var(--p-curtain) 70%, var(--p-bg));
+  --candy-lit: color-mix(in srgb, var(--p-hot) 78%, white); /* hot, light enough to read as text on bg */
+  --absinthe: var(--p-interact);
+  --gaslight: var(--p-interact);
+  --uv: var(--p-signal);
+  --uv-lit: color-mix(in srgb, var(--p-signal) 55%, white); /* signal light enough for text on bg */
+  --moon: var(--p-fill);
+  --tungsten: var(--p-light-halo);
+  --brass: var(--p-metal);
+  --verdigris: var(--p-metal);
+  --curtain: var(--p-curtain);
+  --curtain-deep: color-mix(in srgb, var(--p-curtain) 45%, black);
+  --light-core: var(--p-light-core);
+  --light-halo: var(--p-light-halo);
+  --poison: var(--p-poison);
+
+  /* focus ring: interact on the dark; light surfaces swap it */
+  --focus: var(--p-interact);
+  --focus-on-light: var(--p-bg);
+
+  /* ── legacy names, re-pointed ── */
+  --ink: var(--void);
+  --ink-2: var(--void-2);
+  --ink-3: var(--bruise);
+  --velvet: var(--curtain-deep);
+  --velvet-2: var(--p-curtain);
+  --blood: var(--candy);
+  --cream: var(--bone);
+  --paper: color-mix(in srgb, var(--p-text) 86%, var(--p-surface));
+  --paper-2: color-mix(in srgb, var(--p-text) 60%, var(--p-surface));
+  --gold: var(--brass); /* metal: trim only */
+  --gold-2: color-mix(in srgb, var(--p-metal) 70%, white);
+  --gold-deep: color-mix(in srgb, var(--p-metal) 35%, black);
+  --teal: var(--verdigris);
+  --teal-deep: color-mix(in srgb, var(--p-metal) 40%, black);
+  --rose: var(--p-hot);
+  --azure: var(--uv);
+  --star: var(--bone);
+
+  --text: var(--bone);
+  --text-dim: color-mix(in srgb, var(--p-text) 74%, transparent);
+  --text-faint: color-mix(in srgb, var(--p-text) 56%, transparent); /* small print only */
+  --line: color-mix(in srgb, var(--p-fill) 16%, transparent);
+  --line-strong: color-mix(in srgb, var(--p-fill) 32%, transparent);
+
+  /* glows */
+  --glow-absinthe: 0 0 18px color-mix(in srgb, var(--p-interact) 45%, transparent);
+  --glow-gaslight: 0 0 22px color-mix(in srgb, var(--p-interact) 40%, transparent);
+  --glow-uv: 0 0 26px color-mix(in srgb, var(--p-signal) 55%, transparent);
 
   /* type */
-  --f-display: 'Rye', 'Georgia', serif;
-  --f-gothic: 'Gothic Digits', 'Pirata One', 'Rye', serif; /* closest match to the design's lettering */
+  --f-display: 'Gothic Digits', 'Pirata One', 'Georgia', serif;
+  --f-gothic: 'Gothic Digits', 'Pirata One', 'Georgia', serif; /* closest match to the design's lettering */
+  --f-ticket: 'Rye', 'Georgia', serif; /* ticket-stub details only */
   --f-editorial: 'Cormorant Garamond', 'Georgia', serif;
   --f-script: 'Pinyon Script', cursive;
   --f-eerie: 'Creepster', 'Impact', sans-serif;
@@ -66,6 +199,11 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --d-micro: 0.35s;
   --d-base: 0.8s;
+
+  /* cursor spotlight (updated by lib/spotlight.ts on fine pointers only) */
+  --mx: 50vw;
+  --my: 30vh;
+  --py: 30vh;
 
   /* breakpoints (reference — used literally in media queries)
      sm 640 · md 1024 · lg 1440 */

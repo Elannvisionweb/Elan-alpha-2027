@@ -5,12 +5,14 @@ import { prefersReducedMotion } from '../lib/device'
 import { emit, stage } from '../lib/store'
 import { flicker, noise } from './dread'
 import { useDisposable } from './useDisposable'
+import { restyled } from './look'
+import { PAL, mix } from '../lib/palette'
 
 // Warm theatre key from the left, cool moon-blue fill from the right. The dread
 // lives in the red under-light, the red back light and the occasional stutter.
 export const KEY_SPOTS = [
-  { from: new THREE.Vector3(-7.5, 14, 8), to: new THREE.Vector3(-0.6, 1, -1.2), color: '#ead9b0' },
-  { from: new THREE.Vector3(7.5, 14, 8), to: new THREE.Vector3(1.6, 1, -1.0), color: '#9cc2d8' },
+  { from: new THREE.Vector3(-7.5, 14, 8), to: new THREE.Vector3(-0.6, 1, -1.2), color: restyled ? PAL.lightCore : '#ead9b0' },
+  { from: new THREE.Vector3(7.5, 14, 8), to: new THREE.Vector3(1.6, 1, -1.0), color: restyled ? PAL.fill : '#9cc2d8' },
 ]
 export const BEAM_BASE_RADIUS = 2.4
 
@@ -168,7 +170,7 @@ export function Lights({ shadows }: { shadows: boolean }) {
       <primitive object={targets.b} />
       <primitive object={targets.seam} />
       <primitive object={targets.foot} />
-      <hemisphereLight ref={hemi} args={['#8a9aa8', '#140404', 0.1]} />
+      <hemisphereLight ref={hemi} args={restyled ? [PAL.fill, PAL.bg, 0.1] : ['#8a9aa8', '#140404', 0.1]} />
       <spotLight
         ref={keyA}
         position={KEY_SPOTS[0].from}
@@ -177,16 +179,16 @@ export function Lights({ shadows }: { shadows: boolean }) {
         penumbra={0.5}
         decay={2}
         castShadow={shadows}
-        shadow-mapSize={[1024, 1024]}
+        shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
         shadow-camera-near={6}
         shadow-camera-far={30}
       />
       <spotLight ref={keyB} position={KEY_SPOTS[1].from} color={KEY_SPOTS[1].color} angle={0.25} penumbra={0.5} decay={2} />
-      <spotLight ref={seam} position={[0, 13, 11]} color="#f2e8d8" angle={0.13} penumbra={0.6} decay={2} />
-      <spotLight ref={foot} position={[0, 1.15, 3.6]} color="#ff3a1a" angle={0.9} penumbra={0.9} decay={2} />
-      <pointLight ref={back} position={[0, 4.2, -3.6]} color="#ff1e10" distance={14} decay={2} />
+      <spotLight ref={seam} position={[0, 13, 11]} color={restyled ? PAL.lightCore : '#f2e8d8'} angle={0.13} penumbra={0.6} decay={2} />
+      <spotLight ref={foot} position={[0, 1.15, 3.6]} color={restyled ? PAL.signal : '#ff3a1a'} angle={0.9} penumbra={0.9} decay={2} />
+      <pointLight ref={back} position={[0, 4.2, -3.6]} color={restyled ? mix(PAL.signal, PAL.hot, 0.5) : '#ff1e10'} distance={14} decay={2} />
       {KEY_SPOTS.map((s, i) => (
         <Beam key={i} {...s} seed={i} />
       ))}

@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fest } from '../data/fest'
 import { introSeen, prefersReducedMotion } from '../lib/device'
 import { gsap, ScrollTrigger } from '../lib/motion'
 import { sound } from '../lib/sound'
 import { emit, useApp } from '../lib/store'
+import { PAL, rgbOf } from '../lib/palette'
 import './loader.css'
+import './gate.css'
 
 /** Bulbs around the poster frame — the progress indicator. */
 const BULBS = 34
@@ -153,6 +155,7 @@ export default function Loader() {
     }
     resize()
     window.addEventListener('resize', resize)
+    const dustRgb = rgbOf(PAL.lightCore).join(',')
     const motes = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.6, s: 0.004 + Math.random() * 0.012, p: Math.random() * 6 }))
     const draw = (now: number) => {
       const t = now / 1000
@@ -170,12 +173,13 @@ export default function Loader() {
         const half = 0.06 + m.y * 0.22
         const inBeam = Math.max(0, 1 - Math.abs(m.x - 0.5) / half)
         const a = (0.1 + inBeam * 0.8) * (0.6 + 0.4 * Math.sin(t * 2 + m.p * 5))
-        ctx.fillStyle = `rgba(255,226,180,${a.toFixed(3)})`
+        ctx.fillStyle = `rgba(${dustRgb},${a.toFixed(3)})` // dust in the spot's light
         ctx.beginPath()
         ctx.arc(m.x * w, m.y * h, m.r, 0, Math.PI * 2)
         ctx.fill()
       }
-      raf = requestAnimationFrame(draw)
+      // once the show is up the loader is off screen: stop painting dust nobody sees
+      if (useApp.getState().phase !== 'ready') raf = requestAnimationFrame(draw)
     }
     raf = requestAnimationFrame(draw)
     return () => {
@@ -186,8 +190,43 @@ export default function Loader() {
 
   /* ───────────── the house comes up, then goes dark onto the curtain ───────────── */
   const ready = (loaded && sceneReady && minDone) || capped
+
+  /* ───────────── the gate: a ticket slid under the glass, stamped with the time; Enter tears the stub ───────────── */
+  const [torn, setTorn] = useState(false)
+  const [opened, setOpened] = useState(false)
+  // reduced motion, or a visitor who asked to skip: straight in, no gate
+  const direct = ready && (reduce || skip)
+  const gate: 'off' | 'shown' | 'torn' = !ready || direct ? 'off' : torn ? 'torn' : 'shown'
+  const open = opened || direct
+  // the moment the visitor arrived, stamped on their ticket
+  const [stamp] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
+  const tornRef = useRef(false)
+  const tear = useCallback(() => {
+    if (tornRef.current) return
+    tornRef.current = true
+    setTorn(true)
+    emit('curtain')
+    window.setTimeout(() => setOpened(true), 620)
+  }, [])
   useEffect(() => {
-    if (!ready || exiting.current || !root.current) return
+    if (gate !== 'shown') return
+    // nobody is kept at the gate: a hand tears it for them if they wait
+    const id = window.setTimeout(tear, 4200)
+    const any = (e: Event) => {
+      if (e instanceof KeyboardEvent && !['Enter', ' ', 'ArrowDown', 'PageDown', 'Escape'].includes(e.key)) return
+      tear()
+    }
+    window.addEventListener('wheel', any, { passive: true })
+    window.addEventListener('keydown', any)
+    return () => {
+      window.clearTimeout(id)
+      window.removeEventListener('wheel', any)
+      window.removeEventListener('keydown', any)
+    }
+  }, [gate, tear])
+
+  useEffect(() => {
+    if (!open || exiting.current || !root.current) return
     exiting.current = true
     // measure every scroll trigger now, while the screen is still dark,
     // so the hand-off from the intro to scrolling never stalls
@@ -220,7 +259,7 @@ export default function Loader() {
       .to(q('.loader__beam'), { scaleX: 0.55, opacity: 0.55, duration: 0.9, ease: 'power2.inOut' }, 0.9)
       .to(el, { autoAlpha: 0, duration: 1.0, ease: 'sine.inOut' }, 1.25)
     if (useApp.getState().skipRequested) t.timeScale(2.5)
-  }, [ready, reduce])
+  }, [open, reduce])
 
   useEffect(() => {
     if (skip) tl.current?.timeScale(2.5)
@@ -294,6 +333,32 @@ export default function Loader() {
           <div className="poster__glow" />
         </div>
       </div>
+
+      {gate !== 'off' && (
+        <div className={`gate ${gate === 'torn' ? 'is-torn' : ''}`}>
+          <div className="gate__glass" aria-hidden>
+            <svg viewBox="0 0 400 260" preserveAspectRatio="none">
+              <path d="M262 64 L230 20 M262 64 L300 8 M262 64 L330 92 M262 64 L250 140 M262 64 L196 88 M230 20 L214 4 M330 92 L392 120 M250 140 L240 214" />
+            </svg>
+            <span className="gate__lamp" />
+          </div>
+          <div className="gate__ticket" role="group" aria-label={`Admit one, ${fest.name}, admitted ${stamp}`}>
+            <div className="gate__main">
+              <p className="gate__admit">Admit One</p>
+              <p className="gate__name">{fest.name}</p>
+              <p className="gate__night">The Midnight Midway · {fest.datesLabel}</p>
+              <p className="gate__stamp">Admitted {stamp}</p>
+            </div>
+            <div className="gate__stub" aria-hidden>
+              <span>No.</span>
+              <b>1927</b>
+            </div>
+          </div>
+          <button className="gate__enter" onClick={tear} data-cursor="hover" autoFocus>
+            Enter
+          </button>
+        </div>
+      )}
 
       <p className="loader__status" aria-hidden>
         {status}…

@@ -18,7 +18,7 @@
 
 .story {
   position: relative;
-  background: radial-gradient(ellipse 80% 60% at 50% 0%, #1c0d0a 0%, var(--ink) 70%);
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--p-surface) 80%, var(--p-curtain)) 0%, var(--ink) 70%);
   overflow: clip;
 }
 
@@ -52,12 +52,12 @@
   font-family: var(--f-display);
   font-size: 0.9em;
   color: var(--blood);
-  text-shadow: 0.03em 0.03em 0 #3a0608;
+  text-shadow: 0.03em 0.03em 0 color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg));
 }
 .story__word.is-gold {
   font-family: var(--f-script);
   font-size: 1.15em;
-  color: var(--gold-2);
+  color: var(--candy-lit);
 }
 .story__word.is-eerie {
   font-family: var(--f-eerie);
@@ -73,13 +73,13 @@
   width: min(70vw, 900px);
   translate: 0 -50%;
   fill: none;
-  stroke: rgb(201 164 92 / 0.12);
+  stroke: color-mix(in srgb, var(--p-fill) 12%, transparent);
   stroke-width: 1.5;
   pointer-events: none;
 }
 .story__star {
   position: absolute;
-  fill: var(--gold);
+  fill: var(--moon);
   opacity: 0.7;
   pointer-events: none;
 }
@@ -114,7 +114,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border-radius: 999px 999px 6px 6px; /* proscenium-arch crop */
-  box-shadow: 0 0 0 1px var(--gold-deep), 0 0 0 10px var(--ink), 0 0 0 11px rgb(201 164 92 / 0.5), 0 40px 80px rgb(0 0 0 / 0.6);
+  box-shadow: 0 0 0 1px var(--bruise-2), 0 0 0 10px var(--ink), 0 0 0 11px color-mix(in srgb, var(--p-fill) 30%, transparent), 0 40px 80px rgb(0 0 0 / 0.6);
 }
 .story__frame img {
   width: 100%;
@@ -206,11 +206,11 @@
 .marquee__row i {
   font-style: normal;
   font-size: 0.45em;
-  color: var(--gold);
+  color: var(--candy);
 }
 .marquee__row.is-outline {
   color: transparent;
-  -webkit-text-stroke: 1.5px rgb(241 228 200 / 0.55);
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--p-text) 55%, transparent);
 }
 
 @media (max-width: 1023px) {

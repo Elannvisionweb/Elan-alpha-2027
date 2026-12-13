@@ -1,18 +1,26 @@
+import BoothHero from '../components/page/BoothHero'
 import { SectionHead } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
-import PageHero from '../components/page/PageHero'
 import { workshops, workshopsAbout, workshopsBadge, workshopsIntro, workshopsStay } from '../data/pages/workshops'
 import { Link } from '../lib/router'
+import './workshops.css'
 
-/** Workshops: each session is a poster tacked to the wall, held in place while its details scroll past. */
+/**
+ * Workshops is the apprentice hall's back wall: each session's poster pasted up
+ * as a bill and printed in the midway's own two inks (so the bright tech posters
+ * sit in the night), its particulars on a card tacked beside it.
+ */
 export default function Workshops() {
   return (
     <div className="page page--workshops">
-      <PageHero intro={workshopsIntro} />
+      <BoothHero side="left" intro={workshopsIntro} banner={{ art: { src: '/assets/porcelain-mask.webp', w: 499, h: 687 }, top: 'The Mask Maker', foot: 'Apprentices wanted', tone: 'verdigris' }} />
       <PageBody>
-        <section className="page-section" aria-label="About the workshops">
+        <section className="brick" aria-label="About the workshops">
           <div className="wrap wintro">
             <div className="wintro__text">
+              <p className="wintro__stencil" aria-hidden>
+                Notice to apprentices
+              </p>
               {workshopsAbout.map((p) => (
                 <p key={p} data-reveal="lines">
                   {p}
@@ -32,38 +40,28 @@ export default function Workshops() {
           </div>
         </section>
 
-        <section className="page-section page-section--paper" aria-labelledby="tracks-title">
+        <section className="brick brick--posters" aria-labelledby="tracks-title">
           <div className="wrap">
             <SectionHead id="tracks-title" eyebrow={workshopsBadge} title="Upcoming Workshops" />
             <ol className="wlist">
               {workshops.map((w, i) => (
                 <li key={w.id} className={`wshop ${i % 2 ? 'is-flip' : ''}`}>
                   <div className="wshop__poster">
-                    <a href={w.unstopUrl} target="_blank" rel="noreferrer" className="wshop__frame" data-reveal="mask" aria-label={`Register for ${w.title} on Unstop`}>
+                    <a href={w.unstopUrl} target="_blank" rel="noreferrer" className="wshop__frame" aria-label={`Register for ${w.title} on Unstop`}>
                       <img src={w.poster.src} alt={w.poster.alt} width={w.poster.w} height={w.poster.h} loading="lazy" />
                     </a>
                   </div>
-                  <div className="wshop__body">
-                    <p className="wshop__domain" data-reveal="up">
-                      {w.domain}
-                    </p>
-                    <h3 className="wshop__title" data-reveal="lines">
-                      {w.title}
-                    </h3>
-                    <p className="wshop__sub" data-reveal="up">
-                      {w.subtitle}
-                    </p>
-                    <ul className="wshop__pills" data-reveal="stagger">
+                  <div className="wshop__body" data-reveal="up">
+                    <p className="wshop__domain">{w.domain}</p>
+                    <h3 className="wshop__title">{w.title}</h3>
+                    <p className="wshop__sub">{w.subtitle}</p>
+                    <ul className="wshop__pills">
                       <li>{w.dates}</li>
                       <li>{w.venue}</li>
                     </ul>
-                    <p className="wshop__desc" data-reveal="lines">
-                      {w.description}
-                    </p>
-                    <p className="wshop__label" data-reveal="up">
-                      What you will learn
-                    </p>
-                    <ul className="wshop__learn" data-reveal="stagger">
+                    <p className="wshop__desc">{w.description}</p>
+                    <p className="wshop__label">What you will learn</p>
+                    <ul className="wshop__learn">
                       {w.highlights.map((h) => (
                         <li key={h}>
                           <i aria-hidden>✦</i>
@@ -71,7 +69,7 @@ export default function Workshops() {
                         </li>
                       ))}
                     </ul>
-                    <div className="wshop__foot" data-reveal="up">
+                    <div className="wshop__foot">
                       <p className="wshop__people">
                         Coordinators:{' '}
                         {w.coordinators.map((c, n) => (

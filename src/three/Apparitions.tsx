@@ -5,6 +5,8 @@ import { stage } from '../lib/store'
 import { noise } from './dread'
 import { STAGE_TOP } from './Stage'
 import { useDisposable } from './useDisposable'
+import { restyled } from './look'
+import { PAL } from '../lib/palette'
 
 /* ───────────────────────── a clown, cut from darkness ───────────────────────── */
 
@@ -74,13 +76,13 @@ type Haunt = {
 
 const HAUNTS: Haunt[] = [
   // upstage left, between the elephant and the rocking chair — found by looking from the right
-  { id: 'wing-left', pos: [-4.75, STAGE_TOP, -2.3], rotY: 0.45, scale: 1.3, mask: 'porcelain', seen: () => stage.look > 0.35, turns: true, glow: '#c01820' },
+  { id: 'wing-left', pos: [-4.75, STAGE_TOP, -2.3], rotY: 0.45, scale: 1.3, mask: 'porcelain', seen: () => stage.look > 0.35, turns: true, glow: restyled ? PAL.hot : '#c01820' },
   // stage-right corner, past the lantern — found by looking from the left
-  { id: 'wing-right', pos: [6.85, STAGE_TOP, 0.95], rotY: -0.55, scale: 1.35, mask: 'jester', seen: () => stage.look < -0.35, turns: true, glow: '#5c7498' },
+  { id: 'wing-right', pos: [6.85, STAGE_TOP, 0.95], rotY: -0.55, scale: 1.35, mask: 'jester', seen: () => stage.look < -0.35, turns: true, glow: restyled ? PAL.fill : '#5c7498' },
   // a marionette hanging up in the fly — only when you crouch and look up
-  { id: 'fly', pos: [-5.35, 6.35, -2.6], rotY: 0.3, scale: 0.95, mask: 'porcelain', seen: () => stage.pitch < -0.3, hangs: true, glow: '#5c7498' },
+  { id: 'fly', pos: [-5.35, 6.35, -2.6], rotY: 0.3, scale: 0.95, mask: 'porcelain', seen: () => stage.pitch < -0.3, hangs: true, glow: restyled ? PAL.fill : '#5c7498' },
   // peering over the cloud flats behind the drum — only when you rise and look down onto the stage
-  { id: 'peeker', pos: [-1.75, STAGE_TOP, -3.3], rotY: 0.15, scale: 1.0, mask: 'jester', seen: () => stage.pitch > 0.3, turns: true, glow: '#b01418' },
+  { id: 'peeker', pos: [-1.75, STAGE_TOP, -3.3], rotY: 0.15, scale: 1.0, mask: 'jester', seen: () => stage.pitch > 0.3, turns: true, glow: restyled ? PAL.signal : '#b01418' },
 ]
 
 /**
@@ -329,7 +331,7 @@ export function HouseHaze() {
           transparent: true,
           depthWrite: false,
           blending: THREE.AdditiveBlending,
-          uniforms: { uTime: { value: i * 40 }, uOpacity: { value: 0 }, uColor: { value: new THREE.Color(i ? '#3a1416' : '#2c3442') } },
+          uniforms: { uTime: { value: i * 40 }, uOpacity: { value: 0 }, uColor: { value: new THREE.Color(i ? (restyled ? PAL.curtain : '#3a1416') : '#2c3442') } },
         }),
     )
     return { geo, mats }

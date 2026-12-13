@@ -1,80 +1,119 @@
-import { SectionHead } from '../components/page/Ornament'
+import BoothHero from '../components/page/BoothHero'
 import PageBody from '../components/page/PageBody'
-import PageHero from '../components/page/PageHero'
-import PlayingCard from '../components/page/PlayingCard'
 import { fest } from '../data/fest'
 import { contactIntro, inboxes, team, zonalDesk } from '../data/pages/contact'
+import './contact.css'
 
-/** Contact: the inboxes, the zonals desk, the team, the address and the socials. */
+/**
+ * Contact is the midway's exchange: a switchboard on a night desk. Every inbox
+ * and phone is a line with its own lamp and jack (the lamp lights when you reach
+ * for it), the people on duty are brass name plates above, the address goes out
+ * as a telegram, and the socials are the wires leaving the tent.
+ */
 export default function Contact() {
+  const lines = [
+    ...inboxes.map((q) => ({ key: q.email, label: q.label, href: `mailto:${q.email}`, value: q.email, kind: 'Wire' })),
+    ...zonalDesk.people.map((p) => ({ key: p.tel, label: p.name, href: `tel:${p.tel}`, value: `${zonalDesk.title} · ${p.phone}`, kind: 'Line' })),
+  ]
   return (
     <div className="page page--contact">
-      <PageHero intro={contactIntro}>
+      <BoothHero intro={contactIntro} banner={{ art: { src: '/assets/watcher-face.webp', w: 465, h: 650 }, top: 'The Listener', foot: 'Someone is always awake', tone: 'night' }}>
         <a className="contact-mail" href={`mailto:${fest.contactEmail}`}>
           {fest.contactEmail}
         </a>
-      </PageHero>
+      </BoothHero>
       <PageBody>
-        <section className="page-section" aria-labelledby="route-title">
+        <section className="desk" aria-labelledby="route-title">
           <div className="wrap">
-            <SectionHead id="route-title" eyebrow="Write To" title="Which Door to Knock On" />
-            <ul className="routes" data-reveal="stagger">
-              {inboxes.map((q) => (
-                <li key={q.label} className="route">
-                  <span className="route__label">{q.label}</span>
-                  <a className="route__mail" href={`mailto:${q.email}`}>
-                    {q.email}
-                  </a>
-                </li>
-              ))}
-              {zonalDesk.people.map((p) => (
-                <li key={p.tel} className="route">
-                  <span className="route__label">{p.name}</span>
-                  <a className="route__mail" href={`tel:${p.tel}`}>
-                    {zonalDesk.title} · {p.phone}
-                  </a>
+            <div className="board-sw">
+              <header className="board-sw__plate">
+                <p className="board-sw__maker" aria-hidden>
+                  Midway Exchange · No. 8
+                </p>
+                <h2 id="route-title" className="board-sw__title display">
+                  Which Door to Knock On
+                </h2>
+              </header>
+              <ul className="sw-lines" data-reveal="stagger">
+                {lines.map((l) => (
+                  <li key={l.key} className="sw-line">
+                    <span className="sw-line__lamp" aria-hidden />
+                    <span className="sw-line__jack" aria-hidden />
+                    <span className="sw-line__label">{l.label}</span>
+                    <a className="sw-line__link" href={l.href}>
+                      <span className="sw-line__kind" aria-hidden>
+                        {l.kind}
+                      </span>
+                      {l.value}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {/* the patch cords dangling off the board */}
+              <div className="board-sw__cords" aria-hidden>
+                {[0, 1, 2, 3, 4].map((c) => (
+                  <i key={c} />
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="duty" aria-labelledby="team-title">
+          <div className="wrap">
+            <header className="duty__head">
+              <p className="eyebrow" data-reveal="up">
+                The Company
+              </p>
+              <h2 id="team-title" className="duty__title display" data-reveal="chars">
+                Operators on Duty
+              </h2>
+            </header>
+            <ul className="plates" data-reveal="stagger">
+              {team.map((h) => (
+                <li key={h.name} className="plate">
+                  <h3 className="plate__name">{h.name}</h3>
+                  <p className="plate__role">{h.role}</p>
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        <section className="page-section page-section--paper" aria-labelledby="team-title">
-          <div className="wrap">
-            <SectionHead id="team-title" eyebrow="The Company" title="The Team Behind the Show" />
-            <ul className="team" data-reveal="stagger">
-              {team.map((h, i) => (
-                <li key={h.name}>
-                  <PlayingCard name={h.name} role={h.role} suit={i} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
-        <section className="page-section" aria-labelledby="find-title">
-          <div className="wrap find">
-            <div>
-              <SectionHead id="find-title" eyebrow="Find Us" title="The Big Top Stands At" />
-              <address className="find__address" data-reveal="up">
+        <section className="wire" aria-labelledby="find-title">
+          <div className="wrap wire__grid">
+            <article className="telegram" data-reveal="up">
+              <header className="telegram__head">
+                <p className="telegram__brand" aria-hidden>
+                  Telegram
+                </p>
+                <h2 id="find-title" className="telegram__title">
+                  The Big Top Stands At
+                </h2>
+              </header>
+              <address className="telegram__body">
                 {fest.address.map((l) => (
-                  <span key={l}>{l}</span>
+                  <span key={l}>
+                    {l}
+                    <b aria-hidden> stop</b>
+                  </span>
                 ))}
               </address>
-              <a className="link-arrow" href={fest.mapUrl} target="_blank" rel="noreferrer" data-reveal="up">
+              <a className="telegram__link" href={fest.mapUrl} target="_blank" rel="noreferrer">
                 Open in Google Maps <span aria-hidden>→</span>
               </a>
-            </div>
-            <div className="find__socials">
+            </article>
+            <div className="wire__out">
               <p className="eyebrow" data-reveal="up">
                 Follow the Circus
               </p>
-              <ul data-reveal="stagger">
+              <ul className="plugs" data-reveal="stagger">
                 {fest.socials.map((s) => (
                   <li key={s.label}>
-                    <a href={s.url} target="_blank" rel="noreferrer" className="social">
-                      <span className="social__label">{s.label}</span>
-                      <span className="social__arrow" aria-hidden>
+                    <a href={s.url} target="_blank" rel="noreferrer" className="plug">
+                      <span className="plug__head" aria-hidden />
+                      <span className="plug__label">{s.label}</span>
+                      <span className="plug__arrow" aria-hidden>
                         ↗
                       </span>
                     </a>

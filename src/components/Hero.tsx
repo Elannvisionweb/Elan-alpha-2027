@@ -1,15 +1,19 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { fest } from '../data/fest'
+import { fest, TBA } from '../data/fest'
+import { showCards } from '../data/pages/show'
 import { tickets, type TicketId } from '../data/pages/home'
 import { countdown } from '../lib/countdown'
 import type { SceneImages } from '../lib/assets'
 import { detectQuality, introSeen, markIntroSeen, prefersReducedMotion } from '../lib/device'
-import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import { getLenis, gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import { goToScene, LAST, onSettle, sceneIndexForHash, SCENES, step, useScenes } from '../lib/scenes'
 import { emit, lastInteraction, stage, useApp } from '../lib/store'
 import HeroFallback from './HeroFallback'
 import './hero.css'
 
 const StageScene = lazy(() => import('../three/StageScene'))
+/** automated screenshots (`?capture`) run on busy machines: give the GPU longer for its first frame there */
+const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 12000
 
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -26,10 +30,28 @@ class SceneBoundary extends Component<{ onError: () => void; children: ReactNode
 }
 
 
+const setCtaHot = (on: boolean) => {
+  void import('../three/show/state').then(({ show }) => {
+    show.ctaHot = on
+  })
+}
+
+/** a keyboard user tabbing to a card's link is carried to that act */
+function scrollToShow(i: number) {
+  const k = SCENES.findIndex((s) => s.act === i)
+  if (k >= 0 && useScenes.getState().scene !== k) goToScene(k)
+}
+
+if (typeof window !== 'undefined' && import.meta.env.DEV) {
+  Object.assign(((window as unknown as { __elan: object }).__elan ??= {}), {
+    goToScene,
+    setShow: (p: number) => (stage.show = p),
+    scenes: useScenes,
+  })
+}
+
 export default function Hero({ images, webgl }: { images: SceneImages | null; webgl: boolean }) {
   const root = useRef<HTMLElement>(null)
-  const titleOuter = useRef<HTMLDivElement>(null)
-  const titleInner = useRef<HTMLDivElement>(null)
   const tlRef = useRef<gsap.core.Timeline | null>(null)
   const [failed, setFailed] = useState(!webgl)
   const [active, setActive] = useState(true)
@@ -55,7 +77,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     let waited = 0
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') waited += 500
-      if (waited >= 12000) setFailed(true)
+      if (waited >= FIRST_FRAME_MS) setFailed(true)
     }, 500)
     return () => window.clearInterval(id)
   }, [loaded, sceneReady, useFallback])
@@ -79,54 +101,60 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         markIntroSeen()
         useApp.getState().setPhase('ready')
       }
-      const kicker = q('.hero__kicker')
-      const banner = q('.hero__banner')
-      const tagline = q('.hero__tagline > *')
+      const date = q('.hero__tagline > *')
       const ctas = q('.hero__ctas > *')
       const announce = q('.hero__announce > *')
 
       if (prefersReducedMotion()) {
-        Object.assign(stage, { curtain: 1, lights: 1, seamSpot: 0, camIntro: 1, dust: 0.6, signDrop: 1, candles: 1 })
+        // no choreography: the curtain is simply open
+        Object.assign(stage, { curtain: 1, lights: 1, seamSpot: 0, curtainPress: 0, camIntro: 1, dust: 0.6, signDrop: 1 })
         gsap.fromTo(q('.hero__title, .hero__ctas'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, onComplete: finish })
         return
       }
 
-      const short = introSeen() || useApp.getState().skipRequested
-      const D = short ? 2.6 : 3.6
+      // a return visit (or a skip asked for during the loader) gets the short version: about 1.2 s to open
+      // (opening the home page again from the menu replays the whole thing)
+      const short = (introSeen() && !useApp.getState().replay) || useApp.getState().skipRequested
       const tl = gsap.timeline({ onComplete: finish, defaults: { ease: 'power3.out' } })
       tlRef.current = tl
-      gsap.set(banner, { clipPath: 'inset(0% 50% 0% 50%)' })
-      gsap.set([kicker, tagline, ctas], { autoAlpha: 0, y: 24 })
+      // dev: contact sheets seek the intro at real timing (`__elan.intro.pause().seek(t)`)
+      if (import.meta.env.DEV) {
+        Object.assign((window as unknown as { __elan: object }).__elan, { intro: tl })
+        if (new URLSearchParams(location.search).has('introPause')) tl.pause(0)
+      }
+      Object.assign(stage, { curtain: 0, seamSpot: 0, lights: 0, curtainPress: 0, camIntro: 0 })
+      gsap.set([date, ctas], { autoAlpha: 0, y: 18 })
       gsap.set(q('.hero__title, .hero__ctas'), { autoAlpha: 1 })
 
-      tl.call(() => emit('spot'), [], 0)
+      // 1 · black, then a cold follow-spot snaps on to the seam
+      const SPOT = short ? 0.05 : 0.3
+      tl.call(() => emit('spot'), [], SPOT).to(stage, { seamSpot: 1, duration: short ? 0.25 : 0.4, ease: 'power4.out' }, SPOT)
+      let OPEN = SPOT + 0.25
       if (!short) {
-        // Phase 2 — the spot finds the closed curtain while the camera creeps forward
-        tl.to(stage, { seamSpot: 1, duration: 1.6, ease: 'sine.inOut' }, 0)
-          .to(stage, { camIntro: 0.12, duration: 3.6, ease: 'sine.inOut' }, 0)
-          .fromTo(announce, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, stagger: 0.3, duration: 1.2, ease: 'sine.out' }, 0.5)
-          .to(announce, { autoAlpha: 0, y: -10, duration: 0.7, stagger: 0.08, ease: 'sine.in' }, '+=0.5')
-      } else {
-        tl.to(stage, { seamSpot: 0.7, duration: 0.6, ease: 'sine.inOut' }, 0)
+        // something behind the cloth presses against it, once
+        tl.to(stage, { curtainPress: 1, duration: 0.45, ease: 'power2.out' }, SPOT + 0.35)
+          .to(stage, { curtainPress: 0, duration: 0.7, ease: 'power2.inOut' }, SPOT + 0.8)
+          // 2 · the announcement, in the spot, on the curtain
+          .fromTo(announce, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, stagger: 0.28, duration: 0.6, ease: 'sine.out' }, SPOT + 0.45)
+          .to(announce, { autoAlpha: 0, duration: 0.45, stagger: 0.06, ease: 'sine.in' }, SPOT + 1.55)
+        OPEN = SPOT + 1.7
       }
-      // Phase 3 — the grand reveal
-      tl.addLabel('open', '-=0.2')
+      // 3 · the curtain parts from the centre and gathers to the sides, settles into its tie-backs, and the
+      // camera goes through as the drapes clear (MidwayCurtain maps stage.curtain to all three)
+      const D = short ? 1.15 : 2.5
+      tl.addLabel('open', OPEN)
         .call(() => emit('curtain'), [], 'open')
         .to(stage, { curtain: 1, duration: D, ease: 'power3.inOut' }, 'open')
-        .to(stage, { seamSpot: 0, duration: 1.6, ease: 'sine.inOut' }, `open+=${D * 0.25}`)
-        .to(stage, { lights: 1, duration: D * 0.9, ease: 'sine.inOut' }, 'open+=0.3')
-        .to(stage, { camIntro: 1, duration: D + 1.2, ease: 'sine.inOut' }, 'open')
-        .to(stage, { dust: 1, duration: 2.2, ease: 'power1.in' }, `open+=${D * 0.35}`)
-        // candles catch one after another in the dark
-        .to(stage, { candles: 1, duration: 2.6, ease: 'none' }, `open+=${D * 0.3}`)
-        .addLabel('title', `open+=${D * 0.55}`)
-        // the marquee is lowered from the fly on its chains and its bulbs sputter on
-        .to(stage, { signDrop: 1, duration: 2.4, ease: 'back.out(1.15)' }, 'title')
-        .to(kicker, { autoAlpha: 1, y: 0, duration: 0.9 }, 'title+=1.2')
-        .to(banner, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1, ease: 'power3.inOut' }, 'title+=1.35')
-        .to(tagline, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.1 }, 'title+=1.6')
-        .to(ctas, { autoAlpha: 1, y: 0, duration: 0.9, stagger: 0.1 }, 'title+=1.75')
-      if (short) tl.timeScale(1.15)
+        .to(stage, { seamSpot: 0, duration: D * 0.45, ease: 'sine.inOut' }, `open+=${D * 0.3}`)
+        // 4 · the midway is already alive behind it
+        .to(stage, { lights: 1, duration: D * 0.8, ease: 'sine.inOut' }, `open+=${D * 0.12}`)
+        .to(stage, { dust: 1, duration: 1.6, ease: 'power1.in' }, `open+=${D * 0.3}`)
+        .to(stage, { camIntro: 1, duration: D + 0.8, ease: 'sine.inOut' }, `open+=${D * 0.4}`)
+        .addLabel('title', `open+=${D * 0.5}`)
+        // the marquee drops on its chains and its bulbs sputter on (TitleSign), the clown is armed after it
+        .to(stage, { signDrop: 1, duration: short ? 1.4 : 2.2, ease: 'back.out(1.15)' }, 'title')
+        .to(date, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, `title+=${short ? 0.5 : 1}`)
+        .to(ctas, { autoAlpha: 1, y: 0, duration: 0.8 }, `title+=${short ? 0.6 : 1.15}`)
     },
     { scope: root, dependencies: [phase] },
   )
@@ -156,35 +184,194 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     }
   }, [phase])
 
-  /* ───────────── scroll-out: the curtains close again and we push into the seam ───────────── */
+  /* ───────────── the big-top sequence: the whole pin is one scrubbed value ───────────── */
   // Created at mount (not after the intro) so the one ScrollTrigger.refresh() on the
   // black loading screen already accounts for this pin.
+  const staticStage = useFallback
   useGSAP(
     () => {
-      const reduce = prefersReducedMotion()
       const q = gsap.utils.selector(root)
-      const tl = gsap.timeline({
-        defaults: { ease: 'none' },
-        scrollTrigger: {
-          trigger: root.current,
-          start: 'top top',
-          end: reduce ? 'bottom top' : '+=120%',
-          pin: !reduce,
-          anticipatePin: 1,
-          scrub: reduce ? true : 0.5,
-          onUpdate: (self) => {
-            stage.scroll = self.progress
+      if (staticStage) {
+        const reduce = prefersReducedMotion()
+        const tl = gsap.timeline({
+          defaults: { ease: 'none' },
+          scrollTrigger: {
+            trigger: root.current,
+            start: 'top top',
+            end: reduce ? 'bottom top' : '+=120%',
+            pin: !reduce,
+            anticipatePin: 1,
+            scrub: reduce ? true : 0.5,
+            onUpdate: (self) => {
+              stage.scroll = self.progress
+            },
           },
-        },
-      })
-      tl.fromTo(q('.hero__overlay'), { yPercent: 0, autoAlpha: 1 }, { yPercent: -18, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0)
-        .fromTo(q('.hero__fade'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: 'power1.in' }, 0.75)
-        .to({}, { duration: 0 }, 1)
-      return () => {
-        stage.scroll = 0
+        })
+        tl.fromTo(q('.hero__overlay'), { yPercent: 0, autoAlpha: 1 }, { yPercent: -18, autoAlpha: 0, duration: 0.3, ease: 'power1.in' }, 0)
+          .fromTo(q('.hero__fade'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.25, ease: 'power1.in' }, 0.75)
+          .to({}, { duration: 0 }, 1)
+        return () => {
+          stage.scroll = 0
+        }
       }
+      // the WebGL stage takes one viewport: the scene controller drives it (see the effect below)
+      return undefined
     },
-    { scope: root },
+    { scope: root, dependencies: [staticStage], revertOnUpdate: true },
+  )
+
+  /* ───────────── scenes: one gesture, one scene; the move plays by itself ───────────── */
+  const scene = useScenes((s) => s.scene)
+  const playing = useScenes((s) => s.playing)
+  const playingRef = useRef(false)
+  useEffect(() => {
+    playingRef.current = playing
+  }, [playing])
+  useEffect(() => {
+    if (staticStage || phase !== 'ready') return
+    const el = root.current
+    if (!el) return
+    const lenis = getLenis()
+    // the hero is engaged while it fills the screen and has not handed the page back
+    const engaged = () => !useApp.getState().ticket && window.scrollY < 4 && !useScenes.getState().released
+    const hold = () => lenis?.stop()
+    const releasePage = () => {
+      useScenes.setState({ released: true })
+      lenis?.start()
+      scrollToTarget('#story')
+    }
+    if (engaged()) hold()
+    const advance = (dir: 1 | -1) => {
+      lastInteraction.t = performance.now()
+      const s = useScenes.getState()
+      if (dir > 0 && s.scene === LAST && !s.playing) return releasePage()
+      if (dir < 0 && s.scene === 0 && !s.playing) return
+      step(dir)
+    }
+
+    // Wheels and trackpads: a gesture counts once. Trackpad momentum keeps firing for a second or more,
+    // so a new gesture only starts after ~150 ms of quiet, or when the size of the events jumps back up.
+    let last = 0
+    let lastMag = 0
+    let gestureAt = 0
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.2) return // sideways: free look
+      const mag = Math.abs(e.deltaY)
+      const s = useScenes.getState()
+      if (!engaged()) {
+        // coming back up from the page below: re-enter at the last act
+        if (s.released && window.scrollY < 4 && e.deltaY < 0) {
+          e.preventDefault()
+          e.stopPropagation()
+          useScenes.setState({ released: false })
+          hold()
+          gestureAt = last = e.timeStamp
+          lastMag = mag
+          goToScene(LAST - 1)
+        }
+        return
+      }
+      // caught in the capture phase, before Lenis: the page must not move while the hero has it
+      e.preventDefault()
+      e.stopPropagation()
+      hold()
+      // a momentum tail only ever decays: a new gesture is a pause followed by a stronger event, a long
+      // silence, or a sharp surge inside a tail (a second flick before the first has died away)
+      const gap = e.timeStamp - last
+      // (a silence of 0.7-1.4 s counts only if the next event is not weaker: a stalled, janky tail is still decaying;
+      // beyond 1.4 s it is always a new gesture, however gentle)
+      const fresh = (gap > 150 && mag >= lastMag * 1.1) || (gap > 700 && mag >= lastMag * 0.9) || gap > 1400
+      const surge = mag > lastMag * 2.2 && mag > 24 && e.timeStamp - gestureAt > 260
+      last = e.timeStamp
+      lastMag = mag
+      if (mag < 2 || !(fresh || surge)) return
+      gestureAt = e.timeStamp
+      advance(e.deltaY > 0 ? 1 : -1)
+    }
+    const key = (e: KeyboardEvent) => {
+      if (!engaged() || e.defaultPrevented) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.closest('input, textarea, select, [contenteditable]') || (t.closest('a, button') && e.key === ' '))) return
+      const dir = ['ArrowDown', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowUp', 'PageUp'].includes(e.key) ? -1 : 0
+      if (!dir) return
+      e.preventDefault()
+      advance(dir as 1 | -1)
+    }
+    // touch: one vertical swipe is one scene
+    let ty = 0
+    let tx = 0
+    let swiping = false
+    const tStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return
+      ty = e.touches[0].clientY
+      tx = e.touches[0].clientX
+      swiping = engaged()
+    }
+    const tMove = (e: TouchEvent) => {
+      if (!swiping) return
+      const dy = Math.abs(e.touches[0].clientY - ty)
+      const dx = Math.abs(e.touches[0].clientX - tx)
+      if (dy > dx && e.cancelable) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
+    }
+    const tEnd = (e: TouchEvent) => {
+      if (!swiping) return
+      swiping = false
+      const t = e.changedTouches[0]
+      const dy = ty - t.clientY
+      const dx = tx - t.clientX
+      if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx)) advance(dy > 0 ? 1 : -1)
+      // a sideways swipe across the card moves between acts
+      else if (Math.abs(dx) > 60 && SCENES[useScenes.getState().scene].act !== undefined && (t.target as Element)?.closest?.('.show-cta, .hero__stage'))
+        advance(dx > 0 ? 1 : -1)
+    }
+    // the page can be scrolled back to the top some other way (a link, the scrollbar): engage again
+    const onScroll = () => {
+      if (useScenes.getState().released && window.scrollY < 2 && !playingRef.current) {
+        useScenes.setState({ released: false })
+        hold()
+      }
+    }
+    window.addEventListener('wheel', wheel, { passive: false, capture: true })
+    window.addEventListener('keydown', key)
+    el.addEventListener('touchstart', tStart, { passive: true })
+    el.addEventListener('touchmove', tMove, { passive: false, capture: true })
+    el.addEventListener('touchend', tEnd)
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('wheel', wheel, { capture: true })
+      window.removeEventListener('keydown', key)
+      el.removeEventListener('touchstart', tStart)
+      el.removeEventListener('touchmove', tMove, { capture: true })
+      el.removeEventListener('touchend', tEnd)
+      window.removeEventListener('scroll', onScroll)
+      lenis?.start()
+    }
+  }, [staticStage, phase])
+
+  // deep links: #act-clown opens on the Clown; settling writes the hash back
+  useEffect(() => {
+    if (staticStage || phase !== 'ready') return
+    const i = sceneIndexForHash(location.hash)
+    if (i > 0) goToScene(i, true)
+    return onSettle((k) => {
+      const h = SCENES[k].hash
+      history.replaceState(null, '', h ? `#${h}` : location.pathname + location.search)
+    })
+  }, [staticStage, phase])
+
+  // the title, dates and calls to action belong to the outside; inside the tent the stage has the screen
+  useGSAP(
+    () => {
+      if (staticStage || phase !== 'ready') return
+      const q = gsap.utils.selector(root)
+      gsap.to(q('.hero__overlay'), { autoAlpha: scene === 0 ? 1 : 0, y: scene === 0 ? 0 : -18, duration: scene === 0 ? 0.9 : 0.5, ease: 'power2.out', overwrite: 'auto' })
+      // the outro plays in full; the page beneath simply rises over it when the visitor scrolls on
+      gsap.to(q('.hero__fade'), { autoAlpha: 0, duration: 0.6, overwrite: 'auto' })
+    },
+    { scope: root, dependencies: [scene, phase, staticStage] },
   )
 
   /* ───────────── free look: drag left/right/up/down (mouse, pen, touch, keys) ───────────── */
@@ -333,7 +520,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   // arrow keys look around while the stage has focus
   const onStageKey = (e: React.KeyboardEvent) => {
     if (!stage.interactive) return
-    const map: Record<string, [number, number]> = { ArrowLeft: [-0.35, 0], ArrowRight: [0.35, 0], ArrowUp: [0, -0.35], ArrowDown: [0, 0.35] }
+    const map: Record<string, [number, number]> = { ArrowLeft: [-0.35, 0], ArrowRight: [0.35, 0] }
     const m = map[e.key]
     if (!m) return
     e.preventDefault()
@@ -341,8 +528,8 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   }
 
   return (
-    <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''}`} aria-label={`${fest.name} ${fest.year} — ${fest.theme}`}>
-      <div className="hero__stage" tabIndex={phase === 'ready' && !useFallback ? 0 : -1} role="application" aria-label="3D circus stage. Drag, or use the arrow keys, to look around." onKeyDown={onStageKey}>
+    <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''} ${staticStage ? 'is-flat-stage' : ''}`} aria-label={`${fest.name} ${fest.year} — ${fest.theme}`}>
+      <div className="hero__stage" tabIndex={phase === 'ready' && !useFallback ? 0 : -1} role="application" aria-label="3D circus stage. Up and down arrows move between scenes; left and right look around." onKeyDown={onStageKey}>
         {useFallback ? (
           <HeroFallback />
         ) : (
@@ -362,48 +549,36 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         <p className="editorial">the doors are locked. the show begins.</p>
       </div>
 
-      <div className="hero__title" ref={titleOuter}>
-        <div className="hero__title-inner" ref={titleInner}>
+      {/* outside, the HTML says only when: the title, the countdown and the signs are in the scene */}
+      <div className="hero__title">
+        <div className="hero__title-inner">
           <h1 className="sr-only">
             {fest.name} {fest.year} — {fest.theme}
           </h1>
-          <p className="hero__kicker">Ladies · Gentlemen · Lost Souls</p>
-          <div className="hero__banner">
-            <span>{fest.theme}</span>
-          </div>
-          <div className="hero__tagline">
-            <span className="hero__tagline-main">{fest.tagline}</span>
+          <p className="hero__tagline">
+            {useFallback && <span className="hero__tagline-main">{fest.tagline}</span>}
             <span className="hero__date">{fest.datesLabel}</span>
             <span className="hero__tagline-sub">{fest.yearRoman}</span>
-          </div>
+          </p>
         </div>
       </div>
 
       <div className="hero__ctas">
         <a
           className="btn ticket-btn"
-          href="#story"
+          href="#ring"
           onClick={(e) => {
             e.preventDefault()
-            scrollToTarget('#story')
+            if (staticStage) scrollToTarget('#story')
+            else goToScene(1)
           }}
         >
           Enter If You Dare
         </a>
-        <a
-          className="btn btn--ghost"
-          href="#tickets"
-          onClick={(e) => {
-            e.preventDefault()
-            scrollToTarget('#tickets')
-          }}
-        >
-          Get Tickets
-        </a>
       </div>
 
       {/* the signs on the stage, for keyboards, screen readers, small screens and the no-WebGL stage */}
-      <nav className={`hero__signs ${useFallback ? 'is-flat' : ''}`} aria-label="Signpost" data-no-drag>
+      <nav className={`hero__signs ${useFallback ? 'is-flat' : 'is-shadow'}`} aria-label="Signpost" data-no-drag>
         <span className="hero__count">{[countdown().big, countdown().small].filter(Boolean).join(' ')}</span>
         {(Object.keys(tickets) as TicketId[]).map((id) => (
           <button key={id} onClick={() => useApp.getState().openTicket(id)}>
@@ -414,6 +589,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
 
       {!useFallback && (
         <div className={`hero__look ${hinted ? 'is-hinted' : ''}`} data-no-drag>
+          {/* hidden until the visitor first drags, or tabs onto it */}
           <div className="hero__pad" role="group" aria-label="Look around the stage">
             <button className="pad-up" aria-label="Look up" onClick={() => nudge(0, -0.45)}>
               ▴
@@ -437,7 +613,67 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         <i />
       </div>
       </div>
+      {!staticStage && phase === 'ready' && (
+        <nav className="hero__scenes" aria-label="Scenes" data-no-drag>
+          <p className="hero__act-count" aria-live="polite">
+            {SCENES[scene].act !== undefined ? `Act ${['I', 'II', 'III', 'IV'][SCENES[scene].act!]} of IV` : SCENES[scene].label}
+          </p>
+          <ol>
+            {SCENES.map((sc, i) => (
+              <li key={sc.id}>
+                <button className={i === scene ? 'is-current' : ''} aria-current={i === scene ? 'step' : undefined} onClick={() => goToScene(i)}>
+                  <span>{sc.label}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
       <div className="hero__fade" aria-hidden />
+      {!staticStage && (
+        <a
+          className="show-cta"
+          ref={(el) => {
+            void import('../three/show/state').then(({ show }) => {
+              show.cta = el
+              if (el) el.style.visibility = 'hidden'
+            })
+          }}
+          href={showCards[0].registerUrl}
+          target="_blank"
+          rel="noreferrer"
+          tabIndex={-1}
+          aria-hidden
+          data-no-drag
+          onPointerEnter={() => setCtaHot(true)}
+          onPointerLeave={() => setCtaHot(false)}
+        />
+      )}
+      <ol className={`show-acts ${staticStage ? '' : 'sr-only'}`} aria-label="Competitions on the big top's cards">
+        {showCards.map((c, i) => (
+          <li key={c.performer} className="show-acts__card">
+            <p className="show-acts__rank" aria-hidden>
+              {c.rank}
+            </p>
+            <h2>{c.title}</h2>
+            <p className="show-acts__kind">{c.category}</p>
+            <p>{c.description}</p>
+            <dl>
+              <dt>Date</dt>
+              <dd>{c.date || TBA}</dd>
+              <dt>Venue</dt>
+              <dd>{c.venue || TBA}</dd>
+              <dt>Team</dt>
+              <dd>{c.eligibility || TBA}</dd>
+            </dl>
+            {c.registerUrl && (
+              <a className="btn" href={c.registerUrl} target="_blank" rel="noreferrer" onFocus={() => !staticStage && scrollToShow(i)}>
+                Register for {c.title}
+              </a>
+            )}
+          </li>
+        ))}
+      </ol>
       {phase === 'intro' && (
         <button className="hero__skip" onClick={() => useApp.getState().requestSkip()}>
           Skip intro

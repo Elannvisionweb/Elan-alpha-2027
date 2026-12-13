@@ -3,22 +3,24 @@ import DetailDialog from '../components/page/DetailDialog'
 import ArtistMarquee from '../components/page/ArtistMarquee'
 import { SectionHead } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
-import PageHero from '../components/page/PageHero'
+import BoothHero from '../components/page/BoothHero'
 import Stats, { countUp } from '../components/page/Stats'
 import { festHighlights } from '../data/fest'
 import { northZone, zonalContacts, zonalEvents, zonalsEmail, zonalsIntro, zonalsMeta, zonalsPortalNote, zonalSpecs, type ZonalEvent } from '../data/pages/zonals'
 import { getLenis, gsap, ScrollTrigger, scrollToTarget, useGSAP } from '../lib/motion'
 import { useMedia } from '../lib/useMedia'
+import './zonals.css'
 
 const N = zonalEvents.length
 const STEP = 360 / N
 const PINNED = '(min-width: 1024px) and (prefers-reduced-motion: no-preference)'
+// wedges from the palette roles (styles/tokens.css): [ground, label], every label AA on its ground
 const COLOURS = [
-  ['#7a0f24', '#ecd2bc'],
-  ['#e3c4ab', '#4f0a1c'],
-  ['#1c1214', '#d9b777'],
-  ['#a8161d', '#ecd2bc'],
-  ['#c9a865', '#2a0a10'],
+  ['var(--p-canvas-a)', 'var(--p-text)'],
+  ['var(--p-text)', 'color-mix(in srgb, var(--p-curtain) 64%, var(--p-bg))'],
+  ['var(--p-surface)', 'var(--p-fill)'],
+  ['var(--p-curtain)', 'var(--p-text)'],
+  ['color-mix(in srgb, var(--p-signal) 45%, var(--p-bg))', 'var(--p-text)'],
 ]
 
 const point = (deg: number, r: number) => {
@@ -30,15 +32,15 @@ const point = (deg: number, r: number) => {
 function WheelArt() {
   return (
     <svg viewBox="0 0 1000 1000" aria-hidden>
-      <circle cx="500" cy="500" r="496" fill="#1a0b0d" />
+      <circle cx="500" cy="500" r="496" style={{ fill: 'var(--p-bg)' }} />
       {zonalEvents.map((ev, i) => {
         const a0 = (i - 0.5) * STEP
         const a1 = (i + 0.5) * STEP
         const [bg, fg] = COLOURS[i % COLOURS.length]
         return (
           <g key={ev.id}>
-            <path d={`M500 500 L${point(a0, 462)} A462 462 0 0 1 ${point(a1, 462)} Z`} fill={bg} stroke="#c9a865" strokeWidth="4" />
-            <g transform={`rotate(${i * STEP} 500 500)`} fill={fg}>
+            <path d={`M500 500 L${point(a0, 462)} A462 462 0 0 1 ${point(a1, 462)} Z`} style={{ fill: bg, stroke: 'var(--p-bg)' }} strokeWidth="4" />
+            <g transform={`rotate(${i * STEP} 500 500)`} style={{ fill: fg }}>
               <text x="925" y="500" textAnchor="end" fontFamily="var(--f-gothic)" fontSize="58">
                 {ev.name}
               </text>
@@ -49,15 +51,15 @@ function WheelArt() {
           </g>
         )
       })}
-      <circle cx="500" cy="500" r="472" fill="none" stroke="#c9a865" strokeWidth="20" />
+      <circle cx="500" cy="500" r="472" fill="none" style={{ stroke: 'color-mix(in srgb, var(--p-surface) 80%, var(--p-text))' }} strokeWidth="20" />
       {Array.from({ length: 40 }, (_, i) => {
         const [x, y] = point(i * 9, 472).split(' ')
-        return <circle key={i} cx={x} cy={y} r="8" fill={i % 2 ? '#ffd98a' : '#d7312e'} />
+        return <circle key={i} cx={x} cy={y} r="8" style={{ fill: i % 2 ? 'var(--p-light-halo)' : 'var(--p-interact)' }} />
       })}
-      <circle cx="500" cy="500" r="128" fill="#1c1214" stroke="#c9a865" strokeWidth="8" />
-      <circle cx="500" cy="500" r="104" fill="none" stroke="#7a0f24" strokeWidth="6" />
-      <path d="M500 410 L520 480 L590 500 L520 520 L500 590 L480 520 L410 500 L480 480 Z" fill="#c9a865" />
-      <circle cx="500" cy="500" r="20" fill="#a8161d" />
+      <circle cx="500" cy="500" r="128" style={{ fill: 'var(--p-surface)', stroke: 'var(--p-metal)' }} strokeWidth="8" />
+      <circle cx="500" cy="500" r="104" fill="none" style={{ stroke: 'var(--p-signal)' }} strokeWidth="6" />
+      <path d="M500 410 L520 480 L590 500 L520 520 L500 590 L480 520 L410 500 L480 480 Z" style={{ fill: 'var(--p-text)' }} />
+      <circle cx="500" cy="500" r="20" style={{ fill: 'var(--p-hot)' }} />
     </svg>
   )
 }
@@ -170,6 +172,7 @@ function Wheel() {
           </h2>
         </div>
         <div className="zwheel__wheel" aria-hidden>
+          <span className="zwheel__stand" />
           <div className="zwheel__disc" ref={wheel}>
             <WheelArt />
           </div>
@@ -252,7 +255,7 @@ function PrizeBand() {
 export default function Zonals() {
   return (
     <div className="page page--zonals">
-      <PageHero intro={zonalsIntro}>
+      <BoothHero intro={zonalsIntro} banner={{ art: { src: '/assets/booths/jester.webp', w: 554, h: 900 }, top: 'Wheel of Chance', foot: 'Five acts · one wheel', tone: 'uv' }}>
         <ul className="phero__chips" aria-label="Status">
           <li>North Zone</li>
           <li>{northZone.shortDate}</li>
@@ -261,7 +264,7 @@ export default function Zonals() {
         <button className="btn" onClick={() => scrollToTarget('#acts')}>
           See the five acts
         </button>
-      </PageHero>
+      </BoothHero>
       <PageBody>
         <PrizeBand />
         <Wheel />

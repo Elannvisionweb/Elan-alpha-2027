@@ -24,6 +24,8 @@ interface AppState {
   closeTicket: () => void
   /** coming back to the home page: the stage starts dark and closed again and replays its short intro */
   rearm: () => void
+  /** the home page was opened again from the menu: replay the whole curtain opening, not the short one */
+  replay: boolean
 }
 
 export const useApp = create<AppState>((set) => ({
@@ -31,6 +33,7 @@ export const useApp = create<AppState>((set) => ({
   loaded: false,
   sceneReady: false,
   phase: 'loading',
+  replay: false,
   skipRequested: false,
   ticket: null,
   setProgress: (progress) => set({ progress }),
@@ -42,7 +45,7 @@ export const useApp = create<AppState>((set) => ({
   closeTicket: () => set({ ticket: null }),
   rearm: () => {
     Object.assign(stage, STAGE_START)
-    set({ sceneReady: false, phase: 'loading', skipRequested: false, ticket: null })
+    set({ sceneReady: false, phase: 'loading', skipRequested: false, ticket: null, replay: true })
   },
 }))
 
@@ -56,6 +59,8 @@ export const stage = {
   curtain: 0,
   /** overall stage lighting 0..1 */
   lights: 0,
+  /** 0..1..0: something presses against the closed curtain from behind (the midway curtain's bulge) */
+  curtainPress: 0,
   /** narrow spotlight on the closed curtain seam */
   seamSpot: 0,
   /** camera intro dolly 0 (close on curtains) → 1 (audience seat) */
@@ -64,6 +69,8 @@ export const stage = {
   dust: 0,
   /** hero scroll-out progress 0..1 */
   scroll: 0,
+  /** the big-top sequence, 0 last row of the house → 1 the end of the finale */
+  show: 0,
   /** visitor may drag the camera */
   interactive: false,
   /** camera yaw input in [-1, 1] (left ↔ right), written by drag / touch / keys */

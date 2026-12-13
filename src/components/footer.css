@@ -1,6 +1,6 @@
 .finale {
   position: relative;
-  background: #070504;
+  background: var(--void);
 }
 .finale__stage {
   position: relative;
@@ -17,8 +17,8 @@
   width: 22%;
   z-index: 1;
   background:
-    linear-gradient(180deg, rgb(0 0 0 / 0.6), transparent 25%, transparent 90%, rgb(138 106 48 / 0.8) 91%, rgb(138 106 48 / 0.8) 92.5%, rgb(0 0 0 / 0.7) 93.5%),
-    repeating-linear-gradient(90deg, #160203 0, #3e060a 2.2%, #5c0a10 3.4%, #2a0306 5%, #160203 6%);
+    linear-gradient(180deg, color-mix(in srgb, var(--p-bg) 75%, transparent), transparent 25%, transparent 90%, color-mix(in srgb, var(--p-metal) 70%, transparent) 91%, color-mix(in srgb, var(--p-metal) 70%, transparent) 92%, color-mix(in srgb, var(--p-bg) 80%, transparent) 93%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-curtain) 12%, var(--p-bg)) 0, color-mix(in srgb, var(--p-curtain) 55%, var(--p-bg)) 2.2%, var(--p-curtain) 3.4%, color-mix(in srgb, var(--p-curtain) 25%, var(--p-bg)) 5%, color-mix(in srgb, var(--p-curtain) 12%, var(--p-bg)) 6%);
   background-size: auto, 900px 100%;
   box-shadow: 0 0 80px rgb(0 0 0 / 0.8);
   pointer-events: none;
@@ -34,7 +34,9 @@
 .finale__spot {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 34% 55% at 50% 48%, rgb(220 40 30 / 0.12), transparent 70%);
+  background:
+    radial-gradient(ellipse 30% 50% at 50% 46%, color-mix(in srgb, var(--p-fill) 11%, transparent), transparent 70%),
+    radial-gradient(ellipse 40% 20% at 50% 100%, color-mix(in srgb, var(--p-hot) 14%, transparent), transparent 70%);
   pointer-events: none;
 }
 .finale__content {
@@ -53,13 +55,14 @@
 }
 .finale__title-a {
   font-size: var(--t-3xl);
-  color: var(--cream);
-  text-shadow: 0.03em 0.03em 0 var(--blood), 0.06em 0.06em 0 var(--velvet), 0.09em 0.09em 0 #2a0507;
+  color: var(--bone);
+  text-shadow: 0.03em 0.03em 0 var(--candy), 0.06em 0.06em 0 var(--candy-deep), 0.09em 0.09em 0 color-mix(in srgb, var(--p-surface) 60%, var(--p-bg));
 }
 .finale__title-b {
   margin-top: -0.2em;
   font-size: clamp(1.8rem, 1rem + 2.6vw, 3.4rem);
-  color: var(--gold-2);
+  color: var(--candy-lit);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--p-hot) 50%, transparent);
 }
 .finale__lede {
   max-width: 44ch;
@@ -71,7 +74,9 @@
 }
 
 /* box office ticket */
+/* the ticket is a lure: the one warm, paper-lit object in a cold room */
 .boxoffice {
+  --focus: var(--focus-on-light);
   display: flex;
   width: min(100%, 620px);
   margin-top: clamp(16px, 3vw, 36px);
@@ -80,8 +85,8 @@
 }
 .boxoffice__main,
 .boxoffice__stub {
-  background: radial-gradient(circle at 86% 78%, rgb(110 8 14 / 0.6) 0 5%, transparent 10%), radial-gradient(ellipse at 20% 10%, #d6c8a6, #a8936a 75%, #7d6a45);
-  color: #3a0508;
+  background: radial-gradient(circle at 86% 78%, color-mix(in srgb, var(--p-curtain) 55%, transparent) 0 5%, transparent 10%), radial-gradient(ellipse at 20% 10%, var(--p-text), var(--paper) 70%, var(--paper-2));
+  color: color-mix(in srgb, var(--p-curtain) 35%, var(--p-bg));
 }
 .boxoffice__main {
   position: relative;
@@ -102,6 +107,7 @@
   pointer-events: none;
 }
 .boxoffice__admit {
+  font-family: var(--f-ticket);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.3em;
@@ -110,13 +116,13 @@
 .boxoffice__title {
   font-family: var(--f-display);
   font-weight: 400;
-  font-size: clamp(2.2rem, 6vw, 3.4rem);
+  font-size: clamp(2.4rem, 6.4vw, 3.8rem);
   line-height: 0.95;
-  color: var(--blood);
+  color: var(--p-curtain);
 }
 .boxoffice__title span {
   font-size: 0.45em;
-  color: var(--velvet);
+  color: color-mix(in srgb, var(--p-curtain) 55%, var(--p-bg));
 }
 .boxoffice__status {
   max-width: 40ch;
@@ -136,7 +142,7 @@
   width: 84px;
   display: grid;
   place-items: center;
-  border-left: 3px dashed rgb(109 13 18 / 0.45);
+  border-left: 3px dashed color-mix(in srgb, var(--p-curtain) 45%, transparent);
   border-radius: 0 6px 6px 0;
   -webkit-mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
   mask: radial-gradient(circle 12px at 0 0, #0000 97%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
@@ -144,7 +150,7 @@
 .boxoffice__stub span {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  font-family: var(--f-display);
+  font-family: var(--f-ticket);
   letter-spacing: 0.12em;
   font-size: 0.85rem;
 }
@@ -168,7 +174,7 @@
   font-weight: 700;
   letter-spacing: 0.28em;
   text-transform: uppercase;
-  color: var(--gold);
+  color: var(--moon);
 }
 .finale__cols ul {
   display: grid;
@@ -179,17 +185,18 @@
   transition: color var(--d-micro);
 }
 .finale__cols a:not(.btn):hover {
-  color: var(--cream);
+  color: var(--absinthe);
+  text-shadow: var(--glow-absinthe);
 }
 .finale__logo {
   display: inline-flex;
   align-items: center;
   gap: 12px;
-  color: var(--gold-2) !important;
+  color: var(--bone) !important;
 }
 .finale__brand .script {
   font-size: 1.8rem;
-  color: var(--gold-2);
+  color: var(--candy-lit);
   margin-top: 6px;
 }
 .finale__small {
@@ -197,7 +204,7 @@
   color: var(--text-dim);
 }
 .finale__soon {
-  color: rgb(241 228 200 / 0.4);
+  color: var(--text-faint);
 }
 .finale__soon em {
   font-style: normal;
@@ -205,13 +212,13 @@
   letter-spacing: 0.18em;
   text-transform: uppercase;
   margin-left: 6px;
-  color: var(--gold-deep);
+  color: var(--uv-lit);
 }
 .finale__more {
   display: block;
   margin-top: 10px;
   font-size: var(--t-sm);
-  color: var(--gold-2) !important;
+  color: var(--moon) !important;
 }
 .finale__reg {
   margin-top: 18px;
@@ -226,7 +233,7 @@
   padding-top: 24px;
   border-top: 1px solid var(--line);
   font-size: var(--t-xs);
-  color: rgb(241 228 200 / 0.45);
+  color: var(--text-faint);
 }
 .finale__top {
   font-size: var(--t-xs);
@@ -236,7 +243,7 @@
   color: var(--text-dim);
 }
 .finale__top:hover {
-  color: var(--cream);
+  color: var(--absinthe);
 }
 
 @media (max-width: 900px) {

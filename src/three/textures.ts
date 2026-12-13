@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { PAL, mix, rgba, shade } from '../lib/palette'
 
 /**
  * Procedural canvas textures. Generating them at runtime keeps the download
@@ -6,18 +7,18 @@ import * as THREE from 'three'
  */
 
 export const palette = {
-  ink: '#0c0a09',
-  velvet: '#6d0d12',
-  velvetLit: '#a3202a',
-  red: '#b3262b',
-  cream: '#efe0c0',
-  paper: '#e3cfa4',
-  gold: '#c9a45c',
-  goldDeep: '#8a6a30',
-  teal: '#8fb9b1',
-  rose: '#ec6f9b',
-  azure: '#3a4fd6',
-  star: '#eef3c0',
+  ink: PAL.bg,
+  velvet: PAL.curtain,
+  velvetLit: shade(PAL.curtain, 1.25),
+  red: PAL.hot,
+  cream: PAL.text,
+  paper: PAL.canvasB,
+  gold: PAL.metal,
+  goldDeep: shade(PAL.metal, 0.6),
+  teal: PAL.interact,
+  rose: PAL.hot,
+  azure: PAL.signal,
+  star: PAL.lightCore,
 }
 
 function canvas(w: number, h: number) {
@@ -46,7 +47,7 @@ function speckle(ctx: CanvasRenderingContext2D, w: number, h: number, amount: nu
     const x = rnd() * w
     const y = rnd() * h
     const r = rnd() * 2.2
-    ctx.fillStyle = rnd() > 0.5 ? `rgba(0,0,0,${alpha * rnd()})` : `rgba(255,240,210,${alpha * 0.6 * rnd()})`
+    ctx.fillStyle = rnd() > 0.5 ? `rgba(0,0,0,${alpha * rnd()})` : rgba(PAL.lightCore, alpha * 0.6 * rnd())
     ctx.fillRect(x, y, r, r)
   }
 }
@@ -58,7 +59,7 @@ export function tentStripes(count = 24) {
   const { c, ctx } = canvas(w, h)
   const sw = w / count
   for (let i = 0; i < count; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#4e0a0e' : '#6f6656'
+    ctx.fillStyle = i % 2 === 0 ? shade(PAL.canvasA, 0.5) : shade(PAL.canvasB, 0.45)
     ctx.fillRect(i * sw, 0, sw + 1, h)
     // seam shadow
     const g = ctx.createLinearGradient(i * sw, 0, (i + 1) * sw, 0)
@@ -70,10 +71,10 @@ export function tentStripes(count = 24) {
     ctx.fillRect(i * sw, 0, sw, h)
   }
   const v = ctx.createLinearGradient(0, 0, 0, h)
-  v.addColorStop(0, 'rgba(6,3,2,0.75)')
-  v.addColorStop(0.3, 'rgba(6,3,2,0.2)')
-  v.addColorStop(0.7, 'rgba(6,3,2,0.25)')
-  v.addColorStop(1, 'rgba(6,3,2,0.85)')
+  v.addColorStop(0, rgba(PAL.bg, 0.75))
+  v.addColorStop(0.3, rgba(PAL.bg, 0.2))
+  v.addColorStop(0.7, rgba(PAL.bg, 0.25))
+  v.addColorStop(1, rgba(PAL.bg, 0.85))
   ctx.fillStyle = v
   ctx.fillRect(0, 0, w, h)
   // water stains and rot creeping up from the hem
@@ -84,14 +85,14 @@ export function tentStripes(count = 24) {
     const y = h * (0.55 + rnd() * 0.5)
     const r = 20 + rnd() * 90
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, 'rgba(20,10,4,0.55)')
-    g.addColorStop(1, 'rgba(20,10,4,0)')
+    g.addColorStop(0, rgba(PAL.surface, 0.55))
+    g.addColorStop(1, rgba(PAL.surface, 0))
     ctx.fillStyle = g
     ctx.fillRect(x - r, y - r, r * 2, r * 2)
   }
   for (let i = 0; i < 40; i++) {
     const x = rnd() * w
-    ctx.strokeStyle = `rgba(10,4,2,${0.2 + rnd() * 0.3})`
+    ctx.strokeStyle = rgba(PAL.bg, 0.2 + rnd() * 0.3)
     ctx.lineWidth = 1 + rnd() * 3
     ctx.beginPath()
     ctx.moveTo(x, h * (0.3 + rnd() * 0.4))
@@ -105,7 +106,7 @@ export function tentStripes(count = 24) {
 }
 
 /** Vertical stripes for pedestals and drums */
-export function pedestalStripes(count = 12, a = '#5e0c10', b = '#b8ad98') {
+export function pedestalStripes(count = 12, a = shade(PAL.canvasA, 0.6), b = shade(PAL.canvasB, 0.8)) {
   const { c, ctx } = canvas(512, 128)
   const sw = 512 / count
   for (let i = 0; i < count; i++) {
@@ -117,7 +118,7 @@ export function pedestalStripes(count = 12, a = '#5e0c10', b = '#b8ad98') {
 }
 
 /** Spiral-striped circus ball (like the elephant's ball) */
-export function spiralBall(a = '#6e0e13', b = '#b9b09c') {
+export function spiralBall(a = shade(PAL.canvasA, 0.7), b = shade(PAL.canvasB, 0.8)) {
   const w = 512
   const h = 256
   const { c, ctx } = canvas(w, h)
@@ -151,7 +152,7 @@ export function stageFloor() {
   const w = 2048
   const h = 1024
   const { c, ctx } = canvas(w, h)
-  ctx.fillStyle = '#3b2416'
+  ctx.fillStyle = shade(PAL.surface, 1.1)
   ctx.fillRect(0, 0, w, h)
   const plank = h / 22
   let s = 5
@@ -162,7 +163,7 @@ export function stageFloor() {
     while (x < w) {
       const len = 260 + rnd() * 420
       const tone = 40 + rnd() * 26
-      ctx.fillStyle = `hsl(${22 + rnd() * 8}, ${38 + rnd() * 10}%, ${tone * 0.42}%)`
+      ctx.fillStyle = shade(mix(PAL.surface, PAL.metal, 0.25 + rnd() * 0.15), (tone / 66) * 1.1)
       ctx.fillRect(x, y + 1, len - 3, plank - 2)
       // grain
       ctx.strokeStyle = 'rgba(0,0,0,0.18)'
@@ -190,16 +191,16 @@ export function stageFloor() {
     ctx.stroke()
     ctx.globalAlpha = 1
   }
-  ring(3.3, 0.5, '#8e1a1f', 0.85)
-  ring(3.6, 0.07, '#d8bf86', 0.8)
-  ring(3.0, 0.07, '#d8bf86', 0.8)
+  ring(3.3, 0.5, PAL.canvasA, 0.85)
+  ring(3.6, 0.07, PAL.metal, 0.8)
+  ring(3.0, 0.07, PAL.metal, 0.8)
   // inner star burst
   ctx.save()
   ctx.translate(cx, cy)
   ctx.globalAlpha = 0.16
   for (let i = 0; i < 16; i++) {
     ctx.rotate((Math.PI * 2) / 16)
-    ctx.fillStyle = i % 2 ? '#e6d2a2' : '#8e1a1f'
+    ctx.fillStyle = i % 2 ? PAL.canvasB : PAL.canvasA
     ctx.beginPath()
     ctx.moveTo(0, 0)
     ctx.lineTo(-0.35 * px, -2.8 * px)
@@ -219,14 +220,14 @@ export function stageFloor() {
 /** Ornamental lacquer for the proscenium face: maroon field, gold lattice */
 export function prosceniumFace() {
   const { c, ctx } = canvas(512, 512)
-  ctx.fillStyle = '#1c0507'
+  ctx.fillStyle = shade(PAL.curtain, 0.25)
   ctx.fillRect(0, 0, 512, 512)
   const g = ctx.createRadialGradient(256, 256, 40, 256, 256, 360)
-  g.addColorStop(0, 'rgba(90,14,20,0.5)')
+  g.addColorStop(0, rgba(PAL.curtain, 0.5))
   g.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 512, 512)
-  ctx.strokeStyle = 'rgba(150,118,60,0.4)'
+  ctx.strokeStyle = rgba(PAL.metal, 0.4)
   ctx.lineWidth = 3
   // diamond lattice
   for (let i = -512; i < 1024; i += 128) {
@@ -240,7 +241,7 @@ export function prosceniumFace() {
     ctx.stroke()
   }
   // little fleurons at lattice crossings
-  ctx.fillStyle = 'rgba(214,180,108,0.75)'
+  ctx.fillStyle = rgba(shade(PAL.metal, 1.3), 0.75)
   for (let y = 0; y <= 512; y += 64) {
     for (let x = (y / 64) % 2 ? 64 : 0; x <= 512; x += 128) {
       ctx.beginPath()
@@ -274,17 +275,29 @@ export function curtainDye() {
 /** Fine fibre noise used as a bump map for velvet and stone */
 export function fibreNoise(size = 256, seed = 31) {
   const { c, ctx } = canvas(size, size)
-  ctx.fillStyle = '#808080'
-  ctx.fillRect(0, 0, size, size)
+  // written straight into the pixels (as separate canvas rectangles this cost ~100 ms a texture)
+  const img = ctx.createImageData(size, size)
+  const d = img.data
+  for (let o = 0; o < d.length; o += 4) {
+    d[o] = d[o + 1] = d[o + 2] = 128
+    d[o + 3] = 255
+  }
   let s = seed
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647)
   for (let i = 0; i < size * size * 0.6; i++) {
     const v = Math.floor(rnd() * 255)
-    ctx.fillStyle = `rgb(${v},${v},${v})`
-    ctx.globalAlpha = 0.35
-    ctx.fillRect(rnd() * size, rnd() * size, 1 + rnd(), 1 + rnd() * 3)
+    const x0 = Math.floor(rnd() * size)
+    const y0 = Math.floor(rnd() * size)
+    const w = Math.round(1 + rnd())
+    const h = Math.round(1 + rnd() * 3)
+    for (let yy = y0; yy < Math.min(size, y0 + h); yy++) {
+      for (let xx = x0; xx < Math.min(size, x0 + w); xx++) {
+        const o = (yy * size + xx) * 4
+        d[o] = d[o + 1] = d[o + 2] = d[o] + (v - d[o]) * 0.35
+      }
+    }
   }
-  ctx.globalAlpha = 1
+  ctx.putImageData(img, 0, 0)
   return finish(c, { srgb: false, repeat: [6, 6] })
 }
 
@@ -294,9 +307,9 @@ export function maskFace() {
   const h = 512
   const { c, ctx } = canvas(w, h)
   const g = ctx.createRadialGradient(w / 2, h * 0.45, 20, w / 2, h * 0.5, w * 0.45)
-  g.addColorStop(0, '#f8f2e6')
-  g.addColorStop(0.7, '#ebe1d2')
-  g.addColorStop(1, '#cdbfae')
+  g.addColorStop(0, mix(PAL.text, '#ffffff', 0.5))
+  g.addColorStop(0.7, PAL.text)
+  g.addColorStop(1, shade(PAL.text, 0.85))
   ctx.fillStyle = g
   ctx.fillRect(0, 0, w, h)
   // the sphere's front half maps u ∈ [0,1] → left..right of the face
@@ -305,13 +318,13 @@ export function maskFace() {
   // blush
   for (const u of [0.36, 0.64]) {
     const b = ctx.createRadialGradient(fx(u), fy(0.6), 4, fx(u), fy(0.6), 70)
-    b.addColorStop(0, 'rgba(236,111,155,0.45)')
-    b.addColorStop(1, 'rgba(236,111,155,0)')
+    b.addColorStop(0, rgba(PAL.hot, 0.45))
+    b.addColorStop(1, rgba(PAL.hot, 0))
     ctx.fillStyle = b
     ctx.fillRect(fx(u) - 80, fy(0.6) - 80, 160, 160)
   }
   // brows
-  ctx.strokeStyle = '#1b1720'
+  ctx.strokeStyle = PAL.surface
   ctx.lineCap = 'round'
   ctx.lineWidth = 6
   for (const [u, d] of [[0.41, -1], [0.59, 1]] as const) {
@@ -348,9 +361,9 @@ export function maskFace() {
     ctx.closePath()
     ctx.fill()
   }
-  star(fx(0.4), fy(0.6), 26, '#3a4fd6')
+  star(fx(0.4), fy(0.6), 26, PAL.signal)
   // red diamond tear under the right eye
-  ctx.fillStyle = '#c4242d'
+  ctx.fillStyle = PAL.hot
   ctx.beginPath()
   ctx.moveTo(fx(0.6), fy(0.53))
   ctx.lineTo(fx(0.61), fy(0.6))
@@ -359,7 +372,7 @@ export function maskFace() {
   ctx.closePath()
   ctx.fill()
   // lips
-  ctx.fillStyle = '#b81e2a'
+  ctx.fillStyle = shade(PAL.hot, 0.85)
   ctx.beginPath()
   ctx.ellipse(fx(0.5), fy(0.79), 26, 12, 0, 0, Math.PI * 2)
   ctx.fill()
@@ -393,9 +406,9 @@ export function harlequin(a: string, b: string) {
 /** Lace scallop pattern for the cloud flats */
 export function lace() {
   const { c, ctx } = canvas(512, 256)
-  ctx.fillStyle = '#e9d4a6'
+  ctx.fillStyle = PAL.canvasB
   ctx.fillRect(0, 0, 512, 256)
-  ctx.strokeStyle = 'rgba(140,100,50,0.45)'
+  ctx.strokeStyle = rgba(PAL.metal, 0.45)
   ctx.lineWidth = 3
   for (let row = 0; row < 3; row++) {
     for (let i = -1; i < 9; i++) {
@@ -424,8 +437,8 @@ export function softDot() {
   const { c, ctx } = canvas(64, 64)
   const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
   g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.35, 'rgba(255,240,210,0.5)')
-  g.addColorStop(1, 'rgba(255,240,210,0)')
+  g.addColorStop(0.35, rgba(PAL.lightCore, 0.5))
+  g.addColorStop(1, rgba(PAL.lightCore, 0))
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 64, 64)
   return finish(c)
@@ -434,9 +447,9 @@ export function softDot() {
 /** Twisted hemp rope */
 export function rope() {
   const { c, ctx } = canvas(64, 256)
-  ctx.fillStyle = '#8a6a3e'
+  ctx.fillStyle = shade(PAL.metal, 0.8)
   ctx.fillRect(0, 0, 64, 256)
-  ctx.strokeStyle = 'rgba(40,24,10,0.6)'
+  ctx.strokeStyle = rgba(PAL.bg, 0.6)
   ctx.lineWidth = 6
   for (let y = -64; y < 320; y += 22) {
     ctx.beginPath()

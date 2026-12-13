@@ -3,7 +3,7 @@
   height: 100svh;
   min-height: 560px;
   overflow: hidden;
-  background: #070504;
+  background: var(--p-bg);
   touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones look around */
   user-select: none;
   -webkit-user-select: none;
@@ -60,7 +60,7 @@
 .hero__announce .script {
   font-size: clamp(2.6rem, 7vw, 5.5rem);
   line-height: 1;
-  color: var(--gold-2);
+  color: var(--bone);
 }
 .hero__announce .editorial {
   font-size: var(--t-xl);
@@ -97,7 +97,7 @@
   position: absolute;
   inset: 8% -12% -18%;
   z-index: -1;
-  background: radial-gradient(ellipse at 50% 55%, rgb(12 6 4 / 0.55), rgb(12 6 4 / 0.25) 45%, transparent 70%);
+  background: radial-gradient(ellipse at 50% 55%, color-mix(in srgb, var(--p-bg) 55%, transparent), color-mix(in srgb, var(--p-bg) 25%, transparent) 45%, transparent 70%);
   filter: blur(10px);
 }
 
@@ -109,24 +109,24 @@
 }
 .hero__arch-edge {
   fill: none;
-  stroke: #120607;
+  stroke: color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg));
   stroke-width: 44;
 }
 .hero__arch-band {
   fill: none;
-  stroke: #b8ad92;
+  stroke: var(--paper);
   stroke-width: 36;
 }
 .hero__arch-tail {
-  fill: #4a070b;
-  stroke: #120607;
+  fill: color-mix(in srgb, var(--p-curtain) 65%, var(--p-bg));
+  stroke: color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg));
   stroke-width: 2;
 }
 .hero__arch-text {
   font-family: var(--f-display);
   font-size: 19px;
   letter-spacing: 0.14em;
-  fill: #3a0508;
+  fill: color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg));
   text-transform: uppercase;
 }
 
@@ -169,17 +169,17 @@
 }
 .hero__char {
   display: inline-block;
-  color: #e6dcc4;
-  -webkit-text-stroke: 0.012em #1a0204;
+  color: var(--p-text);
+  -webkit-text-stroke: 0.012em color-mix(in srgb, var(--p-curtain) 20%, var(--p-bg));
   paint-order: stroke fill;
   text-shadow:
-    0.015em 0.015em 0 #8a0f15,
-    0.03em 0.03em 0 #6a0b10,
-    0.045em 0.045em 0 #4a070b,
-    0.06em 0.06em 0 #2e0407,
-    0.075em 0.075em 0 #160203,
+    0.015em 0.015em 0 var(--p-curtain),
+    0.03em 0.03em 0 color-mix(in srgb, var(--p-curtain) 82%, var(--p-bg)),
+    0.045em 0.045em 0 color-mix(in srgb, var(--p-curtain) 65%, var(--p-bg)),
+    0.06em 0.06em 0 color-mix(in srgb, var(--p-curtain) 40%, var(--p-bg)),
+    0.075em 0.075em 0 color-mix(in srgb, var(--p-curtain) 18%, var(--p-bg)),
     0.09em 0.11em 0.22em rgb(0 0 0 / 0.8),
-    0 0 0.5em rgb(160 20 20 / 0.25);
+    0 0 0.5em color-mix(in srgb, var(--p-signal) 25%, transparent);
 }
 
 /* blood running down from the lettering once the curtain is up */
@@ -194,7 +194,7 @@
   pointer-events: none;
 }
 .hero__drips path {
-  fill: #7a0a10;
+  fill: var(--p-curtain);
   filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6));
   transform: scaleY(0);
   transform-origin: 50% 0;
@@ -213,18 +213,18 @@
   font-size: clamp(1.25rem, 2.6vw, 2.2rem);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #e6dcc4;
-  background: linear-gradient(180deg, #5c0a10, #240306);
+  color: var(--p-text);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--p-curtain) 85%, var(--p-bg)), color-mix(in srgb, var(--p-curtain) 32%, var(--p-bg)));
   clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 50%, 100% 100%, 0 100%, 0.9em 50%);
-  text-shadow: 0 2px 0 #3a0608;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg));
   box-shadow: inset 0 0 0 3px rgb(0 0 0 / 0.15);
 }
 .hero__banner::before {
   content: '';
   position: absolute;
   inset: 5px 1.6em;
-  border-top: 1px solid rgb(168 135 74 / 0.55);
-  border-bottom: 1px solid rgb(168 135 74 / 0.55);
+  border-top: 1px solid color-mix(in srgb, var(--p-metal) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--p-metal) 55%, transparent);
 }
 
 .hero__tagline {
@@ -246,7 +246,7 @@
   font-weight: 600;
   letter-spacing: 0.3em;
   text-transform: uppercase;
-  color: rgb(230 220 198 / 0.78);
+  color: color-mix(in srgb, var(--p-text) 78%, transparent);
 }
 
 /* ───────────── calls to action & helpers ───────────── */
@@ -266,7 +266,7 @@
   box-shadow: 0 14px 40px rgb(0 0 0 / 0.55);
 }
 .hero__ctas .btn--ghost {
-  background: rgb(6 4 5 / 0.72);
+  background: color-mix(in srgb, var(--p-bg) 72%, transparent);
 }
 
 .hero__look {
@@ -301,8 +301,8 @@
   transition: background var(--d-micro), border-color var(--d-micro);
 }
 .hero__look button:hover {
-  background: rgb(201 164 92 / 0.18);
-  border-color: var(--gold);
+  background: color-mix(in srgb, var(--p-interact) 12%, transparent);
+  border-color: var(--focus);
 }
 .hero__look span {
   animation: look-nudge 3.2s var(--ease-in-out) infinite;
@@ -339,7 +339,7 @@
 .hero__cue i {
   width: 1px;
   height: 34px;
-  background: linear-gradient(var(--gold), transparent);
+  background: linear-gradient(var(--moon), transparent);
   animation: cue 2s var(--ease-in-out) infinite;
   transform-origin: top;
 }
@@ -413,7 +413,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #120806;
+  background: color-mix(in srgb, var(--p-surface) 40%, var(--p-bg));
 }
 .fallback__backdrop {
   position: absolute;
@@ -442,8 +442,8 @@
   bottom: 0;
   width: 52%;
   background:
-    linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 18%, transparent 86%, rgb(201 164 92 / 0.9) 87%, rgb(201 164 92 / 0.9) 89%, rgb(0 0 0 / 0.5) 90%),
-    repeating-linear-gradient(90deg, #4a080c 0, #8e1a1f 3.2%, #b3262b 4.6%, #6d0d12 7%, #3a0608 8.6%);
+    linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 18%, transparent 86%, color-mix(in srgb, var(--p-metal) 90%, transparent) 87%, color-mix(in srgb, var(--p-metal) 90%, transparent) 89%, rgb(0 0 0 / 0.5) 90%),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-curtain) 62%, var(--p-bg)) 0, var(--p-curtain) 3.2%, color-mix(in srgb, var(--p-curtain) 80%, white) 4.6%, color-mix(in srgb, var(--p-curtain) 85%, var(--p-bg)) 7%, color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg)) 8.6%);
   box-shadow: inset 0 0 80px rgb(0 0 0 / 0.6);
   transition: none;
 }
@@ -464,21 +464,21 @@
   right: 0;
   height: 13%;
   background:
-    radial-gradient(ellipse 50% 100% at 50% 0, #8e1a1f 60%, #c9a45c 61%, #c9a45c 64%, transparent 65%) 0 0 / 20% 100% repeat-x;
+    radial-gradient(ellipse 50% 100% at 50% 0, var(--p-curtain) 60%, var(--p-metal) 61%, var(--p-metal) 64%, transparent 65%) 0 0 / 20% 100% repeat-x;
   filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.5));
 }
 .fallback__spot {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 22% 60% at 50% 55%, rgb(255 230 190 / 0.35), transparent 70%);
+  background: radial-gradient(ellipse 22% 60% at 50% 55%, color-mix(in srgb, var(--p-light-core) 35%, transparent), transparent 70%);
   opacity: var(--seam);
   mix-blend-mode: screen;
 }
 .fallback__frame {
   position: absolute;
   inset: 0;
-  border: clamp(12px, 3vw, 36px) solid #2a0709;
-  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 8px #2a0709, inset 0 0 0 10px var(--gold-deep);
+  border: clamp(12px, 3vw, 36px) solid color-mix(in srgb, var(--p-curtain) 35%, var(--p-bg));
+  box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 8px color-mix(in srgb, var(--p-curtain) 35%, var(--p-bg)), inset 0 0 0 10px var(--gold-deep);
 }
 /* keep the nav legible over the bright collage */
 .fallback::after {
@@ -486,7 +486,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: 140px;
-  background: linear-gradient(rgb(11 9 8 / 0.85), transparent);
+  background: linear-gradient(color-mix(in srgb, var(--p-bg) 85%, transparent), transparent);
   pointer-events: none;
 }
 
@@ -512,7 +512,7 @@
   font-weight: 700;
   letter-spacing: 0.32em;
   text-transform: uppercase;
-  color: rgb(230 220 198 / 0.7);
+  color: color-mix(in srgb, var(--p-text) 70%, transparent);
   margin-bottom: 10px;
 }
 .hero__banner {
@@ -556,7 +556,7 @@
 .hero__pad .pad-right { grid-area: right; }
 .hero__pad .pad-down { grid-area: down; }
 .hero__stage:focus-visible {
-  outline: 2px solid var(--gold-2);
+  outline: 2px solid var(--focus);
   outline-offset: -6px;
 }
 .hero__cue {
@@ -616,7 +616,7 @@
   line-height: 1;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #e3c4ab;
+  color: var(--p-text);
 }
 .hero__signs {
   position: absolute;
@@ -646,19 +646,19 @@
   font-size: 1.15rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #e3c4ab;
-  background: rgb(79 10 28 / 0.86);
-  border: 1px solid rgb(227 196 171 / 0.4);
+  color: var(--p-text);
+  background: color-mix(in srgb, var(--p-curtain) 86%, transparent);
+  border: 1px solid color-mix(in srgb, var(--p-text) 40%, transparent);
 }
 .hero__signs button:hover {
-  background: #7a0f24;
+  background: var(--p-curtain);
 }
 .hero__count {
   font-family: var(--f-gothic);
   font-size: 1.15rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #e3c4ab;
+  color: var(--p-text);
   text-shadow: 0 2px 10px #000;
 }
 .hero__signs.is-flat {
@@ -702,7 +702,7 @@
   width: min(66vw, 820px);
   translate: -50% 0;
   opacity: var(--lights, 0);
-  filter: drop-shadow(0.3rem 0.3rem 0 #42060c);
+  filter: drop-shadow(0.3rem 0.3rem 0 color-mix(in srgb, var(--p-curtain) 55%, var(--p-bg)));
 }
 .fallback__sign {
   position: absolute;
@@ -728,7 +728,7 @@
   font-size: min(2.4vw, 3.2svh);
   line-height: 1;
   text-transform: uppercase;
-  color: #ecd2bc;
+  color: var(--p-text);
 }
 .fallback__sign b {
   font-weight: 400;
@@ -738,4 +738,292 @@
   .fallback__sign {
     display: none;
   }
+}
+
+/* the site-wide grain is drawn over the canvas: on the 3D home page it is thinned so the stage stays crisp */
+html:has(.hero__stage) .grain {
+  opacity: 0.045;
+}
+
+/* the printed Register button is on the 3D card; this is the real link laid exactly over it */
+.show-cta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  border-radius: 6px;
+  cursor: pointer;
+  will-change: transform;
+}
+.show-cta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+/* without the live stage the competitions are an ordinary list under it */
+.show-acts:not(.sr-only) {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 48px clamp(16px, 4vw, 56px);
+  list-style: none;
+  background: var(--ink);
+}
+.hero:has(.show-acts:not(.sr-only)) {
+  height: auto;
+  min-height: 100svh;
+}
+.hero:has(.show-acts:not(.sr-only)) .hero__stage,
+.hero:has(.show-acts:not(.sr-only)) .hero__overlay {
+  height: 100svh;
+  bottom: auto;
+}
+.show-acts:not(.sr-only) .show-acts__card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink-2);
+}
+.show-acts:not(.sr-only) h2 {
+  margin: 4px 0;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: 2rem;
+  color: var(--paper);
+}
+.show-acts__rank {
+  margin: 0;
+  font-family: var(--f-gothic);
+  font-size: 2rem;
+  color: var(--bone);
+}
+.show-acts__kind {
+  margin: 0 0 12px;
+  font-size: 0.75rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--moon);
+}
+.show-acts:not(.sr-only) dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 16px 0;
+}
+.show-acts:not(.sr-only) dt {
+  color: var(--text-dim);
+}
+.show-acts:not(.sr-only) dd {
+  margin: 0;
+}
+/* phones: the signs row already fills the foot of the hero */
+@media (max-width: 767px) {
+  .hero__look-touch {
+    display: none;
+  }
+}
+
+/* the scene dots: one per scene, a short label on hover/focus, the current act counted */
+.hero__scenes {
+  position: absolute;
+  right: clamp(14px, 2.4vw, 32px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: grid;
+  justify-items: end;
+  gap: 14px;
+  pointer-events: auto;
+}
+.hero__act-count {
+  margin: 0;
+  font-family: var(--f-gothic);
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  text-shadow: 0 0 12px rgb(0 0 0 / 0.9);
+}
+.hero__scenes ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  justify-items: end;
+}
+.hero__scenes button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: color-mix(in srgb, var(--p-text) 55%, transparent);
+  font: 0.68rem/1 var(--f-ui, sans-serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.hero__scenes button::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--p-text) 60%, transparent);
+  transition: background 0.3s, box-shadow 0.3s, transform 0.3s;
+}
+.hero__scenes button span {
+  opacity: 0;
+  transform: translateX(6px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.hero__scenes button:hover span,
+.hero__scenes button:focus-visible span,
+.hero__scenes button.is-current span {
+  opacity: 1;
+  transform: none;
+}
+.hero__scenes button.is-current {
+  color: var(--bone);
+}
+.hero__scenes button.is-current::after {
+  background: var(--p-signal);
+  border-color: var(--p-signal);
+  box-shadow: 0 0 10px 2px color-mix(in srgb, var(--p-signal) 70%, transparent);
+  transform: scale(1.2);
+}
+.hero__scenes button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+@media (max-width: 640px) {
+  /* phones: a slim strip of dots on the right edge, clear of the calls to action and the signs */
+  .hero__scenes { right: 8px; top: 42%; gap: 8px; }
+  .hero__act-count { font-size: 0.72rem; writing-mode: vertical-rl; rotate: 180deg; }
+  .hero__scenes ol { gap: 6px; }
+  .hero__scenes button span { display: none; }
+  .hero__scenes button { padding: 5px 0; }
+}
+
+/* v3: outside the tent the 3D marquee is the title; the HTML keeps the dates and two calls to action */
+.hero:not(.is-flat-stage) .hero__kicker,
+.hero:not(.is-flat-stage) .hero__banner,
+.hero:not(.is-flat-stage) .hero__look-fine,
+.hero:not(.is-flat-stage) .hero__look-touch { display: none; }
+.hero:not(.is-flat-stage) .hero__tagline-main { font-size: 0.95rem; opacity: 0.8; }
+.hero:not(.is-flat-stage) .hero__look .hero__pad { opacity: 0.45; }
+
+/* ───────────── v4: the intro's announcement sits in the follow-spot, on the curtain ───────────── */
+/* the spot's centre is 5% above the middle of the frame (MidwayCurtain: uSpotC) */
+.hero__announce {
+  padding-bottom: 10svh;
+  gap: 0.6em;
+}
+.hero__announce .script {
+  font-size: clamp(2.2rem, 4.6vw, 4.2rem);
+  color: var(--p-light-core);
+  /* lit by the spot, not glowing: a soft dark halo lifts it off the velvet */
+  text-shadow: 0 0 2px color-mix(in srgb, var(--p-light-core) 40%, transparent), 0 3px 18px rgb(0 0 0 / 0.85);
+}
+.hero__announce .editorial {
+  font-size: clamp(1.05rem, 1.75vw, 1.5rem);
+  font-style: italic;
+  letter-spacing: 0.04em;
+  color: color-mix(in srgb, var(--p-light-core) 82%, var(--p-fill));
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.9);
+}
+
+/* ───────────── v4: outside, the HTML is only the date, one call to action and a quiet cue ───────────── */
+.hero:not(.is-flat-stage) .hero__tagline-sub {
+  opacity: 0.7;
+}
+.hero__ctas .ticket-btn {
+  background: var(--p-hot);
+  border-color: var(--p-hot);
+  color: var(--p-text);
+}
+.hero__ctas .ticket-btn:hover {
+  background: color-mix(in srgb, var(--p-hot) 82%, var(--p-light-core));
+}
+.hero__cue {
+  font-size: 0.6rem;
+  letter-spacing: 0.36em;
+  color: color-mix(in srgb, var(--p-text) 46%, transparent);
+}
+.hero__cue i {
+  height: 26px;
+}
+
+/* the signpost's text twins are for keyboards and screen readers: out of sight until focused */
+.hero__signs.is-shadow,
+.hero__signs.is-shadow:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hero__signs.is-shadow:focus-within {
+  left: auto;
+  right: var(--gutter);
+  top: 92px;
+  bottom: auto;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+@media (max-width: 760px) {
+  .hero__signs.is-shadow:focus-within {
+    left: var(--gutter);
+    right: var(--gutter);
+    top: auto;
+    bottom: 12px;
+    justify-content: center;
+  }
+}
+
+/* the look pad appears on the first drag, or when a keyboard reaches it */
+.hero.is-ready:not(.is-flat-stage) .hero__look:not(.is-hinted):not(:focus-within) {
+  opacity: 0;
+}
+.hero:not(.is-flat-stage) .hero__look .hero__pad {
+  opacity: 0.6;
+}
+.hero:not(.is-flat-stage) .hero__look:focus-within .hero__pad {
+  opacity: 1;
+}
+
+/* the scene dots, quiet: no labels until hovered or focused */
+.hero__scenes {
+  opacity: 0.6;
+  transition: opacity 0.4s;
+}
+.hero__scenes:hover,
+.hero__scenes:focus-within {
+  opacity: 1;
+}
+.hero__scenes button::after {
+  width: 7px;
+  height: 7px;
+  border-color: color-mix(in srgb, var(--p-text) 42%, transparent);
+}
+.hero__scenes button.is-current span {
+  opacity: 0;
+  transform: translateX(6px);
+}
+.hero__scenes button:hover span,
+.hero__scenes button:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.hero__scenes button.is-current::after {
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--p-signal) 55%, transparent);
+  transform: scale(1.1);
+}
+.hero__act-count {
+  font-size: 0.8rem;
+  color: color-mix(in srgb, var(--p-text) 70%, transparent);
 }

@@ -33,6 +33,18 @@ async function newPage(viewport, opts = {}) {
   return p
 }
 
+// the home hero is a sequence of scenes that takes the wheel while it is on screen: jump to its last scene and give
+// one more notch, which hands the page back to normal scrolling (see src/lib/scenes.ts)
+async function leaveHero(p) {
+  const has = await p.evaluate(() => !!window.__elan?.goToScene)
+  if (!has) return
+  await p.evaluate(() => window.__elan.goToScene(6, true))
+  await p.waitForTimeout(500)
+  await p.mouse.move(700, 450)
+  await p.mouse.wheel(0, 120)
+  await p.waitForTimeout(1800)
+}
+
 // smooth-scroll to the bottom with the wheel (Lenis listens to wheel), like a visitor
 async function wheelToBottom(p, maxSteps = 200) {
   let last = -1
@@ -152,7 +164,8 @@ for (const [label, viewport, extra] of [
   ok(home.bill === 8, `home: "Choose your act" lists ${home.bill} pages`)
   await p.waitForTimeout(800)
   await p.screenshot({ path: path.join(out, 'home-ready.png') })
-  // go via the home bill to /workshops
+  // go via the home bill to /workshops: leave the hero the way a visitor does (the last scene, then one more notch)
+  await leaveHero(p)
   await wheelToBottom(p, 400)
   await p.click('.bill__row[href="/workshops"]')
   await p.waitForFunction(() => location.pathname === '/workshops' && document.querySelector('h1')?.textContent === 'The Apprentice Hall', null, { timeout: 8000 })
@@ -166,6 +179,7 @@ for (const [label, viewport, extra] of [
   const back = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), loader: !!document.querySelector('.loader'), curtain: window.__elan ? window.__elan.stage.curtain : 1, y: scrollY }))
   ok(back.canvas && !back.loader && back.curtain > 0.99, `return to home: canvas, no loader, curtains open (${back.curtain.toFixed(2)}), y=${back.y}`)
   await p.screenshot({ path: path.join(out, 'home-return.png') })
+  await leaveHero(p)
   const end = await wheelToBottom(p, 400)
   ok(end.max - end.y < 40, `home scrolls to the footer after return (${end.y}/${end.max})`)
   ok(p.errors.length === 0, `home run: no console errors ${p.errors.slice(0, 2).join(' | ')}`)

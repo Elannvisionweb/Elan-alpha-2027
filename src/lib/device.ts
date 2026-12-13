@@ -1,12 +1,18 @@
 export type Quality = 'high' | 'medium' | 'low'
 
+let reducedQuery: MediaQueryList | null = null
+/** Cached: several components ask every frame, and matchMedia is not free */
 export function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (typeof window === 'undefined') return false
+  reducedQuery ??= window.matchMedia('(prefers-reduced-motion: reduce)')
+  return reducedQuery.matches
 }
 
 let gpuName = ''
+let probed = false
 
 export function hasWebGL(): boolean {
+  probed = true
   try {
     const canvas = document.createElement('canvas')
     const gl = (canvas.getContext('webgl2') || canvas.getContext('webgl')) as WebGLRenderingContext | null
@@ -24,6 +30,10 @@ export function hasWebGL(): boolean {
 function isModestGpu() {
   return /intel|uhd|iris|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe|microsoft basic/i.test(gpuName)
 }
+/** The weakest: older Intel UHD/HD graphics, software renderers. These get the light tier. */
+function isWeakGpu() {
+  return /uhd|intel\(r\) hd|hd graphics|swiftshader|llvmpipe|microsoft basic|mali-[gt][0-9]{2}\b|adreno \(tm\) [1-5]/i.test(gpuName)
+}
 
 export function isCoarsePointer(): boolean {
   return window.matchMedia('(pointer: coarse)').matches
@@ -33,22 +43,30 @@ export function isCoarsePointer(): boolean {
 export function detectQuality(): Quality {
   const forced = new URLSearchParams(location.search).get('quality')
   if (forced === 'high' || forced === 'medium' || forced === 'low') return forced
+  // the GPU's name comes from a throwaway context: read it once, whoever asks first
+  if (!probed) hasWebGL()
   const w = window.innerWidth
   const cores = navigator.hardwareConcurrency || 4
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8
   if (w < 768 || isCoarsePointer()) return 'low'
-  if (w < 1200 || cores <= 4 || mem <= 4 || isModestGpu()) return 'medium'
+  if (isWeakGpu() || cores <= 4 || mem <= 4) return 'low'
+  if (w < 1200 || isModestGpu()) return 'medium'
   return 'high'
 }
 
 /**
  * Rendering tiers. Practical lights = candles, chandelier and lantern light sources.
+ * `dpr` is [lowest the runtime tuner may go, highest it may reach]. The floor stays at or above 1,
+ * because going below the layout's own resolution is what makes a canvas look pixelated.
+ * `pixels` is the megapixel budget the stage starts at, chosen to hold about 30fps on that tier.
+ * Every tier starts as close to the screen's native density as the budget allows, and the
+ * runtime tuner climbs on towards native whenever the GPU has frame time to spare.
  */
-export const qualitySettings: Record<Quality, { dpr: [number, number]; dust: number; post: boolean; fog: boolean; shadows: boolean; practical: boolean }> = {
-  // shadows: one 1024² shadow-casting key light; other tiers use painted contact shadows
-  high: { dpr: [0.9, 1.5], dust: 600, post: true, fog: true, shadows: true, practical: true },
-  medium: { dpr: [0.75, 1.1], dust: 340, post: true, fog: true, shadows: false, practical: false },
-  low: { dpr: [0.65, 1], dust: 140, post: false, fog: false, shadows: false, practical: false },
+export const qualitySettings: Record<Quality, { dpr: [number, number]; pixels: number; dust: number; post: boolean; fog: boolean; shadows: boolean; practical: boolean; reflect: boolean; seatStep: number; shafts: number }> = {
+  // shadows: one 2048² shadow-casting key light; other tiers use painted contact shadows
+  high: { dpr: [1, 2], pixels: 4.2, dust: 600, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
+  medium: { dpr: [0.8, 1.5], pixels: 1.3, dust: 340, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
+  low: { dpr: [0.8, 1.25], pixels: 0.85, dust: 140, post: true, fog: false, shadows: false, practical: false, reflect: false, seatStep: 1.7, shafts: 0 },
 }
 
 const INTRO_KEY = 'elan-intro-seen-v1'

@@ -14,7 +14,7 @@ from pathlib import Path
 
 import contourpy
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +83,14 @@ def trace(field, level=0.5, eps=0.8, min_area=30):
 
 def rounded(arr, k, digits=4):
     return [[round(float(x) * k, digits), round(float(y) * k, digits)] for x, y in arr]
+
+
+def enlarge(img, size):
+    """2x upscale with an unsharp mask, so painted line work stays crisp in the 3D scene."""
+    rgb, a = img.convert('RGB').resize(size, Image.LANCZOS), img.getchannel('A').resize(size, Image.LANCZOS)
+    rgb = rgb.filter(ImageFilter.UnsharpMask(radius=2.2, percent=85, threshold=2))
+    rgb.putalpha(a)
+    return rgb
 
 
 def biggest(mask):
@@ -203,7 +211,7 @@ def signpost():
         m = biggest(m)
         ys, xs = np.where(m)
         field = np.pad(ndi.gaussian_filter(m.astype(float), 1.3), 2)
-        shapes = trace(field, 0.5, eps=1.0, min_area=500)
+        shapes = trace(field, 0.5, eps=0.55, min_area=500)
         outer, holes = shapes[0]
         outer = outer - 2
         holes = [h - 2 for h in holes]
@@ -226,7 +234,7 @@ def signpost():
 
     alpha = (ndi.gaussian_filter(solid.astype(float), 0.8) * 255).astype('uint8')
     img = np.dstack([bleed(rgb, ndi.binary_erosion(solid, iterations=1)), alpha])[ct:cb, cl:cr]
-    Image.fromarray(img, 'RGBA').resize((cw * 2, chh * 2), Image.LANCZOS).save(PUB / 'signpost.webp', quality=88, method=6, exact=True)
+    enlarge(Image.fromarray(img, 'RGBA'), (cw * 2, chh * 2)).save(PUB / 'signpost.webp', quality=94, method=6, exact=True)
 
 
 # ───────────── clown → head + tongue ─────────────
@@ -246,7 +254,7 @@ def clown():
     alpha = (ndi.gaussian_filter(head.astype(float), 0.7) * 255).astype('uint8')
     out = np.dstack([bleed(rgb, ndi.binary_erosion(head)), alpha])[box[1] : box[3], box[0] : box[2]]
     bw, bh = box[2] - box[0], box[3] - box[1]
-    Image.fromarray(out, 'RGBA').resize((bw * 2, bh * 2), Image.LANCZOS).save(PUB / 'clown-head.webp', quality=90, method=6, exact=True)
+    enlarge(Image.fromarray(out, 'RGBA'), (bw * 2, bh * 2)).save(PUB / 'clown-head.webp', quality=95, method=6, exact=True)
 
     pink = (r > 200) & (g > 80) & (g < 185) & (b > 90) & (b < 190) & (yy > 235) & (xx > 215) & (xx < 305)
     tongue = ndi.binary_dilation(biggest(ndi.binary_opening(pink, iterations=1)), iterations=4) & solid
@@ -255,7 +263,7 @@ def clown():
     talpha = (ndi.gaussian_filter(tongue.astype(float), 0.7) * 255).astype('uint8')
     tout = np.dstack([bleed(rgb, ndi.binary_erosion(tongue)), talpha])[tb[1] : tb[3], tb[0] : tb[2]]
     tw, th = tb[2] - tb[0], tb[3] - tb[1]
-    Image.fromarray(tout, 'RGBA').resize((tw * 2, th * 2), Image.LANCZOS).save(PUB / 'clown-tongue.webp', quality=90, method=6, exact=True)
+    enlarge(Image.fromarray(tout, 'RGBA'), (tw * 2, th * 2)).save(PUB / 'clown-tongue.webp', quality=95, method=6, exact=True)
 
     eye = (r > 215) & (g > 195) & (b < 170) & (yy > 150) & (yy < 215)
     lab, n = ndi.label(eye)

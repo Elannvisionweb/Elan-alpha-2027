@@ -1,5 +1,8 @@
 import { useFrame } from '@react-three/fiber'
+import { useMemo } from 'react'
 import * as THREE from 'three'
+import { LOOK, restyled } from './look'
+import { show } from './show/state'
 import { stage } from '../lib/store'
 import { useDisposable } from './useDisposable'
 
@@ -57,14 +60,17 @@ export function GroundFog() {
             uTime: { value: 0 },
             uOpacity: { value: 0 },
             uSeed: { value: i * 7.3 },
-            uColor: { value: new THREE.Color(i === 1 ? '#5a1c1a' : '#3a3438') },
+            uColor: { value: new THREE.Color(LOOK.groundFog[i]) },
           },
         }),
     )
     return { geo, layers }
   })
+  const baseColors = useMemo(() => LOOK.groundFog.map((c) => new THREE.Color(c)), [])
   useFrame(({ clock }) => {
     res.layers.forEach((m, i) => {
+      // the act's colour seeps into the fog
+      if (restyled) (m.uniforms.uColor.value as THREE.Color).copy(baseColors[i]).lerp(show.world.under, 0.22 * show.world.weight)
       m.uniforms.uTime.value = clock.elapsedTime * (1 + i * 0.3)
       m.uniforms.uOpacity.value = (0.25 + 0.75 * stage.lights) * (0.45 + 0.55 * stage.flicker) * (i === 1 ? 0.6 : 0.5)
     })

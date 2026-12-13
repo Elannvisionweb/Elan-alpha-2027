@@ -11,9 +11,11 @@
   color: var(--text-dim);
   transition: color var(--d-micro);
 }
-.sound:hover,
 .sound.is-on {
-  color: var(--cream);
+  color: var(--bone);
+}
+.sound:hover {
+  color: var(--absinthe);
 }
 .sound__bars {
   display: inline-flex;

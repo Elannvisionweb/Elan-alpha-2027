@@ -1,0 +1,70 @@
+/* Zonals — the wheel of chance, polished: a stand, a hub, a leather clapper, a prize board. */
+
+.page--zonals .bhero__title {
+  max-width: none;
+  font-size: clamp(2.5rem, 0.8rem + 6vw, 6.6rem);
+}
+
+/* the prize as a lit board over the wheel, not a red band */
+.zprize {
+  background:
+    radial-gradient(ellipse 50% 70% at 50% 50%, color-mix(in srgb, var(--p-signal) 22%, transparent), transparent 70%),
+    var(--tex-grain),
+    linear-gradient(180deg, var(--void), var(--bruise) 50%, var(--void));
+}
+.zprize__inner {
+  position: relative;
+  max-width: 900px;
+  padding: clamp(28px, 4vw, 56px) clamp(16px, 3vw, 40px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 50%, transparent), inset 0 0 0 6px var(--void), inset 0 0 0 7px color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 25%, transparent);
+  background: color-mix(in srgb, var(--p-bg) 55%, transparent);
+}
+.zprize__amount {
+  text-shadow: 0.03em 0.03em 0 var(--p-signal), 0.06em 0.06em 0 color-mix(in srgb, var(--p-surface) 79%, var(--p-bg)), 0 0 0.4em color-mix(in srgb, var(--p-signal) 35%, transparent);
+}
+.zprize__note {
+  color: var(--text-dim);
+}
+
+/* the wheel's stand: two legs and a cross-brace behind the disc */
+.zwheel__wheel {
+  isolation: isolate;
+}
+.zwheel__stand {
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  top: 50%;
+  width: 70%;
+  height: 66%;
+  translate: -50% 0;
+  background:
+    linear-gradient(90deg, transparent 0 46%, color-mix(in srgb, var(--p-text) 5%, var(--p-surface)) 46% 54%, transparent 54%) 50% 0 / 100% 100% no-repeat,
+    linear-gradient(180deg, transparent calc(100% - 14px), var(--p-surface) calc(100% - 14px));
+  clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+  filter: drop-shadow(0 10px 20px rgb(0 0 0 / 0.8));
+}
+.zwheel__stand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.3) 0 2px, transparent 2px 9px), linear-gradient(180deg, color-mix(in srgb, var(--p-text) 10%, var(--p-surface)), var(--p-surface));
+}
+/* a leather clapper on a brass bracket instead of a flat red triangle */
+.zwheel__pointer {
+  right: -5%;
+  width: 14%;
+  aspect-ratio: 1.7;
+  background:
+    radial-gradient(circle at 92% 50%, color-mix(in srgb, var(--p-metal) 55%, var(--p-text)) 0 9%, var(--p-metal) 10% 15%, transparent 16%),
+    linear-gradient(180deg, var(--p-text), var(--p-text) 45%, color-mix(in srgb, var(--p-text) 36%, var(--p-surface)));
+  clip-path: polygon(0 50%, 78% 12%, 100% 30%, 100% 70%, 78% 88%);
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.7)) drop-shadow(0 0 1px #000);
+}
+.zwheel__disc {
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--p-surface) 68%, var(--p-bg)), 0 0 0 8px color-mix(in srgb, color-mix(in srgb, var(--p-metal) 70%, white) 45%, transparent), 0 30px 60px -10px rgb(0 0 0 / 0.9);
+}
+.zwheel__dots button[aria-pressed='true']::after {
+  box-shadow: 0 0 10px color-mix(in srgb, var(--p-light-halo) 60%, transparent);
+}

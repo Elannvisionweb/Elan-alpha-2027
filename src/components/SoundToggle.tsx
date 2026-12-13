@@ -10,15 +10,22 @@ export default function SoundToggle() {
 
   useEffect(() => sound.subscribe(setOn), [])
 
-  // the music box winds down as the visitor scrolls deeper
+  // the music box winds down as the visitor scrolls deeper (only while it plays; the page height is measured
+  // on resize, not on every scroll, which would force a layout each frame)
   useEffect(() => {
-    const onScroll = () => {
-      const max = document.documentElement.scrollHeight - innerHeight
-      sound.setDecay(max > 0 ? scrollY / max : 0)
-    }
+    if (!on) return
+    let max = 1
+    const measure = () => (max = Math.max(1, document.documentElement.scrollHeight - innerHeight))
+    const onScroll = () => sound.setDecay(scrollY / max)
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(document.body)
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    return () => {
+      ro.disconnect()
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [on])
 
   useEffect(() => {
     if (!hint) return

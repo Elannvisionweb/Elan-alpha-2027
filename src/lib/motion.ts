@@ -29,6 +29,7 @@ export function initSmoothScroll() {
   // reads as continuous momentum instead of separate eased hops per wheel tick
   lenis = new Lenis({ lerp: 0.085, smoothWheel: true, wheelMultiplier: 0.95, touchMultiplier: 1.4 })
   lenis.on('scroll', ScrollTrigger.update)
+  if (import.meta.env.DEV) (window as unknown as { __lenis: Lenis }).__lenis = lenis
   ScrollTrigger.config({ ignoreMobileResize: true })
   const raf = (time: number) => lenis?.raf(time * 1000)
   gsap.ticker.add(raf)

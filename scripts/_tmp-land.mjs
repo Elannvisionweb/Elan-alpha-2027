@@ -1,0 +1,16 @@
+import { chromium } from 'playwright-core'
+const out = process.argv[2]
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist'] })
+const p = await (await b.newContext({ viewport: { width: 1600, height: 900 } })).newPage()
+await p.goto('http://localhost:5189/?capture&quality=high')
+await p.waitForFunction(() => window.__elan?.useApp.getState().sceneReady, null, { timeout: 150000 })
+await p.waitForTimeout(1500)
+await p.evaluate(() => window.__elan.useApp.getState().requestSkip?.())
+await p.waitForFunction(() => window.__elan.useApp.getState().phase === 'ready', null, { timeout: 60000 }).catch(()=>{})
+await p.waitForTimeout(3000)
+await p.screenshot({ path: out + '/land0.png' })
+await p.evaluate(() => window.__elan.goToScene?.(1)); await p.waitForTimeout(1600)
+await p.screenshot({ path: out + '/land1mid.png' })
+await p.waitForTimeout(3500)
+await p.screenshot({ path: out + '/land1.png' })
+await b.close()

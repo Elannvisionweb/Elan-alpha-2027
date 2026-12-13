@@ -33,7 +33,7 @@ html.has-cursor * {
   height: 38px;
   margin: -19px 0 0 -19px;
   border-radius: 50%;
-  border: 1px solid rgb(230 220 198 / 0.45);
+  border: 1px solid color-mix(in srgb, var(--p-text) 45%, transparent);
   place-items: center;
   transition: width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out), background 0.45s, border-color 0.45s;
 }
@@ -54,15 +54,16 @@ html.has-cursor * {
   width: 64px;
   height: 64px;
   margin: -32px 0 0 -32px;
-  border-color: var(--blood);
-  background: rgb(168 22 29 / 0.14);
+  border-color: var(--absinthe);
+  background: color-mix(in srgb, var(--p-interact) 8%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--p-interact) 35%, transparent);
 }
 .cursor-ring.is-drag {
   width: 74px;
   height: 74px;
   margin: -37px 0 0 -37px;
   border-color: transparent;
-  background: rgb(230 220 198 / 0.88);
+  background: color-mix(in srgb, var(--p-text) 88%, transparent);
 }
 .cursor-ring.is-drag span {
   opacity: 1;

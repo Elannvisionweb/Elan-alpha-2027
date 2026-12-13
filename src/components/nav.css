@@ -12,8 +12,10 @@
 }
 .nav.is-scrolled {
   height: 64px;
-  background: rgb(6 4 5 / 0.9);
-  box-shadow: 0 1px 0 var(--line);
+  background: color-mix(in srgb, var(--p-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 0 var(--line), 0 1px 18px color-mix(in srgb, var(--p-signal) 8%, transparent);
 }
 .nav__brand,
 .nav__links li,
@@ -28,7 +30,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  color: var(--gold-2);
+  color: var(--bone);
 }
 .logo {
   display: block;
@@ -36,7 +38,7 @@
   transition: filter 0.5s;
 }
 .nav__brand:hover .logo {
-  filter: drop-shadow(0 0 10px rgb(227 196 171 / 0.5));
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--p-signal) 75%, transparent));
 }
 
 .nav > nav {
@@ -64,13 +66,21 @@
   bottom: 2px;
   width: 5px;
   height: 5px;
-  background: var(--blood);
+  background: var(--candy);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--p-hot) 90%, transparent);
   transform: translateX(-50%) rotate(45deg) scale(0);
-  transition: transform 0.4s var(--ease-out);
+  transition: transform 0.4s var(--ease-out), background var(--d-micro);
 }
-.nav__links a:hover,
 .nav__links a[aria-current] {
-  color: var(--cream);
+  color: var(--bone);
+}
+.nav__links a:hover {
+  color: var(--absinthe);
+  text-shadow: var(--glow-absinthe);
+}
+.nav__links a:hover::after {
+  background: var(--absinthe);
+  box-shadow: var(--glow-absinthe);
 }
 .nav__links a:hover::after,
 .nav__links a[aria-current]::after {
@@ -129,8 +139,8 @@
   bottom: 0;
   width: 51%;
   background:
-    linear-gradient(180deg, rgb(0 0 0 / 0.4), transparent 20%),
-    repeating-linear-gradient(90deg, #3a0608 0, #7a1016 6%, #a3202a 9%, #5a0a0f 13%, #3a0608 16%);
+    linear-gradient(180deg, color-mix(in srgb, var(--p-bg) 70%, transparent), transparent 24%, transparent 70%, color-mix(in srgb, var(--p-bg) 85%, transparent)),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)) 0, color-mix(in srgb, var(--p-curtain) 80%, var(--p-bg)) 6%, color-mix(in srgb, var(--p-curtain) 80%, white) 9%, color-mix(in srgb, var(--p-curtain) 45%, var(--p-bg)) 13%, color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)) 16%);
   animation: menu-curtain 0.8s var(--ease-out) both;
 }
 .menu__curtain--l {
@@ -161,7 +171,7 @@
   from { transform: translateY(30px); opacity: 0; }
 }
 .menu__links a[aria-current] {
-  color: var(--gold-2);
+  color: var(--moon);
 }
 .menu__links a:not(.btn) {
   display: inline-flex;
@@ -171,14 +181,19 @@
   font-family: var(--f-display);
   font-size: clamp(1.7rem, min(8vw, 5.4svh), 3rem);
   line-height: 1.05;
-  color: var(--cream);
-  text-shadow: 0 3px 0 #3a0608;
+  color: var(--bone);
+  text-shadow: 0 3px 0 color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)), 0 0 24px color-mix(in srgb, var(--p-bg) 80%, transparent);
+  transition: color var(--d-micro), text-shadow var(--d-micro);
+}
+.menu__links a:not(.btn):hover {
+  color: var(--absinthe);
+  text-shadow: 0 3px 0 color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)), var(--glow-absinthe);
 }
 .menu__no {
   font-family: var(--f-body);
   font-size: 0.75rem;
   letter-spacing: 0.2em;
-  color: var(--gold-2);
+  color: var(--moon);
   text-shadow: none;
 }
 

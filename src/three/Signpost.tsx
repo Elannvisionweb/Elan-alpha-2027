@@ -8,6 +8,8 @@ import art from './art/signpost.json'
 import { flicker, noise, Omen } from './dread'
 import { STAGE_TOP } from './Stage'
 import { useDisposable } from './useDisposable'
+import { restyled } from './look'
+import { PAL, mix, rgba, shade } from '../lib/palette'
 
 /** world units per pixel of the signpost artwork */
 const K = 5 / (art.crop[1] - art.parts.board.bbox[1])
@@ -22,11 +24,20 @@ export const SIGN_ROT = -0.2
 type PartId = keyof typeof art.parts
 
 const PARTS: { id: PartId; depth: number; side: string; z: number; ticket?: TicketId }[] = [
-  { id: 'board', depth: 0.2, side: '#a8741f', z: 0.26 },
-  { id: 'about', depth: 0.3, side: '#1d5a60', z: 0.3, ticket: 'about' },
-  { id: 'theme', depth: 0.16, side: '#242426', z: 0.26, ticket: 'theme' },
-  { id: 'pronite', depth: 0.16, side: '#242426', z: 0.26, ticket: 'pronite' },
+  { id: 'board', depth: 0.2, side: restyled ? PAL.metal : '#a8741f', z: 0.26 },
+  { id: 'about', depth: 0.3, side: restyled ? shade(PAL.signal, 0.5) : '#1d5a60', z: 0.3, ticket: 'about' },
+  { id: 'theme', depth: 0.16, side: restyled ? PAL.surface : '#242426', z: 0.26, ticket: 'theme' },
+  { id: 'pronite', depth: 0.16, side: restyled ? PAL.surface : '#242426', z: 0.26, ticket: 'pronite' },
 ]
+
+/** marquee bulbs at full power: [painted-yellow bulbs, painted-red bulbs] */
+const norm = (hex: string, k: number) => {
+  const c = new THREE.Color(hex)
+  return c.multiplyScalar(k / Math.max(c.r, c.g, c.b, 1e-4))
+}
+const BULBS = restyled
+  ? [norm(mix(PAL.lightCore, PAL.lightHalo, 0.45), 2.6), norm(PAL.interact, 2.5)]
+  : [new THREE.Color().setRGB(2.6, 1.75, 0.6), new THREE.Color().setRGB(2.5, 0.28, 0.2)]
 
 const GOTHIC = '"Gothic Digits", "Pirata One"'
 const toX = (px: number) => px * K - POST_X
@@ -56,8 +67,8 @@ function paintBoard(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
   const cy = 181 * s
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillStyle = '#ecd2bc'
-  ctx.shadowColor = 'rgba(20,0,30,.75)'
+  ctx.fillStyle = restyled ? PAL.text : '#ecd2bc'
+  ctx.shadowColor = restyled ? rgba(PAL.bg, 0.75) : 'rgba(20,0,30,.75)'
   ctx.shadowOffsetX = 3 * s
   ctx.shadowOffsetY = 3 * s
   const fit = (text: string, size: number, max: number) => {
@@ -108,10 +119,12 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
     })
     const post = new THREE.CylinderGeometry(POST_R, POST_R * 1.08, 4.65, 24)
     post.translate(0, 4.65 / 2, 0)
-    const brass = new THREE.MeshStandardMaterial({ color: '#c88a2c', metalness: 0.75, roughness: 0.38, emissive: '#3a2004', emissiveIntensity: 0.5 })
+    const brass = restyled
+      ? new THREE.MeshStandardMaterial({ color: PAL.metal, metalness: 0.75, roughness: 0.38, emissive: shade(PAL.metal, 0.2), emissiveIntensity: 0.5 })
+      : new THREE.MeshStandardMaterial({ color: '#c88a2c', metalness: 0.75, roughness: 0.38, emissive: '#3a2004', emissiveIntensity: 0.5 })
     const foot = new THREE.CylinderGeometry(0.5, 0.62, 0.16, 24)
     const collar = new THREE.TorusGeometry(POST_R * 1.15, 0.026, 8, 24)
-    const iron = new THREE.MeshStandardMaterial({ color: '#17110f', roughness: 0.55, metalness: 0.8 })
+    const iron = new THREE.MeshStandardMaterial({ color: restyled ? mix(PAL.surface, PAL.metal, 0.15) : '#17110f', roughness: 0.55, metalness: 0.8 })
     const bulbGeo = new THREE.SphereGeometry(5.2 * K, 10, 8)
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
     return { canvas, ctx, map, parts, post, brass, foot, collar, iron, bulbGeo, bulbMat }
@@ -175,7 +188,7 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
         const yellow = bulbs[n][2] === 'y'
         const chase = 0.5 + 0.5 * Math.sin(n * 0.9 - t * speed)
         const k = power * (0.3 + 0.85 * chase * chase) * (n % 23 === 7 ? flicker(n, t) : 1) * (1 + h * 0.4)
-        m.setColorAt(n, yellow ? color.setRGB(2.6 * k, 1.75 * k, 0.6 * k) : color.setRGB(2.5 * k, 0.28 * k, 0.2 * k))
+        m.setColorAt(n, color.copy(BULBS[yellow ? 0 : 1]).multiplyScalar(k))
       }
       if (m.instanceColor) m.instanceColor.needsUpdate = true
     })
@@ -196,7 +209,7 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
           },
           onClick: (e: ThreeEvent<MouseEvent>) => {
             // a drag across the stage is not a click on the sign
-            if (e.delta > 8 || !stage.interactive || stage.scroll > 0.04) return
+            if (e.delta > 8 || !stage.interactive || stage.show > 0.015) return
             e.stopPropagation()
             useApp.getState().openTicket(ticket)
           },
