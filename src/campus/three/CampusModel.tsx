@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
-import { PAL } from '../../lib/palette'
+import { mix, PAL } from '../../lib/palette'
 
 /**
  * Detailed campus model exported from Blender (OpenStreetMap footprints, landmarks modelled from photos).
@@ -36,13 +36,13 @@ function disposeTree(root) {
   })
 }
 
-// fest night: lit windows (warm offices, curtain glass in the signal colour), lamps and signs
+// fest night: warm light only (the palette's light roles): lit windows, curtain glass, lamps and signs
 const NIGHT_GLOW = {
   W_M_Glass_Blue: [PAL.lightHalo, 0.9],
-  W_M_Glass_Curtain_Blue: [PAL.signal, 0.8],
+  W_M_Glass_Curtain_Blue: [mix(PAL.lightHalo, PAL.lightCore, 0.35), 0.7],
   W_M_Glass_Green: [PAL.lightCore, 0.55],
   W_M_Lamp_Emissive: [PAL.lightCore, 3.5],
-  W_M_Sign_Letters: ['#ffffff', 1.6],
+  W_M_Sign_Letters: [PAL.lightCore, 1.6],
 }
 // not every room is lit: a per-fragment hash on a ~3 m world grid dims some windows
 const WINDOW_MATS = new Set(['W_M_Glass_Blue', 'W_M_Glass_Curtain_Blue', 'W_M_Glass_Green'])

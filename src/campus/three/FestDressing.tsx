@@ -3,7 +3,7 @@ import { memo, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { fest as FEST } from '../../data/fest'
-import { PAL } from '../../lib/palette'
+import { mix, PAL } from '../../lib/palette'
 
 /**
  * Fest-night dressing over the real campus (illustrative, generated from the OSM road data):
@@ -14,7 +14,9 @@ import { PAL } from '../../lib/palette'
  * Positions are in the model frame (x = east, z = -north). Everything is instanced: a handful of draw calls,
  * and no real lights: the bulbs are unlit emissive colour.
  */
-const PALETTE = [PAL.signal, PAL.hot, PAL.interact, PAL.lightHalo, PAL.poison, PAL.text]
+// warm light only: everything that glows (bulbs, signs, canopies, bunting) uses the palette's light roles
+const WARM = mix(PAL.lightHalo, PAL.lightCore, 0.4)
+const PALETTE = [PAL.lightHalo, PAL.lightCore, mix(PAL.lightHalo, PAL.bg, 0.3), PAL.canvasB, WARM, mix(PAL.lightHalo, PAL.metal, 0.4)]
 const MAIN_ROAD = /main road|hostel road|hospital road|road to rcc|tihan/i
 // ENU (east, north) anchors from OSM: main gate entry arch, north gate, Open Amphitheatre (SNCC)
 const ANCHORS = {
@@ -84,7 +86,8 @@ function nearestOnRoads(roads, x, z) {
     }
   return best
 }
-function textTexture(lines, w = 1024, h = 256, bg = [PAL.curtain, PAL.signal, PAL.hot]) {
+const SIGN_BG = [PAL.bg, mix(PAL.lightHalo, PAL.bg, 0.55), PAL.bg]
+function textTexture(lines, w = 1024, h = 256, bg = SIGN_BG) {
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
@@ -95,7 +98,7 @@ function textTexture(lines, w = 1024, h = 256, bg = [PAL.curtain, PAL.signal, PA
   g.fillRect(0, 0, w, h)
   g.fillStyle = 'rgba(255,255,255,0.1)'
   for (let x = -h; x < w; x += 46) g.fillRect(x, 0, 14, h)
-  g.fillStyle = PAL.text
+  g.fillStyle = PAL.lightCore
   g.textAlign = 'center'
   g.textBaseline = 'middle'
   lines.forEach(([txt, size, y]) => {
@@ -144,7 +147,7 @@ function buildFest(roads, buildings, areas, transform) {
         const nB = Math.floor(span / 1.1)
         for (let k = 1; k < nB; k++) {
           const u = k / nB
-          bulbs.push({ x: A.x + (B.x - A.x) * u, y: top - sag * 4 * u * (1 - u) + 0.05, z: A.z + (B.z - A.z) * u, c: k % 3 ? PAL.lightCore : PAL.halos[k % 4] })
+          bulbs.push({ x: A.x + (B.x - A.x) * u, y: top - sag * 4 * u * (1 - u) + 0.05, z: A.z + (B.z - A.z) * u, c: k % 3 ? PAL.lightCore : PAL.lightHalo })
         }
       }
     }
@@ -207,7 +210,7 @@ function Arch({ a, shadows }) {
   const tex = useMemo(
     () => ({
       front: textTexture([[`${TITLE} ${FEST.year}`, 120, 110], [`WELCOME TO ${FEST.institute.toUpperCase()}`, 46, 205]]),
-      back: textTexture([[TITLE, 130, 128]], 1024, 256, [PAL.hot, PAL.signal, PAL.curtain]),
+      back: textTexture([[TITLE, 130, 128]]),
     }),
     [],
   )
@@ -221,7 +224,7 @@ function Arch({ a, shadows }) {
         <group key={sd} position={[(sd * (W + 2.6)) / 2, 0, 0]}>
           <mesh position={[0, H / 2, 0]} castShadow={shadows}>
             <boxGeometry args={[2.6, H, 2.6]} />
-            <meshStandardMaterial color={PAL.surface} roughness={0.5} metalness={0.3} emissive={PAL.signal} emissiveIntensity={0.6} />
+            <meshStandardMaterial color={PAL.surface} roughness={0.5} metalness={0.3} emissive={PAL.lightHalo} emissiveIntensity={0.3} />
           </mesh>
           <mesh position={[0, H + 1.2, 0]}>
             <octahedronGeometry args={[1.4, 0]} />
@@ -284,19 +287,19 @@ const FestDressing = memo(function FestDressing({ roads, buildings, areas, trans
     const flagGeo = new THREE.BufferGeometry()
     flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.26, 0, 0, 0.26, 0, 0, 0, -0.55, 0], 3))
     flagGeo.computeVertexNormals()
-    const flagMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7, emissive: '#ffffff', emissiveIntensity: 0.35 })
+    const flagMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7, emissive: WARM, emissiveIntensity: 0.25 })
     const poleGeo = new THREE.CylinderGeometry(0.09, 0.12, 6.4, 6).translate(0, 3.2, 0)
     const poleMat = new THREE.MeshStandardMaterial({ color: PAL.surface, roughness: 0.5, metalness: 0.4 })
     const bulbGeo = new THREE.OctahedronGeometry(0.13, 0)
     const bulbMat = new THREE.MeshBasicMaterial({ toneMapped: false })
     const bannerTex = textTexture([['ELAN', 150, 300], ['&', 110, 470], ['nVISION', 104, 640]], 256, 1024, ['#ffffff', '#ffffff'])
     const bannerGeo = new THREE.PlaneGeometry(1.0, 3.6).translate(0.5, 3.0, 0)
-    const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, side: THREE.DoubleSide, roughness: 0.8, emissive: '#ffffff', emissiveMap: bannerTex, emissiveIntensity: 0.55 })
+    const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, side: THREE.DoubleSide, roughness: 0.8, emissive: WARM, emissiveMap: bannerTex, emissiveIntensity: 0.5 })
     const bpoleGeo = new THREE.CylinderGeometry(0.05, 0.06, 5.0, 5).translate(0, 2.5, 0)
     const stallBase = new THREE.BoxGeometry(3.4, 1.05, 2.6).translate(0, 0.52, 0)
     const stallBaseMat = new THREE.MeshStandardMaterial({ color: PAL.canvasB, roughness: 0.8 })
     const stallRoof = new THREE.ConeGeometry(2.55, 1.5, 4, 1).rotateY(Math.PI / 4).translate(0, 3.25, 0)
-    const stallRoofMat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.45 })
+    const stallRoofMat = new THREE.MeshStandardMaterial({ roughness: 0.6, emissive: WARM, emissiveIntensity: 0.4 })
     const list = [
       instanced(flagGeo, flagMat, fest.flags, (o, f) => {
         o.position.set(f.x, f.y, f.z)

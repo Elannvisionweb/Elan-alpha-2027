@@ -33,6 +33,10 @@ const LANDMARKS = [
   { name: 'Administrative Block', label: 'Admin Block', tag: 'Main administration' },
 ]
 
+// opening camera: polar = angle from straight down (0 = top view), azimuth = direction the camera sits in,
+// measured from south (+z) towards east (+x), shiftEast = metres the look-at point moves east of the built-up core
+const HOME_VIEW = { polar: 1.12, azimuth: 1.15, shiftEast: 60 }
+
 class SceneBoundary extends Component {
   constructor(p) {
     super(p)
@@ -129,14 +133,23 @@ export default function CampusMapApp() {
     const bpts = data.buildings.map((b) => m(b.point))
     const hx = bpts.length ? med(bpts.map((p) => p.x)) : cx
     const hz = bpts.length ? med(bpts.map((p) => p.z)) : cz
-    const d = Math.min(760, span * 0.3)
+    // three-quarter view from the right (east) side: the open plain to the west falls behind the
+    // campus instead of filling the left of the frame
+    const d = Math.min(700, span * 0.28)
+    const polar = HOME_VIEW.polar
+    const azimuth = HOME_VIEW.azimuth
+    const tx = hx + HOME_VIEW.shiftEast
+    const tz = hz
     return {
       boundary,
       buildings: data.buildings.map((b) => ({ ...b, model: { ...m(b.point), footprint: b.footprint.map(m) } })),
       areas: data.areas.map((a) => ({ ...a, model: { ...m(a.point), footprint: a.footprint.map(m) } })),
       facilities: data.facilities.map((f) => ({ ...f, model: m(f.point) })),
       roads: data.roads.map((r) => ({ ...r, model: r.points.map(([e, n]) => transform.mapToModel(e, n)) })),
-      home: { target: { x: hx, z: hz }, position: { x: hx + d * 0.3, y: d * 0.6, z: hz + d * 0.75 } },
+      home: {
+        target: { x: tx, z: tz },
+        position: { x: tx + d * Math.sin(polar) * Math.sin(azimuth), y: d * Math.cos(polar), z: tz + d * Math.sin(polar) * Math.cos(azimuth) },
+      },
     }
   }, [data])
 
@@ -245,7 +258,8 @@ export default function CampusMapApp() {
   const flyToLandmark = useCallback((l, i = 0) => {
     setSelectedId(l.place.id)
     setMode('explore')
-    rigRef.current?.flyTo(l.place.model, l.place.kind === 'building' ? 230 : 300, 0.95, 0.6 + i * 1.1)
+    // stays on the right-hand (east) side, varying a little per stop
+    rigRef.current?.flyTo(l.place.model, l.place.kind === 'building' ? 230 : 300, 1.0, HOME_VIEW.azimuth - 0.4 + (i % 3) * 0.4)
   }, [])
   useEffect(() => {
     if (!touring || !landmarks.length) return
