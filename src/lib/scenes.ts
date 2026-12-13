@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { prefersReducedMotion } from './device'
 import { gsap } from './motion'
-import { actProgress, approachProgress, catchProgress, holdProgress, RESTING_PROGRESS, throwProgress, windupProgress } from './showTimeline'
+import { actProgress, AISLE_END, approachProgress, catchProgress, holdProgress, RESTING_PROGRESS, throwProgress, windupProgress } from './showTimeline'
 import { emit, stage } from './store'
 
 /*
@@ -43,6 +43,9 @@ export const LAST = SCENES.length - 1
  * From the ring into the first act there is nothing to clear and the turn is seen, so it is slower (FIRST_TURN).
  */
 export const ACT_TIMING = { LEAVE: 0.45, TURN: 0.3, FIRST_TURN: 0.7, APPROACH: 0.85, WINDUP: 0.55, THROW: 0.58, HOLD: 0.65 }
+
+/** the flight into the circus, in seconds per beat (about ten in all) */
+export const FLIGHT_IN = { walk: 3.2, glide: 4.6, rise: 2.6 }
 
 interface SceneState {
   scene: number
@@ -125,8 +128,15 @@ export function goToScene(i: number, instant = false) {
       prev = p
     }
   } else if (forward && i === 1) {
-    // into the circus: one continuous flight, quick to leave, gentle to land
-    tl.to(stage, { show: target.p, duration: 3.2, ease: 'power2.inOut' })
+    // into the circus, slowly, in three beats so the whole house is seen: the walk up to and through the door,
+    // a glide down the aisle behind the crowd (the camera pans to the acts either side), then the rise to the ring.
+    // A leg already behind us is skipped; each leg eases in and out, so each beat lands before the next begins
+    const legs: [number, number, string][] = [
+      [AISLE_END * 0.5, FLIGHT_IN.walk, 'power2.inOut'],
+      [AISLE_END, FLIGHT_IN.glide, 'sine.inOut'],
+      [target.p, FLIGHT_IN.rise, 'power2.inOut'],
+    ]
+    for (const [p, d, ease] of legs) if (p > stage.show + 1e-6) tl.to(stage, { show: p, duration: d, ease })
   } else {
     tl.to(stage, { show: target.p, duration: Math.min(3.2, 1.3 + dist * 9), ease: 'power3.inOut' })
   }

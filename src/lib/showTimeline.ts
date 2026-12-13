@@ -18,6 +18,8 @@ const ACT = TURN + APPROACH + WINDUP + THROW + HOLD + LEAVE
 
 export const SHOW_VH = AISLE + ARRIVE + ACT * ACT_COUNT + OUTRO
 
+/** progress at the end of the walk in: past the door, through the crowd, before the camera rises to the ring */
+export const AISLE_END = AISLE / SHOW_VH
 /** where a reduced-motion or no-scrub stage rests: the whole turntable in view */
 export const RESTING_PROGRESS = (AISLE + ARRIVE) / SHOW_VH
 /** progress at which act `i` begins (the previous act's card and banner have just left) */

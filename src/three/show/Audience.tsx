@@ -10,7 +10,10 @@ import { EYE_DIM, EYE_HOT, GHOST_A, GHOST_B } from './ghost'
 
 const AISLE = 2.7
 /** dev-only A/B for frame-time checks: `?house=old` draws the pass-3 painted rows */
-const GHOSTLY = restyled && !(import.meta.env.DEV && typeof location !== 'undefined' && new URLSearchParams(location.search).get('house') === 'old')
+const HOUSE_AB = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('house') : null
+/** fest night: the painted rows are a crowd in colour under the bulbs; ?house=ghosts brings back the ghost rows */
+const FEST = restyled && HOUSE_AB !== 'ghosts' && HOUSE_AB !== 'old'
+const GHOSTLY = restyled && HOUSE_AB === 'ghosts'
 
 /** a hex colour as a GLSL vec3 in linear light, normalised so its brightest channel is k */
 const vec3Of = (hex: string, k = 1) => {
@@ -115,6 +118,15 @@ const frag = /* glsl */ `
     float beam = 0.6 + 0.4 * sin(atan(vWorld.x, vWorld.z) * 3.0 + t * 0.2);
     vec3 warm = ${WARM};
     vec3 col = vec3(0.014, 0.008, 0.01) * (0.6 + 0.8 * hash(id + 3.0));
+  #ifdef FEST
+    // fest night: everyone in colour, lit warm by the bulbs overhead and brighter towards the ring
+    float k = hash(id + 9.0);
+    vec3 cloth = k < 0.2 ? vec3(0.06, 0.05, 0.06) : k < 0.32 ? vec3(0.12, 0.18, 0.34) : k < 0.44 ? vec3(0.6, 0.1, 0.12)
+      : k < 0.55 ? vec3(0.7, 0.5, 0.12) : k < 0.66 ? vec3(0.66, 0.62, 0.56) : k < 0.76 ? vec3(0.1, 0.38, 0.34)
+      : k < 0.88 ? vec3(0.58, 0.14, 0.42) : vec3(0.8, 0.36, 0.1);
+    col = mix(cloth, vec3(0.62, 0.42, 0.33), s.b * s.b * 0.6) * (0.1 + 0.3 * s.g * s.g + 0.3 * reach * beam) * (0.6 + 0.4 * uLight);
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.2) * 0.92;
+  #endif
     // faces catch a little of the ring's glow, so the dark reads as people rather than shapes
     col += ${FACE} * s.b * reach * uLight;
     col += warm * s.g * s.g * reach * beam * uLight * 0.32;
@@ -122,7 +134,11 @@ const frag = /* glsl */ `
     float flash = step(0.9993, hash(floor(t * 4.0) + id * 0.73)) * smoothstep(0.0, 0.05, fract(t * 4.0)) * (1.0 - fract(t * 4.0));
     col += vec3(1.4, 1.35, 1.25) * flash * (0.35 + s.b * 0.65) * uLight;
     // the nearest rows are backs of heads in shadow, not lit cut-outs
+  #ifdef FEST
+    col *= mix(0.5, 1.0, smoothstep(5.0, 18.0, distance(vWorld, uCam)));
+  #else
     col *= mix(0.22, 1.0, smoothstep(5.0, 18.0, distance(vWorld, uCam)));
+  #endif
     gl_FragColor = vec4(col, s.a);
     #include <colorspace_fragment>
   }
@@ -261,6 +277,7 @@ export function Audience({ step }: { step: number }) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: vert,
       fragmentShader: GHOSTLY ? ghostFrag : frag,
+      defines: FEST ? { FEST: '' } : {},
       transparent: true,
       side: THREE.DoubleSide,
       // the dark look: light added, never painted over. The rows still write depth (they are built

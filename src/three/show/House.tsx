@@ -13,6 +13,8 @@ import { eyesOf, Ghosts, softened, type GhostFigure } from './Ghosts'
 const URL = '/models/audience.glb'
 /** dev-only A/B for frame-time checks: `?house=crowd` (the old instanced crowd) or `?house=empty` */
 const HOUSE_AB = import.meta.env.DEV && typeof location !== 'undefined' ? new URLSearchParams(location.search).get('house') : null
+/** fest night: the house is full and lit, a crowd in colour under the bulbs (?house=ghosts brings back the ghost house) */
+const FEST = restyled && HOUSE_AB !== 'ghosts' && HOUSE_AB !== 'empty'
 
 /** a hex colour as a GLSL vec3 in linear light, times k */
 const vec3Of = (hex: string, k = 1) => {
@@ -191,6 +193,18 @@ const frag = /* glsl */ `
   float h1(float n) { return fract(sin(n) * 43758.5453); }
   vec3 cloth(float s) {
     float k = h1(s + 9.0);
+  #ifdef FEST
+    // a fest crowd: kurtas, tees and hoodies in every colour, plenty of black and denim
+    if (k < 0.18) return vec3(0.05, 0.045, 0.05);
+    if (k < 0.3) return vec3(0.1, 0.16, 0.32);
+    if (k < 0.4) return vec3(0.62, 0.08, 0.1);
+    if (k < 0.5) return vec3(0.72, 0.5, 0.1);
+    if (k < 0.6) return vec3(0.72, 0.68, 0.62);
+    if (k < 0.7) return vec3(0.08, 0.38, 0.34);
+    if (k < 0.8) return vec3(0.6, 0.12, 0.42);
+    if (k < 0.9) return vec3(0.82, 0.34, 0.08);
+    return vec3(0.25, 0.12, 0.5);
+  #endif
   #ifdef SILHOUETTE
     if (k < 0.3) return ${CLOTH[0]};
     if (k < 0.45) return ${CLOTH[1]};
@@ -232,12 +246,33 @@ const frag = /* glsl */ `
       + ${vec3Of(PAL.fill)} * rim * reach * 0.26 * ao * (1.0 - uBench * 0.8)
       + ${vec3Of(PAL.fill)} * top * top * top * top * reach * 0.05 * ao * uLight;
   #endif
+  #ifdef FEST
+    // fest night: the bulbs strung under the canopy light the whole house warm, the ring throws its colours
+    // on the faces turned to it, and the edges catch the stage light
+    vec3 V2 = normalize(uCam - vWorld);
+    float rim2 = pow(1.0 - max(dot(N, V2), 0.0), 3.0);
+    float ang = atan(vWorld.x, vWorld.z);
+    vec3 wash = mix(vec3(1.0, 0.36, 0.22), vec3(1.0, 0.72, 0.3), 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.35));
+    float lit = 0.6 + 0.4 * uLight;
+    col = alb * (0.16 + 0.5 * top + vec3(1.0, 0.7, 0.45) * wrap * (0.35 + 0.65 * reach) * 0.9) * ao * lit
+      + alb * wash * wrap * wrap * reach * beam * 0.9 * ao * lit
+      + wash * rim2 * (0.08 + 0.2 * reach) * ao * (1.0 - uBench * 0.7) * lit;
+    // phones up: a screen glows here and there
+    // keep the colours of the house below the colours of the ring
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.2) * 0.92;
+    float phone = step(0.985, h1(vSeed * 13.1 + floor(uTime * 0.25 + vSeed * 7.0))) * vMask.g * (1.0 - uBench);
+    col += vec3(0.55, 0.7, 1.0) * phone * 0.6;
+  #endif
     // a camera flash, somewhere in the dark
     float f = fract(uTime * 4.0);
     float flash = step(0.9993, h1(floor(uTime * 4.0) + vSeed * 0.73)) * smoothstep(0.0, 0.05, f) * (1.0 - f);
     col += vec3(1.4, 1.35, 1.25) * flash * (0.25 + vMask.g * 0.75) * uLight * (1.0 - uBench);
     // the nearest are backs of heads in shadow, never lit faces filling the frame
+  #ifdef FEST
+    col *= mix(0.55, 1.0, smoothstep(3.0, 14.0, distance(vWorld, uCam)));
+  #else
     col *= mix(0.32, 1.0, smoothstep(3.0, 14.0, distance(vWorld, uCam)));
+  #endif
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -250,7 +285,7 @@ function houseMaterial(neck: number, bench: boolean, shared: Record<string, THRE
     vertexShader: vert,
     fragmentShader: frag,
     fog: true,
-    defines: restyled ? { SILHOUETTE: '' } : {},
+    defines: FEST ? { FEST: '' } : restyled ? { SILHOUETTE: '' } : {},
     uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...shared, uNeck: { value: neck }, uBench: { value: bench ? 1 : 0 } },
   })
 }
@@ -300,7 +335,7 @@ export function House({ near }: { near: number }) {
   const far = rich ? 46 : 38
   const ghostFigures = useDisposable<GhostFigure[]>(() => res.figures.map((f, v) => ({ geometry: softened(f.full), neck: VARIANTS[v].neck, eye: eyesOf(f.full) })))
   const ghosts = useMemo(() => {
-    if (!restyled || HOUSE_AB) return []
+    if (!restyled || FEST || HOUSE_AB) return []
     const keep = (r: number) => (r < 24 ? 0.4 : r < 32 ? 0.26 : 0.15) * (rich ? 1 : 0.7)
     return seats.filter((s) => !s.empty && s.r < far && hash(s.seed * 29) < keep(s.r))
   }, [seats, far, rich])
@@ -312,7 +347,7 @@ export function House({ near }: { near: number }) {
       const here = seats.filter((s) => s.sector === sector)
       out.push({ key: `bench${sector}`, geometry: res.bench.geo.clone(), material: res.bench.mat, seats: here })
       // the dark look: the seats hold ghosts instead (Ghosts.tsx)
-      if (restyled && HOUSE_AB !== 'crowd') continue
+      if (restyled && !FEST && HOUSE_AB !== 'crowd') continue
       res.figures.forEach((f, v) => {
         for (const near of [true, false]) {
           const list = here.filter((s) => !s.empty && s.variant === v && s.near === near)

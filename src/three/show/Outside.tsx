@@ -13,6 +13,7 @@ import { flapCanvas, valanceCanvas } from './tentArt'
 import { GROUND_Y, OUT_Z, show, TENT_R } from './state'
 import { lure, lureAt, lureNow, PUDDLE_GLSL } from './puddles'
 import { windy } from './wind'
+import { seesOutside } from './Zone'
 
 /*
  * Outside, at midnight. The tent is sunk into the ground (its seating rake is dug in), so the midway runs
@@ -531,13 +532,230 @@ function wetGround(m: THREE.MeshStandardMaterial) {
   return m
 }
 
+/** `?ground=std` puts the old lit ground back, for comparing the two */
+const STD_GROUND = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ground') === 'std'
+
+/*
+ * The ground's own shader. The midway's dirt is a third of the frame, and as a MeshStandardMaterial it paid for
+ * all thirteen of the scene's lights per pixel (most of them are the ring's spots, inside the tent) plus image-
+ * based lighting: the single most expensive thing on the landing. Only four lights reach it out here (the cold
+ * key, the moon, the door's glow and the avenue lamp), so it lights itself with exactly those, read from the
+ * real lights every frame, and the ambient the env map used to give is a constant. Same dirt, same mottling,
+ * same puddles and the same sky and moon in the water, for a fraction of the cost: spent on resolution instead.
+ */
+const groundVert = /* glsl */ `
+  varying vec3 vWear;
+  varying vec2 vUv;
+  #include <fog_pars_vertex>
+  void main() {
+    vUv = uv * vec2(6.0, 10.0);
+    vec4 w = modelMatrix * vec4(position, 1.0);
+    vWear = w.xyz;
+    vec4 mvPosition = viewMatrix * w;
+    gl_Position = projectionMatrix * mvPosition;
+    #include <fog_vertex>
+  }
+`
+function groundFrag() {
+  const moon = new THREE.Vector3(...MOON_POS).sub(new THREE.Vector3(0, GROUND_Y + 2, OUT_Z)).normalize()
+  return /* glsl */ `
+  uniform sampler2D uMap;
+  uniform sampler2D uRough;
+  uniform vec3 uBase;
+  uniform vec3 uAmb;
+  uniform vec3 uDirC[2];
+  uniform vec3 uDirD[2];
+  uniform vec3 uPtP[2];
+  uniform vec3 uPtC[2];
+  uniform float uPtR[2];
+  varying vec3 vWear;
+  varying vec2 vUv;
+  #include <common>
+  #include <fog_pars_fragment>
+  float wHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float wNoise(vec3 p) {
+    vec3 i = floor(p);
+    vec3 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(wHash(i), wHash(i + vec3(1, 0, 0)), f.x), mix(wHash(i + vec3(0, 1, 0)), wHash(i + vec3(1, 1, 0)), f.x), f.y),
+      mix(mix(wHash(i + vec3(0, 0, 1)), wHash(i + vec3(1, 0, 1)), f.x), mix(wHash(i + vec3(0, 1, 1)), wHash(i + vec3(1, 1, 1)), f.x), f.y),
+      f.z);
+  }
+  ${PUDDLE_GLSL}
+  // GGX highlight for an up-facing surface (the ground is flat): D * V, Schlick F with water's F0
+  vec3 ggx(vec3 L, vec3 V, float rough) {
+    vec3 H = normalize(L + V);
+    float nh = max(H.y, 0.0);
+    float nl = max(L.y, 0.0);
+    float nv = max(V.y, 1e-3);
+    float a2 = pow4(max(rough, 0.03));
+    float d = a2 / (PI * pow2(nh * nh * (a2 - 1.0) + 1.0));
+    float k = a2 * 0.5;
+    float vis = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));
+    float f = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
+    return vec3(d * vis * f * nl);
+  }
+  void main() {
+    vec3 q = vWear / 1.6;
+    float n = 0.5 * wNoise(q) + 0.3 * wNoise(q * 2.13 + 1.7) + 0.2 * wNoise(q * 4.41 + 3.1);
+    float fine = wNoise(q * 9.0);
+    vec3 alb = texture2D(uMap, vUv).rgb * uBase * mix(0.4, 1.24, n) * (0.94 + 0.12 * fine);
+    vec2 pz = puddle(vWear.xz);
+    alb *= mix(1.0, 0.5, pz.y) * mix(1.0, 0.12, pz.x);
+    float rough = clamp(texture2D(uRough, vUv).g + (fine - 0.5) * 0.2, 0.06, 1.0);
+    rough = mix(rough, 0.45, pz.y);
+    rough = mix(rough, 0.035, pz.x);
+    vec3 V = normalize(cameraPosition - vWear);
+    vec3 E = uAmb * (1.0 - 0.6 * pz.x);
+    vec3 S = vec3(0.0);
+    for (int i = 0; i < 2; i++) {
+      vec3 L = uDirD[i];
+      E += uDirC[i] * max(L.y, 0.0);
+      S += uDirC[i] * ggx(L, V, rough);
+    }
+    for (int i = 0; i < 2; i++) {
+      vec3 L = uPtP[i] - vWear;
+      float d = length(L);
+      L /= d;
+      vec3 c = uPtC[i] * (1.0 / max(d * d, 0.01)) * pow2(saturate(1.0 - pow4(d / uPtR[i])));
+      E += c * max(L.y, 0.0);
+      S += c * ggx(L, V, rough);
+    }
+    vec3 col = E * alb * RECIPROCAL_PI + S;
+    // the sky in the water: the horizon's faint fair-glow at grazing angles, cold night overhead, the moon
+    vec3 R = vec3(-V.x, V.y, -V.z);
+    float graze = pow(1.0 - clamp(R.y, 0.0, 1.0), 5.0);
+    vec3 sky = mix(${v3(PAL.bg, 1.6)}, ${v3(mix(PAL.fill, PAL.lightHalo, 0.35), 0.05, true)}, graze);
+    float glint = pow(max(dot(R, vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})), 0.0), 900.0);
+    float rip = 0.7 + 0.3 * sin(vWear.x * 7.0 + vWear.z * 5.0);
+    col += pz.x * (sky + ${v3(mix(PAL.fill, PAL.lightCore, 0.5), 1.4, true)} * glint * rip);
+    gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    #include <fog_fragment>
+  }
+`
+}
+
+/**
+ * Festoon bulbs as glass, not flat discs: the filament's glow fills the middle and falls off to the rim, the
+ * glass catches a thin edge and a small highlight, so a lit bulb reads as a lamp and a dead one as dark glass.
+ * One instanced draw, unlit, the colour per bulb as before.
+ */
+export function glassBulbMaterial() {
+  return new THREE.ShaderMaterial({
+    vertexShader: /* glsl */ `
+      varying vec3 vN;
+      varying vec3 vC;
+      #include <fog_pars_vertex>
+      void main() {
+        vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+        vN = normalize(normalMatrix * mat3(instanceMatrix) * normal);
+        #ifdef USE_INSTANCING_COLOR
+          vC = instanceColor;
+        #else
+          vC = vec3(1.0);
+        #endif
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec3 vN;
+      varying vec3 vC;
+      #include <common>
+      #include <fog_pars_fragment>
+      void main() {
+        vec3 n = normalize(vN);
+        float facing = clamp(n.z, 0.0, 1.0);
+        float lum = max(vC.r, max(vC.g, vC.b));
+        // the filament's glow, hottest in the middle; the glass round it tinted by the light it carries
+        vec3 col = vC * (0.28 + 0.95 * pow(facing, 2.2));
+        col += vC * pow(facing, 14.0) * 0.9;
+        // the glass itself: a thin bright edge, and the highlight of the lamps across the way
+        float rim = pow(1.0 - facing, 3.0);
+        float spec = smoothstep(0.9, 0.97, dot(n, normalize(vec3(-0.45, 0.55, 0.7))));
+        vec3 glass = vec3(0.55, 0.5, 0.46) * (rim * 0.35 + spec * 0.55) * (0.35 + 0.65 * clamp(1.0 - lum, 0.0, 1.0));
+        gl_FragColor = vec4(col + glass + vec3(0.012, 0.01, 0.009), 1.0);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    uniforms: THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+    fog: true,
+    toneMapped: false,
+  })
+}
+
+/** The lean ground material, lit each frame from the real lights that reach the avenue (see above). */
+function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture }) {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: groundVert,
+    fragmentShader: groundFrag(),
+    uniforms: THREE.UniformsUtils.merge([
+      THREE.UniformsLib.fog,
+      {
+        uMap: { value: null },
+        uRough: { value: null },
+        uBase: { value: new THREE.Color(shade(PAL.metal, 0.5)) },
+        uAmb: { value: new THREE.Color(0.17, 0.15, 0.25) },
+        uDirC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
+        uDirD: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
+        uPtP: { value: [new THREE.Vector3(), new THREE.Vector3()] },
+        uPtC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
+        uPtR: { value: [1, 1] },
+      },
+    ]),
+    fog: true,
+  })
+  // merge() clones its values, so the textures go in after
+  m.uniforms.uMap.value = tex.map
+  m.uniforms.uRough.value = tex.rough
+  return m
+}
+
+/** Copies the lights that reach the avenue into the lean ground's uniforms (found once, then read each frame). */
+function useGroundLights(mat: THREE.ShaderMaterial | null) {
+  const found = useRef<{ dirs: THREE.DirectionalLight[]; pts: THREE.PointLight[] } | null>(null)
+  const a = useMemo(() => new THREE.Vector3(), [])
+  const b = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ scene, camera }) => {
+    if (!mat || !seesOutside(camera)) return
+    if (!found.current) {
+      const dirs: THREE.DirectionalLight[] = []
+      const pts: THREE.PointLight[] = []
+      scene.updateMatrixWorld()
+      scene.traverse((o) => {
+        if ((o as THREE.DirectionalLight).isDirectionalLight) dirs.push(o as THREE.DirectionalLight)
+        // the point lights out on the midway: the tent door and the avenue lamp (the others are inside)
+        if ((o as THREE.PointLight).isPointLight && o.getWorldPosition(a).z > TENT_R - 6) pts.push(o as THREE.PointLight)
+      })
+      if (!dirs.length && !pts.length) return
+      found.current = { dirs: dirs.slice(0, 2), pts: pts.slice(0, 2) }
+    }
+    const u = mat.uniforms
+    const { dirs, pts } = found.current
+    for (let i = 0; i < 2; i++) {
+      const d = dirs[i]
+      if (d && d.visible) {
+        u.uDirC.value[i].copy(d.color).multiplyScalar(d.intensity)
+        u.uDirD.value[i].copy(d.getWorldPosition(a)).sub(d.target.getWorldPosition(b)).normalize()
+      } else u.uDirC.value[i].setRGB(0, 0, 0)
+      const p = pts[i]
+      if (p && p.visible) {
+        u.uPtC.value[i].copy(p.color).multiplyScalar(p.intensity)
+        u.uPtP.value[i].copy(p.getWorldPosition(a))
+        u.uPtR.value[i] = p.distance || 1e4
+      } else u.uPtC.value[i].setRGB(0, 0, 0)
+    }
+  })
+}
+
 /** The midway: the ground, the festoons, their poles and the few real lights among the bulbs. */
 export function MidwayAvenue() {
   const res = useDisposable(() => {
     const tex = groundTextures()
     const ground = new THREE.PlaneGeometry(110, AVENUE_END - TENT_R + 20).rotateX(-Math.PI / 2)
-    const groundMat = weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })
-    wetGround(groundMat)
+    const groundMat = STD_GROUND ? wetGround(weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })) : leanGround(tex)
     // festoons: crossing the avenue in Xs between the poles, and running along each side
     const strings: THREE.Vector3[][] = []
     for (let i = 0; i < POLE_Z.length - 1; i++) {
@@ -575,14 +793,15 @@ export function MidwayAvenue() {
         }),
       ),
     )!
-    const bulbGeo = new THREE.SphereGeometry(0.055, 8, 6)
-    const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
+    const bulbGeo = new THREE.SphereGeometry(0.055, 12, 9)
+    const bulbMat = glassBulbMaterial()
     const wireMat = new THREE.MeshStandardMaterial({ color: PAL.bg, roughness: 0.7 })
     const poleMat = weathered(new THREE.MeshStandardMaterial({ color: WOOD, roughness: 0.85 }), { scale: 0.6, mottle: 0.4, chips: 0.1, under: shade(PAL.metal, 0.6) })
     return { tex, ground, groundMat, wire, wireMat, bulbs, nearIdx, poleGeo, poleMat, bulbGeo, bulbMat, reflGeo, reflMat }
   })
   const ref = useRef<THREE.InstancedMesh>(null)
   const refl = useRef<THREE.InstancedMesh>(null)
+  useGroundLights(res.groundMat instanceof THREE.ShaderMaterial ? res.groundMat : null)
   useLayoutEffect(() => {
     const m = ref.current
     if (!m) return

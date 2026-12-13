@@ -33,6 +33,7 @@ import { Fireworks, ProniteStage } from './show/Pronite'
 import { SideshowProps } from './show/Sideshow'
 import { RedBalloon, UvPaint } from './show/Moments'
 import { Turntable } from './show/Turntable'
+import { InsideShow } from './inside/InsideShow'
 import { useDisposable } from './useDisposable'
 import { LOOK, restyleScene, restyled } from './look'
 
@@ -43,6 +44,8 @@ const PARAMS = typeof location !== 'undefined' ? new URLSearchParams(location.se
 const FORCED_DPR = Number(PARAMS.get('dpr')) || 0
 const FORCED_AA = PARAMS.get('aa')
 const FORCED_POST = PARAMS.get('post')
+/** dev-only profiling aid: `?skip=sky,ground,...` leaves pieces of the midway out to measure what each costs */
+const SKIP = new Set(import.meta.env.DEV ? (PARAMS.get('skip') ?? '').split(',') : [])
 
 /** layer used to draw one batch of objects at a time while warming (nothing else uses it) */
 const WARM_LAYER = 31
@@ -385,6 +388,11 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
         <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} hiRes={quality === 'high'} />
         {restyled && <MoonShafts count={q.shafts} />}
         {restyled && <Halos fine={quality !== 'low'} />}
+        {restyled && (
+          <Suspense fallback={null}>
+            <InsideShow quality={quality} />
+          </Suspense>
+        )}
         {restyled && <RedBalloon />}
         {restyled && <UvPaint />}
         {q.fog && (
@@ -397,7 +405,7 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
       {/* outside on the midway (in the gilt look these stood in the tent) */}
       <Zone layer={restyled ? LAYER.outside : 0}>
         <TitleSway>
-          <TitleSign shadows={q.shadows} />
+          {!SKIP.has('title') && <TitleSign shadows={q.shadows} />}
         </TitleSway>
         <group position={SIGN_OFFSET}>
           <Signpost image={images.signpost} shadows={false} />
@@ -407,32 +415,32 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
         </group>
         {restyled && (
           <>
-            <NightSky />
-            <TentExterior />
-            <MidwayAvenue />
-            <SideshowBanners />
-            <ComeBackBoard />
-            <MidwayFog layers={quality === 'low' ? 1 : 3} />
+            {!SKIP.has('sky') && <NightSky />}
+            {!SKIP.has('tent') && <TentExterior />}
+            {!SKIP.has('avenue') && <MidwayAvenue />}
+            {!SKIP.has('banners') && <SideshowBanners />}
+            {!SKIP.has('board') && <ComeBackBoard />}
+            {!SKIP.has('fog') && <MidwayFog layers={quality === 'low' ? 1 : 3} />}
             {/* the fairground round the midway: the land, lamp posts, footprints, the wheel, the skyline */}
-            <FarField />
-            <Skyline quality={quality} />
-            <FerrisWheel quality={quality} />
-            <LampPosts quality={quality} />
+            {!SKIP.has('far') && <FarField />}
+            {!SKIP.has('skyline') && <Skyline quality={quality} />}
+            {!SKIP.has('wheel') && <FerrisWheel quality={quality} />}
+            {!SKIP.has('lamps') && <LampPosts quality={quality} />}
             {quality !== 'low' && <Footprints />}
             <Lure />
-            <ProniteStage quality={quality} />
+            {!SKIP.has('stage') && <ProniteStage quality={quality} />}
             <Fireworks quality={quality} />
-            <SideshowProps quality={quality} />
+            {!SKIP.has('props') && <SideshowProps quality={quality} />}
             {/* the sideshow stalls, built round the old landing, now stand out on the midway */}
             <group position={[0, GROUND_Y - (LANDING_R - 16) * 0.2, 64]}>
-              <Midway />
+              {!SKIP.has('midway') && <Midway />}
             </group>
           </>
         )}
       </Zone>
       <pointLight position={[0, 15, -11]} color={LOOK.practical[0]} intensity={180 * LOOK.practical[2]} distance={26} decay={2} />
       <pointLight position={[0, rakeY(54) + 5, 58]} color={LOOK.practical[1]} intensity={70 * LOOK.practical[2]} distance={20} decay={2} />
-      <Motes count={q.dust} />
+      {!SKIP.has('motes') && <Motes count={q.dust} />}
       {/* a real circus arena (CC0, Poly Haven), reflected in all the gilt and lacquer */}
       <Environment files="/hdri/circus_arena_1k.hdr" environmentIntensity={LOOK.env} environmentRotation={[0, 2.2, 0]} />
     </>
@@ -477,14 +485,21 @@ function Post({ quality }: { quality: Quality }) {
 }
 
 /**
- * The weak-GPU chain: tone mapping and anti-aliasing only. The full grade costs ~10 ms a frame on an integrated
- * GPU, and that budget buys more spent on resolution: a sharp picture at the display's own pixels reads better
- * than a graded one stretched up from half of them.
+ * The weak-GPU chain: a contrast-adaptive sharpen, a small glow, tone mapping with the grade's colour, and anti-aliasing. The full chain costs
+ * ~10 ms a frame on an integrated GPU, and that budget buys more spent on resolution: a sharp picture at the display's own pixels
+ * reads better than a graded one stretched up from half of them.
  */
 function LeanPost() {
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
+      {/* crisp edges and lettering wherever the picture is drawn below the screen's own density */}
+      <Sharpen amount={0.75} />
+      {/* a small glow, so bulbs, neon and the sign read as light, not as flat white shapes */}
+      <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
+      {/* the grade's colour (no halation): per-pixel maths folded into the tone-mapping pass, so nearly free */}
+      <HueSaturation saturation={LOOK.grade.sat} />
+      {restyled && <Grade black={0.004} contrast={0.32} halation={0} />}
       <SMAA ref={tuneSmaa} preset={SMAAPreset.MEDIUM} />
     </EffectComposer>
   )
@@ -498,17 +513,17 @@ function FullPost({ quality }: { quality: Quality }) {
     // No MSAA: on integrated GPUs it comes out black, or leaves invalid pixels that bloom smears into white blocks
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {/* the costly passes (the glitch's sharpen, depth of field) only where the GPU has room */}
-      {rich && <Sharpen split={offset} />}
+      <Sharpen split={offset} amount={rich ? 0.6 : 0.7} />
       {rich && <DepthOfField ref={dof} worldFocusRange={5.5} bokehScale={0} height={620} />}
       {/* only the true highlights bloom: lamps and gilt catching a spot */}
-      <Bloom mipmapBlur levels={rich ? 6 : 3} intensity={LOOK.bloom[1]} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.6} />
+      <Bloom mipmapBlur levels={rich ? 6 : 3} intensity={LOOK.bloom[1]} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
       <HueSaturation saturation={LOOK.grade.sat} />
-      {restyled ? <Grade black={0.004} contrast={0.32} halation={quality === 'high' ? 0.2 : 0} /> : <BrightnessContrast brightness={LOOK.grade.brightness} contrast={LOOK.grade.contrast} />}
+      {restyled ? <Grade black={0.004} contrast={0.32} halation={quality === 'high' ? 0.1 : 0} /> : <BrightnessContrast brightness={LOOK.grade.brightness} contrast={LOOK.grade.contrast} />}
       <Vignette offset={0.3} darkness={LOOK.grade.vignette} />
       {/* film grain, after the grade so it sits on top like the stock's own */}
       {/* fine enough to read as film stock, not as the picture coming apart */}
-      {restyled && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.1} />}
+      {restyled && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.05} />}
       <SMAA ref={tuneSmaa} preset={rich ? SMAAPreset.ULTRA : SMAAPreset.HIGH} />
     </EffectComposer>
   )
@@ -568,12 +583,14 @@ function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boole
     st.deltas.push(d)
     if (st.deltas.length < 120) return
     const missed = st.deltas.filter((x) => x > 25).length / st.deltas.length
+    // frames that missed 60Hz without falling to 40fps: a steady 45fps is still a dropped-frame look
+    const slow = st.deltas.filter((x) => x > 20).length / st.deltas.length
     st.deltas.length = 0
-    if (missed > 0.05) {
+    if (missed > 0.05 || slow > 0.25) {
       st.ceiling = Math.min(st.ceiling, level() - 0.01)
       st.cleanWindows = 0
       if (onDecline()) st.quiet = now + 2500
-    } else if (missed === 0) {
+    } else if (missed === 0 && slow < 0.02) {
       // about ten clean seconds before trying for more
       if (++st.cleanWindows >= 5 && level() + 0.08 < st.ceiling) {
         st.cleanWindows = 0
@@ -588,8 +605,8 @@ function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boole
 export default function StageScene({ quality, images, active, onReady, onContextLost }: StageSceneProps) {
   const textures = useImageTextures(images)
   const q = qualitySettings[quality]
-  const native = Math.min(q.dpr[1], window.devicePixelRatio || 1)
-  const floor = Math.min(q.dpr[0], native)
+  const native = Math.min(q.stageDpr[1], window.devicePixelRatio || 1)
+  const floor = Math.min(q.stageDpr[0], native)
   const [dpr, setDpr] = useState(() => {
     if (FORCED_DPR) return FORCED_DPR
     const fit = Math.sqrt((q.pixels * 1e6) / (window.innerWidth * window.innerHeight))

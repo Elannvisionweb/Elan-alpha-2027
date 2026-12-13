@@ -245,7 +245,8 @@ export function fromPalette(p: Palette): Look {
     })),
     wood: shade(p.surface, 1.05),
     carpet: shade(p.curtain, 0.55),
-    titleFace: [p.text, p.lightCore, 0.8],
+    // backlit: the faces read as a lit marquee panel on every tier, not grey card where the glow pass is light
+    titleFace: [mix(p.text, p.lightCore, 0.5), p.lightCore, 1.05],
   }
 }
 

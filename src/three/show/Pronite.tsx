@@ -213,7 +213,7 @@ const screenFrag = /* glsl */ `
     col *= mix(1.0, 0.55 + 0.45 * hot, inFig);
     // the type
     float txt = texture2D(uAtlas, vec2(uv.x, ((uv.y - 0.68) / 0.32) / 3.0)).r * (1.0 - inFig);
-    col = mix(col * mix(1.0, 0.35, 1.0 - inFig), vec3(1.0, 0.97, 0.92) * 2.2, txt);
+    col = mix(col * mix(1.0, 0.35, 1.0 - inFig), vec3(1.0, 0.97, 0.92) * 1.05, txt);
     // LED pixels
     vec2 px = fract(vUv * vec2(192.0, 108.0));
     col *= 0.8 + 0.2 * smoothstep(0.5, 0.2, length(px - 0.5));
@@ -679,7 +679,8 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     sm.uSlot.value = Math.floor(slotPhase)
     const into = slotPhase % 1
     sm.uGlitch.value = calm ? 0 : into < 0.08 || into > 0.96 ? 1 : (Math.sin(t * 7.1) > 0.985 ? 0.6 : 0)
-    sm.uOn.value = 1.6 * L
+    // bright enough to glow, not so bright the glow pass smears its lettering
+    sm.uOn.value = 1.15 * L
     const st = res.stripMat.uniforms
     st.uTime.value = t
     st.uBeat.value = calm ? 0.5 : beat
