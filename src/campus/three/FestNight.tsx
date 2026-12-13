@@ -979,7 +979,7 @@ function Fireworks({ quality, clock, live }) {
     if (t >= s.at) {
       shoot(s.i++ % BURSTS, t, Math.random)
       // volleys: mostly a shell a second, now and then a quick run of three
-      s.at = t + (s.i % 7 < 3 ? 0.35 : 0.9 + Math.random() * 0.9)
+      s.at = t + (calm ? 2.2 + Math.random() : s.i % 7 < 3 ? 0.35 : 0.9 + Math.random() * 0.9)
     }
   })
   return <points geometry={res.geo} material={res.mat} frustumCulled={false} renderOrder={8} />
@@ -1197,7 +1197,7 @@ function GiantWheel({ position, yaw, clock, live }) {
   const { size, viewport } = useThree()
   useFrame(() => {
     const t = clock.current.t
-    const ang = live ? t * 0.06 : 0.3
+    const ang = live ? t * (calm ? 0.03 : 0.06) : 0.3
     if (spin.current) spin.current.rotation.z = ang
     res.neonMat.uniforms.uTime.value = t
     res.bulbMat.uniforms.uTime.value = t
@@ -1240,49 +1240,41 @@ function GiantWheel({ position, yaw, clock, live }) {
 /* ───────────────────────────── the clock ───────────────────────────── */
 
 /**
- * One clock for the whole show. On medium/high (and without reduced motion) it asks the on-demand canvas for a
- * frame every 33 ms, but only while the pro-nite or the wheel is on screen; otherwise the map goes back to idle.
- * On low it holds a single moment, so the show costs nothing after the first frame.
+ * One clock for the whole fest night (this show and the campus dressing's lights). The map renders on demand, so
+ * the clock asks for a frame on a timer: 30 fps on medium/high, 20 fps on low. Nothing else changes per frame on
+ * the CPU beyond a few dozen instance matrices; the rest is shader time. It stops when the page unmounts, and
+ * browsers already stop the canvas while the tab is hidden.
  */
-function useShowClock(live, spheres) {
+function useShowClock(fps) {
   const { invalidate } = useThree()
   const clock = useRef({ t: 6, a: SHOW[0].clone(), b: SHOW[2].clone() })
   const pending = useRef(false)
   const alive = useRef(true)
-  const frustum = useMemo(() => new THREE.Frustum(), [])
-  const m = useMemo(() => new THREE.Matrix4(), [])
   useEffect(() => {
     alive.current = true
+    invalidate()
     return () => {
       alive.current = false
     }
-  }, [])
-  useFrame(({ camera, clock: c }) => {
-    if (!live) return
+  }, [invalidate])
+  useFrame(({ clock: c }) => {
     clock.current.t = c.elapsedTime
-    m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-    frustum.setFromProjectionMatrix(m)
-    const seen = spheres.some((s) => frustum.intersectsSphere(s) && camera.position.distanceTo(s.center) < 6000)
-    if (seen && !pending.current) {
-      pending.current = true
-      setTimeout(() => {
-        pending.current = false
-        if (alive.current) invalidate()
-      }, 33)
-    }
+    if (pending.current) return
+    pending.current = true
+    setTimeout(() => {
+      pending.current = false
+      if (alive.current) invalidate()
+    }, 1000 / fps)
   }, -1)
   return clock
 }
 
 const FestNight = memo(function FestNight({ transform, quality }) {
-  const live = !calm && quality !== 'low'
+  // the show always runs (the fest is the point of this map); low gets fewer frames, reduced motion a gentler show
+  const live = true
   const field = useMemo(() => transform.mapToModel(FIELD_ENU.e, FIELD_ENU.n), [transform])
   const wheel = useMemo(() => transform.mapToModel(WHEEL_ENU.e, WHEEL_ENU.n), [transform])
-  const spheres = useMemo(
-    () => [new THREE.Sphere(new THREE.Vector3(field.x, 40, field.z), 160), new THREE.Sphere(new THREE.Vector3(wheel.x, HUB, wheel.z), WR + 12)],
-    [field, wheel],
-  )
-  const clock = useShowClock(live, spheres)
+  const clock = useShowClock(quality === 'low' ? 20 : 30)
   // the wheel turns its face to the map's home view (from the east-south-east)
   return (
     <group>

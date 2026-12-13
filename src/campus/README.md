@@ -36,5 +36,5 @@ does not need ~5k lines re-typed. `src/pages/CampusMap.tsx` is the typed entry p
 - Pro-nite on the FOOTBALL GROUND (ENU 621, 549): stage with LED wall, side screens, ELAN / nVISION banners, truss, line arrays, moving-head beams (lasers on high), crowd, FOH desk, floodlight masts, a lit field wash, a food court down both touchlines and the south end, a gate, festoon lights, fireworks.
 - Giant wheel east of the Old Hostel Mess / Mess A (ENU 423, 668), facing the home view.
 - Built in code from the landing's `Pronite.tsx` / `Fairground.tsx` patterns. There are no real lights: everything that glows is unlit or additive and instanced.
-- Frame budget: medium/high run the show at 30 fps, and only while it is in view. Low and reduced motion render one still frame (fireworks frozen mid-burst).
+- Frame budget: one clock in `FestNight.tsx` keeps the on-demand canvas ticking at 30 fps on medium/high and 20 fps on low. It drives the show, the wheel, the fireworks, the searchlights (now on every tier) and the chasing bulbs in `FestDressing.tsx`. Reduced motion slows the fireworks and the wheel.
 - Show colours are the landing stage's set without its red. The home view (`HOME_VIEW` in `CampusMapApp.tsx`) is shifted so the zone and the wheel open in frame.

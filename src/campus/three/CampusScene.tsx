@@ -660,7 +660,7 @@ export default function CampusScene({
 
       <Ground boundary={modelData.boundary} hideFill={realistic} />
       {realistic && <BoundaryWall boundary={modelData.boundary} roads={modelData.roads} shadows={shadows} />}
-      {realistic && <FestDressing roads={modelData.roads} buildings={modelData.buildings} areas={modelData.areas} transform={data.transform} shadows={shadows} searchlights={quality === 'high'} />}
+      {realistic && <FestDressing roads={modelData.roads} buildings={modelData.buildings} areas={modelData.areas} transform={data.transform} shadows={shadows} searchlights />}
       {realistic && <FestNight transform={data.transform} quality={quality} />}
       {!has('ground') && !has('buildings') && <Areas areas={modelData.areas} />}
       {!has('ground') && <Roads roads={modelData.roads} />}

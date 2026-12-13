@@ -1,6 +1,6 @@
 // @ts-nocheck — ported untyped from the ELAN beta campus map (JS); see src/campus/README.md
 import { memo, useEffect, useMemo, useRef } from 'react'
-import { useFrame, useThree } from '@react-three/fiber'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { fest as FEST } from '../../data/fest'
 import { mix, PAL } from '../../lib/palette'
@@ -10,7 +10,7 @@ import { mix, PAL } from '../../lib/palette'
  *  - welcome arches over the main road at the main gate, the north gate and the SNCC / OAT fest zone
  *  - cross-road bunting with string lights along the named main roads, feather banners
  *  - a glowing stall street around the OAT / SNCC
- *  - sweeping searchlights over the fest zone (high tier only: they keep the canvas rendering every frame)
+ *  - sweeping searchlights over the fest zone; the bulbs chase and twinkle (frames come from FestNight's clock)
  * Positions are in the model frame (x = east, z = -north). Everything is instanced: a handful of draw calls,
  * and no real lights: the bulbs are unlit emissive colour.
  */
@@ -250,7 +250,6 @@ function Arch({ a, shadows }) {
 
 function Searchlights({ fz }) {
   const group = useRef()
-  const { invalidate } = useThree()
   const beams = useMemo(() => {
     const geo = new THREE.CylinderGeometry(9, 0.6, 260, 20, 1, true)
     geo.translate(0, 130, 0)
@@ -269,7 +268,7 @@ function Searchlights({ fz }) {
       b.rotation.z = Math.sin(t * 0.45 + spots[i].ph) * 0.55
       b.rotation.x = Math.cos(t * 0.33 + spots[i].ph) * 0.35
     })
-    invalidate()
+    // frames come from the fest-night clock (FestNight.tsx), which keeps the on-demand canvas ticking
   })
   return (
     <group ref={group}>
@@ -292,6 +291,17 @@ const FestDressing = memo(function FestDressing({ roads, buildings, areas, trans
     const poleMat = new THREE.MeshStandardMaterial({ color: PAL.surface, roughness: 0.5, metalness: 0.4 })
     const bulbGeo = new THREE.OctahedronGeometry(0.13, 0)
     const bulbMat = new THREE.MeshBasicMaterial({ toneMapped: false })
+    // festoon chase: a wave of light runs along each string, with a little twinkle per bulb
+    bulbMat.userData.uTime = { value: 0 }
+    bulbMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = bulbMat.userData.uTime
+      sh.vertexShader = sh.vertexShader
+        .replace('void main() {', 'varying float vPh;\nvoid main() {')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vPh = instanceMatrix[3].x * 0.9 + instanceMatrix[3].z * 0.55;')
+      sh.fragmentShader = sh.fragmentShader
+        .replace('void main() {', 'uniform float uTime;\nvarying float vPh;\nvoid main() {')
+        .replace('#include <opaque_fragment>', 'outgoingLight *= 0.3 + 0.7 * smoothstep(-0.2, 0.6, sin(vPh - uTime * 3.0)) + 0.25 * sin(uTime * 7.0 + vPh * 13.0);\n  #include <opaque_fragment>')
+    }
     const bannerTex = textTexture([['ELAN', 150, 300], ['&', 110, 470], ['nVISION', 104, 640]], 256, 1024, ['#ffffff', '#ffffff'])
     const bannerGeo = new THREE.PlaneGeometry(1.0, 3.6).translate(0.5, 3.0, 0)
     const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, side: THREE.DoubleSide, roughness: 0.8, emissive: WARM, emissiveMap: bannerTex, emissiveIntensity: 0.5 })
@@ -352,9 +362,12 @@ const FestDressing = memo(function FestDressing({ roads, buildings, areas, trans
     )
     const meshList = list.filter(Boolean)
     for (const im of meshList) im.castShadow = shadows && im.material !== bulbMat
-    return { list: meshList, dispose: [flagGeo, flagMat, poleGeo, poleMat, bulbGeo, bulbMat, bannerTex, bannerGeo, bannerMat, bpoleGeo, stallBase, stallBaseMat, stallRoof, stallRoofMat, legGeo] }
+    return { list: meshList, bulbMat, dispose: [flagGeo, flagMat, poleGeo, poleMat, bulbGeo, bulbMat, bannerTex, bannerGeo, bannerMat, bpoleGeo, stallBase, stallBaseMat, stallRoof, stallRoofMat, legGeo] }
   }, [fest, shadows])
   useEffect(() => () => meshes?.dispose.forEach((d) => d.dispose()), [meshes])
+  useFrame(({ clock }) => {
+    if (meshes) meshes.bulbMat.userData.uTime.value = clock.elapsedTime
+  })
   if (!fest || !meshes) return null
   return (
     <group>
