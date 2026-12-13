@@ -10,6 +10,7 @@ import { mix, PAL } from '../../lib/palette'
 import BoundaryWall from './BoundaryWall'
 import CampusModel from './CampusModel'
 import FestDressing from './FestDressing'
+import FestNight from './FestNight'
 
 /**
  * The campus map's own WebGL canvas. Fest night is the only look: a moonlit sky in the palette's colours,
@@ -660,6 +661,7 @@ export default function CampusScene({
       <Ground boundary={modelData.boundary} hideFill={realistic} />
       {realistic && <BoundaryWall boundary={modelData.boundary} roads={modelData.roads} shadows={shadows} />}
       {realistic && <FestDressing roads={modelData.roads} buildings={modelData.buildings} areas={modelData.areas} transform={data.transform} shadows={shadows} searchlights={quality === 'high'} />}
+      {realistic && <FestNight transform={data.transform} quality={quality} />}
       {!has('ground') && !has('buildings') && <Areas areas={modelData.areas} />}
       {!has('ground') && <Roads roads={modelData.roads} />}
       {detailed && <CampusModel settings={data.settings} lowPower={lowPower} shadows={shadows} onStatus={handleModelStatus} />}
