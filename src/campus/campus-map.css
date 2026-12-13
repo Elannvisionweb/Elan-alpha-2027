@@ -1,0 +1,769 @@
+/*
+ * Campus map (/campus-map): a full-screen 3D map under the site nav.
+ * Colours are palette roles from styles/tokens.css; type and buttons come from base.css (.btn, .eyebrow, .display).
+ */
+
+/* the map owns the whole viewport: no page scroll, no film grain or cursor lamp over the canvas */
+html.campus-map-open .finale,
+html.campus-map-open .grain,
+html.campus-map-open .haunt,
+html.campus-map-open .haunt__spot {
+  display: none;
+}
+html.campus-map-open .nav {
+  background: linear-gradient(color-mix(in srgb, var(--p-bg) 80%, transparent), transparent);
+}
+
+.cmap {
+  --panel: color-mix(in srgb, var(--p-bg) 86%, transparent);
+  --panel-line: color-mix(in srgb, var(--p-fill) 18%, transparent);
+  --top: 84px;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: var(--void);
+  color: var(--text);
+  font-family: var(--f-body);
+  font-size: var(--t-sm);
+}
+.cmap button {
+  font: inherit;
+  color: inherit;
+}
+.cmap__canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.cmap__shade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 200px;
+  background: linear-gradient(color-mix(in srgb, var(--p-bg) 70%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* ───────── title bar ───────── */
+.cmap__bar {
+  position: absolute;
+  top: var(--top);
+  left: var(--gutter);
+  right: var(--gutter);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  pointer-events: none;
+}
+.cmap__bar > * {
+  pointer-events: auto;
+}
+.cmap__head .eyebrow {
+  margin: 0 0 6px;
+}
+.cmap__title {
+  margin: 0;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.4rem);
+  color: var(--bone);
+  text-shadow: 0 2px 18px var(--p-bg);
+}
+.cmap__actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.cmap__btn {
+  min-height: 40px;
+  padding: 0.55em 1.1em;
+  font-size: var(--t-xs);
+}
+.cmap__block {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* ───────── panels ───────── */
+.cmap__panel {
+  position: absolute;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--p-bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+html[data-quality='low'] .cmap__panel {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--p-bg) 95%, transparent);
+}
+.cmap__panel h2 {
+  margin: 8px 0 6px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  line-height: 1;
+  color: var(--bone);
+}
+.cmap__panel h3 {
+  margin: 0 0 8px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-lg);
+}
+.cmap__panel p {
+  margin: 0 0 10px;
+  line-height: 1.5;
+}
+.cmap__x {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--text-dim);
+}
+.cmap__x:hover {
+  color: var(--gaslight);
+  background: color-mix(in srgb, var(--p-interact) 12%, transparent);
+}
+
+/* search panel */
+.cmap__side {
+  top: calc(var(--top) + 110px);
+  bottom: 150px;
+  left: var(--gutter);
+  width: min(360px, calc(100vw - 2 * var(--gutter)));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transform: translateX(calc(-100% - var(--gutter) - 20px));
+  visibility: hidden;
+  transition: transform 0.5s var(--ease-out), visibility 0s 0.5s;
+}
+.cmap__side.is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.5s var(--ease-out);
+}
+.cmap__search {
+  position: relative;
+}
+.cmap__search input {
+  width: 100%;
+  padding: 10px 40px 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: color-mix(in srgb, var(--p-surface) 70%, transparent);
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+}
+.cmap__search input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+.cmap__search .cmap__x {
+  top: 4px;
+  right: 4px;
+}
+.cmap__tabs {
+  display: flex;
+  border-bottom: 1px solid var(--line);
+}
+.cmap__tabs button {
+  flex: 1;
+  padding: 8px;
+  font-size: var(--t-xs);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border-bottom: 2px solid transparent;
+}
+.cmap__tabs button.is-active {
+  color: var(--bone);
+  border-color: var(--uv);
+}
+.cmap__chips {
+  flex: none;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.cmap__chip-btn {
+  --c: var(--p-fill);
+  flex: none;
+  white-space: nowrap;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  border-radius: 999px;
+  color: var(--text-dim);
+}
+.cmap__chip-btn:hover,
+.cmap__chip-btn.is-active {
+  color: var(--p-bg);
+  background: var(--c);
+}
+.cmap__results {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.cmap__results li + li {
+  border-top: 1px solid var(--line);
+}
+.cmap__results button {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  width: 100%;
+  padding: 9px 6px;
+  text-align: left;
+  border-radius: 2px;
+}
+.cmap__results button:hover,
+.cmap__results button.is-active {
+  background: color-mix(in srgb, var(--p-signal) 14%, transparent);
+}
+.cmap__results i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+}
+.cmap__results b,
+.cmap__event b {
+  display: block;
+  font-weight: 600;
+  color: var(--bone);
+}
+.cmap__results small,
+.cmap__event small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 0.78rem;
+}
+.cmap__event {
+  padding: 9px 6px;
+}
+.cmap__empty {
+  padding: 12px 6px;
+  color: var(--text-faint);
+}
+.cmap__pins {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.cmap__pins > span {
+  width: 100%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 0.68rem;
+}
+.cmap__check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.cmap__check:first-child {
+  width: 100%;
+}
+.cmap__check input {
+  accent-color: var(--p-signal);
+}
+
+/* details and route panels (right) */
+.cmap__details,
+.cmap__nav {
+  top: calc(var(--top) + 110px);
+  right: calc(var(--gutter) + 108px);
+  width: min(360px, calc(100vw - 2 * var(--gutter)));
+  max-height: calc(100% - var(--top) - 270px);
+}
+.cmap__badge {
+  --c: var(--p-fill);
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--p-bg);
+  background: var(--c);
+  border-radius: 999px;
+}
+.cmap__facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 14px;
+  margin: 10px 0 12px;
+  font-size: 0.82rem;
+}
+.cmap__facts dt {
+  color: var(--text-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  padding-top: 2px;
+}
+.cmap__facts dd {
+  margin: 0;
+}
+.cmap__facts small {
+  color: var(--text-faint);
+}
+.cmap__venue-events {
+  margin: 4px 0 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.cmap__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+.cmap__source {
+  margin-top: 12px !important;
+  font-size: 0.72rem;
+  color: var(--text-faint);
+}
+.cmap__source a,
+.cmap__modal-card a {
+  color: var(--uv-lit);
+}
+.cmap__link {
+  padding: 2px 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gaslight);
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--p-interact) 40%, transparent);
+}
+.cmap__link:hover,
+.cmap__link.is-on {
+  color: var(--bone);
+  border-color: var(--bone);
+}
+.cmap__muted {
+  color: var(--text-dim);
+  font-size: 0.82rem;
+}
+.cmap__warn {
+  color: var(--candy-lit);
+}
+.cmap__ok {
+  color: var(--gaslight);
+}
+.cmap__nav-head {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 28px;
+}
+.cmap__nav-head small {
+  display: block;
+  font-size: 0.68rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+.cmap__nav-head b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-lg);
+}
+.cmap__start {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+  font-size: 0.78rem;
+  color: var(--text-dim);
+}
+.cmap__start select {
+  padding: 8px;
+  font: inherit;
+  color: var(--text);
+  background: var(--p-surface);
+  border: 1px solid var(--line-strong);
+}
+.cmap__stats {
+  display: flex;
+  gap: 24px;
+  margin: 12px 0;
+}
+.cmap__stats b {
+  display: block;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  color: var(--gaslight);
+}
+.cmap__stats small {
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.cmap__instruction {
+  padding: 10px;
+  border-left: 2px solid var(--gaslight);
+  background: color-mix(in srgb, var(--p-interact) 8%, transparent);
+}
+.cmap__instruction small {
+  display: block;
+  color: var(--text-dim);
+}
+.cmap__steps {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+.cmap__steps small {
+  color: var(--text-faint);
+}
+
+/* GPS status */
+.cmap__gps {
+  right: calc(var(--gutter) + 108px);
+  bottom: 150px;
+  width: min(300px, calc(100vw - 2 * var(--gutter)));
+  padding: 12px 14px;
+}
+.cmap__gps-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cmap__gps-head i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+.cmap__gps.s-active .cmap__gps-head i {
+  background: var(--gaslight);
+  box-shadow: var(--glow-gaslight);
+}
+.cmap__gps.s-weak .cmap__gps-head i,
+.cmap__gps.s-stale .cmap__gps-head i {
+  background: var(--tungsten);
+}
+.cmap__gps.s-denied .cmap__gps-head i,
+.cmap__gps.s-unavailable .cmap__gps-head i,
+.cmap__gps.s-timeout .cmap__gps-head i {
+  background: var(--candy);
+}
+.cmap__gps-head span {
+  margin-left: auto;
+  color: var(--text-dim);
+}
+
+/* ───────── landmarks rail ───────── */
+.cmap__rail {
+  position: absolute;
+  left: var(--gutter);
+  right: calc(var(--gutter) + 108px);
+  bottom: 40px;
+}
+.cmap__rail-head {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+.cmap__rail-head b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-lg);
+  text-shadow: 0 1px 10px var(--p-bg);
+}
+.cmap__rail-list {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.cmap__card {
+  flex: none;
+  display: grid;
+  gap: 2px;
+  width: 170px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 3px;
+  transition: border-color var(--d-micro), transform var(--d-micro) var(--ease-out);
+}
+.cmap__card:hover {
+  border-color: var(--uv);
+  transform: translateY(-3px);
+}
+.cmap__card b {
+  font-weight: 600;
+  color: var(--bone);
+}
+.cmap__card small {
+  font-size: 0.72rem;
+  color: var(--text-dim);
+}
+.cmap__num {
+  font-family: var(--f-display);
+  color: var(--tungsten);
+}
+
+/* ───────── map controls ───────── */
+.cmap__controls {
+  position: absolute;
+  right: var(--gutter);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+}
+.cmap__controls button {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border-radius: 2px;
+}
+.cmap__controls button:first-child,
+.cmap__controls button:nth-child(2),
+.cmap__controls button:nth-child(3),
+.cmap__controls button:nth-child(6) {
+  font-size: 1.1rem;
+}
+.cmap__controls button:hover:not(:disabled),
+.cmap__controls button.is-active {
+  color: var(--p-bg);
+  background: var(--gaslight);
+}
+.cmap__controls button:disabled {
+  opacity: 0.35;
+}
+
+/* ───────── status chip, attribution, labels ───────── */
+.cmap__chip {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--top) + 8px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+  overflow: hidden;
+  font-size: 0.78rem;
+  background: var(--panel);
+  border: 1px solid var(--panel-line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.cmap__chip i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--uv);
+  transition: width 0.3s;
+}
+.cmap__chip.is-warn {
+  color: var(--candy-lit);
+}
+.cmap__attrib {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 8px;
+}
+.cmap__attrib button {
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+.cmap__attrib button:hover {
+  color: var(--bone);
+}
+.cmap__labels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cmap__label {
+  --dot: var(--p-fill);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 220px;
+  padding: 3px 9px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--bone);
+  background: color-mix(in srgb, var(--p-bg) 76%, transparent);
+  border: 1px solid color-mix(in srgb, var(--dot) 40%, transparent);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.2s;
+  will-change: transform;
+}
+.cmap__label::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+.cmap__label.is-selected {
+  z-index: 2;
+  border-color: var(--gaslight);
+  box-shadow: var(--glow-gaslight);
+}
+
+/* ───────── modals and fallbacks ───────── */
+.cmap__modal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: var(--gutter);
+  background: color-mix(in srgb, var(--p-bg) 70%, transparent);
+}
+.cmap__modal-card {
+  max-width: 520px;
+  max-height: calc(100% - 120px);
+  overflow: auto;
+  padding: 24px;
+  background: var(--bruise-2);
+  border: 1px solid var(--panel-line);
+  border-radius: 4px;
+  line-height: 1.55;
+}
+.cmap__modal-card h3 {
+  margin: 0 0 12px;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+}
+.cmap__modal-card ul {
+  padding-left: 20px;
+  color: var(--text-dim);
+}
+.cmap__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  padding: var(--gutter);
+  text-align: center;
+}
+.cmap__fallback h2 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+}
+
+/* ───────── phones and tablets ───────── */
+@media (max-width: 900px) {
+  .cmap {
+    --top: 76px;
+  }
+  .cmap__bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .cmap__actions {
+    justify-content: flex-start;
+  }
+  .cmap__side {
+    top: calc(var(--top) + 130px);
+    bottom: 12px;
+    z-index: 4;
+  }
+  .cmap__details,
+  .cmap__nav {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 52%;
+    z-index: 3;
+  }
+  .cmap__controls {
+    top: auto;
+    bottom: 196px;
+    right: 8px;
+    transform: none;
+  }
+  .cmap__controls button:nth-child(4),
+  .cmap__controls button:nth-child(5) {
+    display: none;
+  }
+  .cmap__rail {
+    right: 8px;
+    left: 8px;
+    bottom: 28px;
+  }
+  .cmap__card {
+    width: 140px;
+  }
+  .cmap__card small {
+    display: none;
+  }
+  .cmap__gps {
+    bottom: 196px;
+    right: 72px;
+  }
+  .cmap__chip {
+    top: auto;
+    bottom: 130px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cmap__side,
+  .cmap__card,
+  .cmap__label {
+    transition: none;
+  }
+}

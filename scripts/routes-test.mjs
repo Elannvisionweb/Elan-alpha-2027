@@ -186,6 +186,56 @@ for (const [label, viewport, extra] of [
   await p.context().close()
 }
 
+// the 3D campus map: its own lazy canvas, fest-night only, nav link, search, and the canvas is released on leaving
+for (const [label, viewport, extra] of [
+  ['desktop', { width: 1440, height: 900 }, {}],
+  ['mobile', { width: 390, height: 844 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }],
+]) {
+  const p = await newPage(viewport, extra)
+  await p.goto(base + '/campus-map', { waitUntil: 'networkidle' })
+  await p.waitForFunction(() => !!document.querySelector('.cmap canvas'), null, { timeout: 30000 })
+  // the model reports ready when the status chip goes away
+  await p.waitForFunction(() => !document.querySelector('.cmap__chip:not(.is-warn)'), null, { timeout: 60000 }).catch(() => {})
+  await p.waitForTimeout(1500)
+  const info = await p.evaluate(() => ({
+    h1: document.querySelector('h1')?.textContent?.trim(),
+    title: document.title,
+    canvases: document.querySelectorAll('canvas').length,
+    current: document.querySelector('.nav__links a[aria-current="page"]')?.textContent,
+    locked: document.documentElement.classList.contains('is-locked'),
+    moods: document.querySelectorAll('[aria-label="Lighting"], .cm-moods').length,
+    warn: document.querySelector('.cmap__chip.is-warn')?.textContent ?? null,
+    landmarks: document.querySelectorAll('.cmap__card').length,
+    overflowX: document.documentElement.scrollWidth - innerWidth,
+  }))
+  ok(info.h1 === 'Campus Map', `${label} /campus-map: h1 "${info.h1}"`)
+  ok(info.canvases === 1, `${label} /campus-map: one WebGL canvas (${info.canvases})`)
+  ok(info.title === 'Campus Map · Elan & nVision', `${label} /campus-map: title "${info.title}"`)
+  ok(info.locked, `${label} /campus-map: page scroll locked under the full-screen map`)
+  ok(info.moods === 0, `${label} /campus-map: no time-of-day switcher (fest night only)`)
+  ok(!info.warn, `${label} /campus-map: 3D model loaded ${info.warn ?? ''}`)
+  ok(info.landmarks > 5, `${label} /campus-map: ${info.landmarks} landmark cards`)
+  ok(info.overflowX <= 1, `${label} /campus-map: no horizontal overflow (${info.overflowX}px)`)
+  if (label === 'desktop') ok(info.current === 'Campus Map', `${label} /campus-map: aria-current = ${info.current}`)
+  await p.screenshot({ path: path.join(out, `${label}-campus-map.png`) })
+  if (label === 'desktop') {
+    await p.fill('.cmap__search input', 'lecture hall')
+    await p.waitForTimeout(300)
+    await p.click('.cmap__results li:first-child button')
+    await p.waitForTimeout(1500)
+    const det = await p.evaluate(() => document.querySelector('.cmap__details h2')?.textContent)
+    ok(/lecture hall/i.test(det ?? ''), `campus search → details "${det}"`)
+    await p.screenshot({ path: path.join(out, 'desktop-campus-map-selected.png') })
+    await p.click('.nav__links a[href="/about"]')
+    await p.waitForFunction(() => location.pathname === '/about' && document.querySelector('h1')?.textContent === 'Behind the Curtain', null, { timeout: 8000 })
+    await p.waitForTimeout(1200)
+    const left = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), locked: document.documentElement.classList.contains('is-locked'), open: document.documentElement.classList.contains('campus-map-open') }))
+    ok(!left.canvas && !left.locked && !left.open, `leaving /campus-map: canvas released, scroll unlocked (${JSON.stringify(left)})`)
+  }
+  ok(p.errors.length === 0, `${label} /campus-map: no console errors ${p.errors.slice(0, 2).join(' | ')}`)
+  await p.context().close()
+}
+
 // mobile menu
 {
   const p = await newPage({ width: 390, height: 844 }, { isMobile: true, hasTouch: true })

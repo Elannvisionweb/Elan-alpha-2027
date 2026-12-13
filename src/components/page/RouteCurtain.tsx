@@ -71,5 +71,6 @@ const LABELS: Record<string, string> = {
   '/accommodation': 'Rest among us',
   '/sponsors': 'Our patrons',
   '/contact': 'Find us after dark',
+  '/campus-map': 'Finding your way',
 }
 const labelFor = (to: string) => LABELS[to] ?? 'This way…'

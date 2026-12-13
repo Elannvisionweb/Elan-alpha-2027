@@ -1,0 +1,12 @@
+{
+  "description": "Fest venues and event-to-venue assignments. Venues point at OSM-derived buildings/areas. Assignments must come from the organising team; none have been published, so all are unassigned. Fill `assignments` as { \"<eventId>\": { \"venueId\": \"...\", \"startTime\": \"ISO-8601\", \"endTime\": \"ISO-8601\", \"status\": \"scheduled|moved|cancelled|completed\" } }. Event IDs are listed by the map in development mode and in docs/CAMPUS_MAP.md.",
+  "venues": [
+    { "id": "v-convention-center", "name": "Convention Center", "buildingId": "b-w1217761063" },
+    { "id": "v-oat-sncc", "name": "Open Amphitheatre, SNCC", "areaId": "a-w1242150846" },
+    { "id": "v-sncc", "name": "Sports and Cultural Complex", "areaId": "a-w1242150847" },
+    { "id": "v-lhc", "name": "Lecture Hall Complex", "buildingId": "b-w1249792334" },
+    { "id": "v-football-ground", "name": "Football Ground", "areaId": "a-w742763408" },
+    { "id": "v-krc", "name": "Knowledge Research Centre", "buildingId": "b-w1249792333" }
+  ],
+  "assignments": {}
+}

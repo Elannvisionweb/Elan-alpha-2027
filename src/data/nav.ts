@@ -21,6 +21,7 @@ export const ROUTES: Route[] = [
   { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · Elan & nVision', inNav: true },
   { path: '/sponsors', label: 'Sponsors', title: 'Sponsors · Elan & nVision', inNav: true },
   { path: '/contact', label: 'Contact', title: 'Contact Us · Elan & nVision', inNav: true },
+  { path: '/campus-map', label: 'Campus Map', title: 'Campus Map · Elan & nVision', inNav: true },
 ]
 
 export const NAV_LINKS = ROUTES.filter((r) => r.inNav)

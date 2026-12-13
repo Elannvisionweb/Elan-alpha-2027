@@ -15,6 +15,7 @@ const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/accommodation': () => import('./Accommodation'),
   '/sponsors': () => import('./SponsorsPage'),
   '/contact': () => import('./Contact'),
+  '/campus-map': () => import('./CampusMap'),
 }
 const notFound = () => import('./NotFound')
 

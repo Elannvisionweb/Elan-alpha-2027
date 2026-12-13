@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "description": "Campus geographic reference. Map frame = local ENU metres around `origin`. `model` maps map frame -> 3D model (identity for the generated OSM model). `gpsCalibration` corrects GPS readings onto the map data; fit it from surveyed referencePoints.",
+  "origin": {
+    "lat": 17.5922751,
+    "lon": 78.1221891
+  },
+  "originSource": "Nominatim representative point of OSM way 305851274",
+  "model": {
+    "rotationDeg": 0,
+    "scale": 1,
+    "offsetE": 0,
+    "offsetN": 0,
+    "unit": "metre",
+    "up": "y",
+    "north": "-z"
+  },
+  "gpsCalibration": {
+    "status": "uncalibrated",
+    "rotationDeg": 0,
+    "scale": 1,
+    "offsetE": 0,
+    "offsetN": 0,
+    "rmsErrorMeters": null,
+    "note": "Identity until field reference points are surveyed. See docs/CAMPUS_MAP.md#calibration."
+  },
+  "referencePoints": [],
+  "updatedAt": "2026-11-25T18:11:22.516Z"
+}
