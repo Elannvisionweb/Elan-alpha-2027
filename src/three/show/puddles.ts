@@ -23,8 +23,11 @@ export const PUDDLE_GLSL = /* glsl */ `
     float field = n + rut * 0.3;
     // the crown of the road and the far verges drain
     field -= smoothstep(9.0, 20.0, abs(p.x)) * 0.3;
-    float water = smoothstep(0.645, 0.66, field);
-    float damp = smoothstep(0.53, 0.645, field) * (1.0 - water);
+    // and the road is dry where you stand at the gate: no dark pools filling the foreground
+    field -= smoothstep(138.0, 158.0, p.y) * 0.14;
+    // after the rain on the plaza: small pools in the hollows, damp stone round them, most of it drained
+    float water = smoothstep(0.685, 0.70, field);
+    float damp = smoothstep(0.56, 0.685, field) * (1.0 - water);
     return vec2(water, damp);
   }
 `

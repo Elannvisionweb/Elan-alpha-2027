@@ -22,7 +22,8 @@ import { BigTop } from './show/BigTop'
 import { CLOWN_OFFSET, Director, Motes, ShowCamera, ShowLights, SIGN_OFFSET } from './show/Direction'
 import { CAM_START_Z, DECK_Y, GROUND_Y, markPoint, rakeY, show, TENT_R } from './show/state'
 import { LANDING_R } from './show/layout'
-import { DOOR_H } from './show/Outside'
+import { DOOR_H, PLAZA_GROUND } from './show/Outside'
+import { PlazaInlays } from './show/PlazaInlays'
 import { ThrownCard } from './show/ThrownCard'
 import { LAYER, Zone } from './show/Zone'
 import { ActWorld, MoonShafts } from './show/Atmosphere'
@@ -30,6 +31,15 @@ import { Midway } from './show/Midway'
 import { ComeBackBoard, MidwayAvenue, MidwayFog, NightSky, SideshowBanners, TentExterior } from './show/Outside'
 import { FarField, FerrisWheel, Footprints, LampPosts, Lure, Skyline } from './show/Fairground'
 import { Fireworks, ProniteStage } from './show/Pronite'
+import ExploreMode from '../explore/ExploreMode'
+import { RoadProps } from './show/RoadProps'
+
+/**
+ * The road's things come from the user's Blender layout (RoadProps): its rides, wagons, poles and bunting take
+ * the place of the code's sideshow banners, clown, fortune booth, sideshow props and stalls. The poles and
+ * festoons, the lamps, the Pronite stage, the wheel, the title and the signpost stay. false brings the old set back.
+ */
+const BLEND_ROAD = true
 import { SideshowProps } from './show/Sideshow'
 import { RedBalloon, UvPaint } from './show/Moments'
 import { Turntable } from './show/Turntable'
@@ -381,18 +391,21 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
       {restyled && <ActWorld />}
       <Director />
       <ShowCamera />
+      {/* explore mode: takes the camera from the show while the visitor walks the midway (after ShowCamera on purpose) */}
+      <ExploreMode />
       <ShowLights shadows={q.shadows} />
       {/* inside the tent: drawn only while the camera can see in (see Zone.tsx) */}
       <Zone layer={restyled ? LAYER.inside : 0}>
-        <BigTop bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} rich={quality === 'high'} />
-        {/* modelled figures where the GPU can carry them; the painted rows on the low tier */}
-        {quality === 'low' ? <Audience step={2 * q.seatStep} /> : <House near={quality === 'high' ? 40 : 21} />}
+        <BigTop bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} rich={quality === 'high'} banners={!restyled} />
+        {/* modelled figures on every tier (fest night): the low tier draws only their light versions, no near rows.
+            The gilt look keeps the painted rows on the low tier */}
+        {SKIP.has('house') ? null : quality === 'low' && !restyled ? <Audience step={2 * q.seatStep} /> : <House near={quality === 'high' ? 40 : quality === 'medium' ? 21 : 0} closeCull={quality === 'low'} />}
         <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} hiRes={quality === 'high'} />
         {restyled && <MoonShafts count={q.shafts} />}
         {restyled && <Halos fine={quality !== 'low'} />}
         {restyled && (
           <Suspense fallback={null}>
-            <InsideShow quality={quality} />
+            {!SKIP.has('inside') && <InsideShow quality={quality} />}
           </Suspense>
         )}
         {restyled && <RedBalloon />}
@@ -412,31 +425,47 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
         <group position={SIGN_OFFSET}>
           <Signpost image={images.signpost} shadows={false} />
         </group>
-        <group position={CLOWN_OFFSET}>
-          <Clown head={images.clownHead} tongue={images.clownTongue} shadows={false} />
-        </group>
+        {!BLEND_ROAD && (
+          <group position={CLOWN_OFFSET}>
+            <Clown head={images.clownHead} tongue={images.clownTongue} shadows={false} />
+          </group>
+        )}
         {restyled && (
           <>
             {!SKIP.has('sky') && <NightSky />}
             {!SKIP.has('tent') && <TentExterior />}
             {!SKIP.has('avenue') && <MidwayAvenue detail={quality !== 'low'} mirror={quality === 'high'} />}
-            {!SKIP.has('banners') && <SideshowBanners />}
-            {!SKIP.has('board') && <ComeBackBoard />}
+            {!BLEND_ROAD && !SKIP.has('banners') && <SideshowBanners />}
+            {!BLEND_ROAD && !SKIP.has('board') && <ComeBackBoard />}
             {!SKIP.has('fog') && <MidwayFog layers={quality === 'low' ? 1 : 3} />}
             {/* the fairground round the midway: the land, lamp posts, footprints, the wheel, the skyline */}
             {!SKIP.has('far') && <FarField />}
             {!SKIP.has('skyline') && <Skyline quality={quality} />}
             {!SKIP.has('wheel') && <FerrisWheel quality={quality} />}
             {!SKIP.has('lamps') && <LampPosts quality={quality} />}
-            {quality !== 'low' && <Footprints />}
+            {quality !== 'low' && !PLAZA_GROUND && <Footprints />}
             <Lure />
             {!SKIP.has('stage') && <ProniteStage quality={quality} />}
             <Fireworks quality={quality} />
-            {!SKIP.has('props') && <SideshowProps quality={quality} />}
+            {!BLEND_ROAD && !SKIP.has('props') && <SideshowProps quality={quality} />}
+            {/* the road's rides and props, from the user's Blender layout */}
+            {!SKIP.has('road') && (
+              <Suspense fallback={null}>
+                <RoadProps quality={quality} />
+              </Suspense>
+            )}
+            {/* the plaza's antique-brass inlays, laid in the stone (asset-src/ground-plaza) */}
+            {PLAZA_GROUND && !SKIP.has('inlays') && (
+              <Suspense fallback={null}>
+                <PlazaInlays />
+              </Suspense>
+            )}
             {/* the sideshow stalls, built round the old landing, now stand out on the midway */}
-            <group position={[0, GROUND_Y - (LANDING_R - 16) * 0.2, 64]}>
-              {!SKIP.has('midway') && <Midway />}
-            </group>
+            {!BLEND_ROAD && (
+              <group position={[0, GROUND_Y - (LANDING_R - 16) * 0.2, 64]}>
+                {!SKIP.has('midway') && <Midway />}
+              </group>
+            )}
           </>
         )}
       </Zone>

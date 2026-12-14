@@ -33,9 +33,13 @@ const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`)
 }
 
-// desktop
+// the cards print plain for now (cardArt.ts PLAIN_CARDS): no Register button, so no link over it to check
+const PLAIN = /export const PLAIN_CARDS = true/.test(fs.readFileSync(new URL('../src/three/show/cardArt.ts', import.meta.url), 'utf8'))
+
+// desktop: act I at rest
 const d = await open({})
-await go(d, 0.33)
+await d.evaluate(() => window.__elan.goToScene(2, true))
+await d.waitForTimeout(1800)
 const cta = await d.evaluate(() => {
   const a = document.querySelector('.show-cta')
   const r = a.getBoundingClientRect()
@@ -43,9 +47,10 @@ const cta = await d.evaluate(() => {
   return { vis: a.style.visibility, href: a.href, w: Math.round(r.width), h: Math.round(r.height), x: Math.round(r.x), y: Math.round(r.y), hitIsLink: hit === a }
 })
 console.log('cta', cta)
-check('register link sits over the printed button and takes the click', cta.hitIsLink && cta.vis === 'visible' && cta.w > 100)
+if (PLAIN) check('plain card: no Register link shown', cta.vis !== 'visible')
+else check('register link sits over the printed button and takes the click', cta.hitIsLink && cta.vis === 'visible' && cta.w > 100)
 const rest = await d.evaluate(() => window.__elan.card?.now)
-check('the resting card is at most 70% of the viewport tall', rest && rest.h > 0.3 && rest.h <= 0.7, rest ? `${(rest.h * 100).toFixed(1)}%` : 'no probe')
+check('the resting card is big but fits: 60–86% of the viewport tall', rest && rest.h > 0.6 && rest.h <= 0.86, rest ? `${(rest.h * 100).toFixed(1)}%` : 'no probe')
 await d.mouse.move(cta.x + cta.w / 2, cta.y + cta.h / 2)
 await d.waitForTimeout(500)
 await d.screenshot({ path: path.join(out, 'cta-hover.png') })
@@ -128,7 +133,7 @@ console.log('phone card', phone)
 await m.screenshot({ path: path.join(out, 'mobile-card.png') })
 check('phone: the card rests in the lower half', (phone.box[1] + phone.box[3]) / 2 > phone.vh * 0.5 && phone.box[3] <= phone.vh)
 check('phone: nothing in the HTML layer overlaps the card', phone.over.length === 0, phone.over.slice(0, 4).join(', '))
-check('phone: the Register link is at least 44 px tall and takes the tap', phone.cta.h >= 44 && phone.cta.hit, `${phone.cta.w}x${phone.cta.h}`)
+if (!PLAIN) check('phone: the Register link is at least 44 px tall and takes the tap', phone.cta.h >= 44 && phone.cta.hit, `${phone.cta.w}x${phone.cta.h}`)
 console.log('mobile errors', m.errors.slice(0, 5))
 check('mobile: no console errors', m.errors.length === 0)
 

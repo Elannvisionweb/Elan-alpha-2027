@@ -146,7 +146,8 @@ export function ShowCamera() {
         v.b.set(m.x + 1.42, m.y + 1.62, m.z - 0.4)
       }
       // a slow push through the throw, so the moment never sits dead still
-      const push = (b.windup * 0.25 + b.throw * 0.5 + b.hold * 0.25) * 0.42
+      // (after act I the camera holds where the throw left it while the ring turns the next one in)
+      const push = b.act > 0 ? 0.42 : (b.windup * 0.25 + b.throw * 0.5 + b.hold * 0.25) * 0.42
       v.a.z -= push
       // and a slow arc round the performer once the act has settled, so the painting's relief turns in the light
       if (restyled && !prefersReducedMotion()) {
@@ -434,10 +435,10 @@ export function ShowLights({ shadows }: { shadows: boolean }) {
     stage.flicker = smooth.current
     const F = smooth.current
     const fade = 1 - b.outro * 0.8
-    // between acts the house goes dark while the ring carries the next performer round: the move happens
-    // unseen, and the next one is simply there when the light comes back (a theatre's cut, not a music box)
+    // between acts the ring turns the next performer onto the mark in full view, the camera holding still; the
+    // house only dips a little as it passes, so the turn reads as the stage moving, not the lights going out
     const mid = Math.abs(b.turn - Math.round(b.turn))
-    const cutting = restyled && b.act >= 1 && b.outro === 0 ? smoothstep(mid, 0.03, 0.2) : 0
+    const cutting = restyled && b.act >= 1 && b.outro === 0 ? 0.3 * smoothstep(mid, 0.05, 0.35) : 0
     show.cut = damp(show.cut, cutting, cutting > show.cut ? 12 : 5, dt)
     const L = stage.lights * F * fade * (1 - 0.86 * show.cut)
     // spots come up as the visitor nears the ring, so it is always the brightest thing in view

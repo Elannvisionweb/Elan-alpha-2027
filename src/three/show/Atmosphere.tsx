@@ -114,12 +114,13 @@ export function ActWorld() {
     if (!acts.length) return
     const b = show.beat
     const k = smoother(b.arrive) * (1 - smoother(b.outro))
-    const act = acts[Math.min(b.act, acts.length - 1)]
+    // between acts the colour turns over with the ring, as the next performer comes onto the mark
+    const act = acts[Math.min(b.act > 0 && b.swap < 0.45 ? b.act - 1 : b.act, acts.length - 1)]
     want.ambient.copy(base.ambient).lerp(act.ambient, k)
     want.fog.copy(base.fog).lerp(act.fog, k)
     want.under.copy(base.under).lerp(act.under, k)
     // the change between acts happens in the beat of dark between them, not as a slow fade
-    const rate = 1 - Math.exp(-dt * (show.cut > 0.5 ? 12 : 4))
+    const rate = 1 - Math.exp(-dt * (show.cut > 0.5 ? 12 : b.act > 0 ? 2.6 : 4))
     w.ambient.lerp(want.ambient, rate)
     w.fog.lerp(want.fog, rate)
     w.under.lerp(want.under, rate)

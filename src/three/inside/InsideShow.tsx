@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '../../lib/device'
 import { useDisposable } from '../useDisposable'
 import { LAYER } from '../show/Zone'
 import { show, TENT_R } from '../show/state'
+import { PrintedCurtains } from './PrintedCurtains'
 
 /*
  * Inside the big top, fest night, after the user's key art (design-refs/inside-layers/circus.png): the canopy
@@ -289,6 +290,7 @@ export function InsideShow({ quality }: { quality: Quality }) {
   return (
     <group ref={group}>
       <CanopySky />
+      <PrintedCurtains />
       <Garlands count={quality === 'low' ? 12 : 20} />
       <Pyro quality={quality} />
     </group>

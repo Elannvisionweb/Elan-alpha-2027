@@ -569,60 +569,196 @@ function chain(x: CanvasRenderingContext2D, inset: number, r: number) {
   x.restore()
 }
 
-/** the all-seeing eye in the medallion: an almond, an iris with a ring of rays, a pupil and a glint */
-function eye(x: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
-  const text = PAL.text
+/**
+ * The back's emblem: a striped big top under a star, its door curtains drawn open on the dark, a pennant on the
+ * king pole and the ring's sawdust under it. Engraved in the card's light ink and the loud accent.
+ */
+function bigTop(x: CanvasRenderingContext2D, cx: number, cy: number, s: number) {
+  const ink = PAL.text
+  const red = PAL.hot
   x.save()
   x.translate(cx, cy)
-  x.strokeStyle = text
-  x.fillStyle = text
-  x.lineWidth = 6
+  x.lineJoin = 'round'
+  x.lineCap = 'round'
+  // the ring's floor: an ellipse of sawdust
+  x.fillStyle = rgba(ink, 0.12)
   x.beginPath()
-  x.moveTo(-s, 0)
-  x.quadraticCurveTo(0, -s * 0.78, s, 0)
-  x.quadraticCurveTo(0, s * 0.78, -s, 0)
-  x.closePath()
-  x.stroke()
-  x.save()
-  x.clip()
-  x.lineWidth = 2
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2
+  x.ellipse(0, s * 0.78, s * 1.05, s * 0.16, 0, 0, Math.PI * 2)
+  x.fill()
+  // the roof: a cone of alternating stripes, flaring to a scalloped valance
+  const top = -s * 0.78
+  const eave = s * 0.06
+  const half = s * 0.95
+  const stripes = 8
+  for (let i = 0; i < stripes; i++) {
+    const u0 = -1 + (2 * i) / stripes
+    const u1 = -1 + (2 * (i + 1)) / stripes
+    x.fillStyle = i % 2 ? ink : red
     x.beginPath()
-    x.moveTo(Math.cos(a) * s * 0.2, Math.sin(a) * s * 0.2)
-    x.lineTo(Math.cos(a) * s * 0.36, Math.sin(a) * s * 0.36)
-    x.stroke()
+    x.moveTo(0, top)
+    x.quadraticCurveTo(u0 * half * 0.45, eave - s * 0.35, u0 * half, eave)
+    x.lineTo(u1 * half, eave)
+    x.quadraticCurveTo(u1 * half * 0.45, eave - s * 0.35, 0, top)
+    x.fill()
   }
+  // the walls under the valance
+  const wall = s * 0.72
+  for (let i = 0; i < stripes; i++) {
+    const x0 = -half * 0.86 + (i * 2 * half * 0.86) / stripes
+    x.fillStyle = i % 2 ? rgba(ink, 0.85) : red
+    x.fillRect(x0, eave, (2 * half * 0.86) / stripes + 0.5, wall - eave)
+  }
+  // the valance: a run of scallops with a bead at each point
+  x.fillStyle = ink
+  const sc = 10
+  for (let i = 0; i < sc; i++) {
+    const a = -half + ((i + 0.5) * 2 * half) / sc
+    x.beginPath()
+    x.arc(a, eave, half / sc, 0, Math.PI)
+    x.fill()
+  }
+  x.fillStyle = red
+  for (let i = 0; i <= sc; i++) {
+    x.beginPath()
+    x.arc(-half + (i * 2 * half) / sc, eave + 3, 6, 0, Math.PI * 2)
+    x.fill()
+  }
+  // the door: drawn open on the dark, the curtains tied back
+  const dw = s * 0.36
+  x.fillStyle = shade(PAL.bg, 0.9)
+  x.beginPath()
+  x.moveTo(-dw, wall)
+  x.lineTo(-dw, eave + s * 0.28)
+  x.quadraticCurveTo(0, eave + s * 0.05, dw, eave + s * 0.28)
+  x.lineTo(dw, wall)
+  x.closePath()
+  x.fill()
+  x.fillStyle = red
+  for (const d of [-1, 1]) {
+    x.beginPath()
+    x.moveTo(d * dw, eave + s * 0.24)
+    x.quadraticCurveTo(d * dw * 0.35, eave + s * 0.42, d * dw * 0.72, wall)
+    x.lineTo(d * dw, wall)
+    x.closePath()
+    x.fill()
+  }
+  // the outline over it all, in the light ink, like an engraving
+  x.strokeStyle = ink
   x.lineWidth = 4
   x.beginPath()
-  x.arc(0, 0, s * 0.37, 0, Math.PI * 2)
+  x.moveTo(-half, eave)
+  x.quadraticCurveTo(-half * 0.45, eave - s * 0.35, 0, top)
+  x.quadraticCurveTo(half * 0.45, eave - s * 0.35, half, eave)
   x.stroke()
+  x.strokeRect(-half * 0.86, eave, half * 1.72, wall - eave)
+  // the king pole and its pennant
+  x.lineWidth = 5
   x.beginPath()
-  x.arc(0, 0, s * 0.17, 0, Math.PI * 2)
-  x.fill()
-  x.fillStyle = PAL.curtain
+  x.moveTo(0, top)
+  x.lineTo(0, top - s * 0.3)
+  x.stroke()
+  x.fillStyle = red
   x.beginPath()
-  x.arc(s * 0.06, -s * 0.06, s * 0.05, 0, Math.PI * 2)
+  x.moveTo(0, top - s * 0.3)
+  x.quadraticCurveTo(s * 0.2, top - s * 0.32, s * 0.34, top - s * 0.22)
+  x.quadraticCurveTo(s * 0.2, top - s * 0.2, 0, top - s * 0.15)
+  x.closePath()
   x.fill()
+  // a star over the peak, and two small ones either side
+  const star = (px: number, py: number, r: number) => {
+    x.beginPath()
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5
+      const rr = i % 2 ? r * 0.42 : r
+      x.lineTo(px + Math.cos(a) * rr, py + Math.sin(a) * rr)
+    }
+    x.closePath()
+    x.fill()
+  }
+  x.fillStyle = ink
+  star(-s * 0.55, top - s * 0.05, s * 0.09)
+  star(s * 0.62, top + s * 0.08, s * 0.07)
+  star(-s * 0.18, top - s * 0.42, s * 0.12)
   x.restore()
-  // lashes above, like an engraving
+}
+
+/** a folded ribbon with lettering, in the lacquer's dark with a foil edge */
+function ribbon(x: CanvasRenderingContext2D, cx: number, cy: number, text: string, size: number) {
+  x.save()
+  x.font = `700 ${size}px "DM Sans Variable", sans-serif`
+  x.letterSpacing = `${Math.round(size * 0.28)}px`
+  const tw = x.measureText(text).width
+  const hw = tw / 2 + 60
+  const hh = size * 0.95
+  const foilStyle = foil(x, cx - hw, cy - hh, cx + hw, cy + hh)
+  // the tails, folded behind
+  x.fillStyle = shade(PAL.curtain, 0.55)
+  for (const d of [-1, 1]) {
+    x.beginPath()
+    x.moveTo(cx + d * (hw - 10), cy - hh + 18)
+    x.lineTo(cx + d * (hw + 70), cy - hh + 18)
+    x.lineTo(cx + d * (hw + 40), cy + 18)
+    x.lineTo(cx + d * (hw + 70), cy + hh + 18)
+    x.lineTo(cx + d * (hw - 10), cy + hh + 18)
+    x.closePath()
+    x.fill()
+    x.strokeStyle = foilStyle
+    x.lineWidth = 3
+    x.stroke()
+  }
+  x.fillStyle = mix(PAL.curtain, PAL.bg, 0.25)
+  x.beginPath()
+  x.roundRect(cx - hw, cy - hh, hw * 2, hh * 2, 8)
+  x.fill()
+  x.strokeStyle = foilStyle
+  x.lineWidth = 4
+  x.stroke()
+  x.lineWidth = 1.5
+  x.beginPath()
+  x.roundRect(cx - hw + 12, cy - hh + 12, hw * 2 - 24, hh * 2 - 24, 4)
+  x.stroke()
+  x.fillStyle = PAL.text
+  x.textAlign = 'center'
+  x.textBaseline = 'middle'
+  x.fillText(text, cx + size * 0.14, cy + 2)
+  x.restore()
+}
+
+/** a scrolled corner flourish, drawn for the top-left corner (mirror it with scale for the others) */
+function flourish(x: CanvasRenderingContext2D) {
+  x.save()
+  x.strokeStyle = foil(x, 0, 0, 220, 220)
+  x.fillStyle = x.strokeStyle
   x.lineWidth = 4
   x.lineCap = 'round'
-  for (let i = -3; i <= 3; i++) {
-    const u = i / 4
-    const px = u * s
-    const py = -s * 0.78 * (1 - u * u) * 0.5
-    x.beginPath()
-    x.moveTo(px, py - 6)
-    x.lineTo(px * 1.12, py - 30 - (3 - Math.abs(i)) * 6)
-    x.stroke()
+  // two long scrolls along the edges, winding in at their ends
+  x.beginPath()
+  x.moveTo(10, 10)
+  x.quadraticCurveTo(120, 18, 190, 60)
+  spiral(x, 190 - 26, 60, 26, 0, 1.2, 1)
+  x.stroke()
+  x.beginPath()
+  x.moveTo(10, 10)
+  x.quadraticCurveTo(18, 120, 60, 190)
+  spiral(x, 60, 190 - 26, 26, Math.PI / 2, 1.2, -1)
+  x.stroke()
+  // leaves along them, and a diamond at the corner
+  for (let i = 1; i <= 3; i++) {
+    leaf(x, 30 + i * 36, 14 + i * 9, 30, 0.9)
+    leaf(x, 14 + i * 9, 30 + i * 36, 30, 0.7)
   }
+  x.save()
+  x.translate(34, 34)
+  x.rotate(Math.PI / 4)
+  x.fillRect(-12, -12, 24, 24)
+  x.restore()
   x.restore()
 }
 
 /**
  * The back, which is what you see spinning towards you: deep velvet stock with a vignette, a fine harlequin
- * lattice of suits in a light tint, a metal chain round the edge, and a medallion with the eye and the fest's name.
+ * lattice of suits in a light tint, a metal chain round the edge, corner flourishes, a medallion with a big top and
+ * the fest's name round it, and two ribbons: ADMIT ONE above, NO REFUNDS · NO EXIT below.
  */
 export function cardBack() {
   const { w, h } = CARD_PX
@@ -687,7 +823,7 @@ export function cardBack() {
     const cx = w / 2
     const cy = h / 2
     const R = 360
-    // the medallion: a dark disc, two foil rings with beads between, the eye, and the name round it
+    // the medallion: a dark disc, two foil rings with beads between, the big top, and the name round it
     x.save()
     const disc = x.createRadialGradient(cx, cy, 20, cx, cy, R)
     disc.addColorStop(0, mix(PAL.surface, PAL.curtain, 0.35))
@@ -714,7 +850,7 @@ export function cardBack() {
       x.fill()
     }
     x.restore()
-    eye(x, cx, cy + 4, 150)
+    bigTop(x, cx, cy + 14, 178)
     // the lettering round the ring: along the top clockwise, along the bottom anticlockwise, both upright
     const arcText = (text: string, r: number, dir: 1 | -1, size: number, per: number) => {
       x.save()
@@ -745,6 +881,17 @@ export function cardBack() {
       x.scale(30, 30)
       drawSuit(x, suit)
       x.fill()
+      x.restore()
+    }
+    // a ribbon above the medallion and one below it
+    ribbon(x, cx, cy - R - 120, 'ADMIT ONE', 46)
+    ribbon(x, cx, cy + R + 120, 'NO REFUNDS · NO EXIT', 40)
+    // a scrolled flourish in each corner, inside the hairline
+    for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+      x.save()
+      x.translate(sx > 0 ? 112 : w - 112, sy > 0 ? 112 : h - 112)
+      x.scale(sx, sy)
+      flourish(x)
       x.restore()
     }
     x.restore()
@@ -802,5 +949,123 @@ function texture(c: HTMLCanvasElement) {
   t.anisotropy = 16
   t.generateMipmaps = true
   t.minFilter = THREE.LinearMipmapLinearFilter
+  return t
+}
+
+
+/**
+ * The fronts print plain for now: the stock, foil edge and frames, the corner indices, a small header with the act
+ * and the performer, and one large open field for the text each card will carry. No pictures. Set false to print
+ * each competition again from data/pages/show.ts (title, details and the Register button).
+ */
+export const PLAIN_CARDS = true
+const ROMAN = ['I', 'II', 'III', 'IV']
+
+/** a pip between two fine rules, for headers and footers */
+function pipRule(x: CanvasRenderingContext2D, cx: number, cy: number, suit: Suit, half: number) {
+  x.fillStyle = rgba(INK, 0.75)
+  x.fillRect(cx - half, cy - 1.2, half - 44, 2.4)
+  x.fillRect(cx + 44, cy - 1.2, half - 44, 2.4)
+  x.save()
+  x.translate(cx, cy)
+  x.scale(46, 46)
+  x.fillStyle = suitInk(suit)
+  drawSuit(x, suit)
+  x.fill()
+  x.restore()
+}
+
+/** The plain front: designed, with room for what the card will say. */
+export function cardFrontPlain(card: ShowCard, idx: number) {
+  const { w, h } = CARD_PX
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const x = c.getContext('2d')!
+  const t = texture(c)
+
+  const draw = () => {
+    x.setTransform(1, 0, 0, 1, 0, 0)
+    x.save()
+    cut(x)
+    x.letterSpacing = '0px'
+    linen(x, 31 + idx * 13)
+    // the foil edge, a hairline frame inside it and a finer one inside that
+    x.strokeStyle = foil(x, 0, 0, w, h)
+    x.lineWidth = 22
+    x.beginPath()
+    x.roundRect(0, 0, w, h, CARD_RADIUS)
+    x.stroke()
+    x.lineWidth = 2.5
+    x.globalAlpha = 0.85
+    x.beginPath()
+    x.roundRect(52, 52, w - 104, h - 104, 44)
+    x.stroke()
+    x.lineWidth = 1.2
+    x.globalAlpha = 0.55
+    x.beginPath()
+    x.roundRect(68, 68, w - 136, h - 136, 34)
+    x.stroke()
+    x.globalAlpha = 1
+
+    x.save()
+    x.translate(138, 210)
+    index(x, card)
+    x.restore()
+    x.save()
+    x.translate(w - 138, h - 210)
+    x.rotate(Math.PI)
+    index(x, card)
+    x.restore()
+
+    // the header: the act in small capitals, the performer in italic, a pip between rules under them
+    x.textAlign = 'center'
+    x.textBaseline = 'alphabetic'
+    x.fillStyle = rgba(INK, 0.7)
+    x.font = '600 40px "DM Sans Variable", sans-serif'
+    x.letterSpacing = '14px'
+    x.fillText(`ACT ${ROMAN[idx] ?? ''}`, w / 2 + 7, 200)
+    x.letterSpacing = '0px'
+    x.fillStyle = INK
+    x.font = '600 italic 96px "Cormorant Garamond", serif'
+    x.fillText(card.performerName, w / 2, 300)
+    pipRule(x, w / 2, 368, card.suit, 330)
+
+    // the open field for the text: a faint ruled frame with cut corners, nothing in it yet
+    const fx0 = 150
+    const fx1 = w - 150
+    const fy0 = 430
+    const fy1 = h - 330
+    const n = 30
+    x.beginPath()
+    x.moveTo(fx0 + n, fy0)
+    x.lineTo(fx1 - n, fy0)
+    x.lineTo(fx1, fy0 + n)
+    x.lineTo(fx1, fy1 - n)
+    x.lineTo(fx1 - n, fy1)
+    x.lineTo(fx0 + n, fy1)
+    x.lineTo(fx0, fy1 - n)
+    x.lineTo(fx0, fy0 + n)
+    x.closePath()
+    x.fillStyle = rgba(INK, 0.025)
+    x.fill()
+    x.strokeStyle = rgba(INK, 0.28)
+    x.lineWidth = 2
+    x.stroke()
+
+    // the footer: the same pip between rules, and the show's name in small capitals
+    pipRule(x, w / 2, h - 262, card.suit, 250)
+    x.fillStyle = rgba(INK, 0.55)
+    x.font = '600 30px "DM Sans Variable", sans-serif'
+    x.letterSpacing = '12px'
+    x.fillText('THE EVIL CIRCUS', w / 2 + 6, h - 196)
+    x.letterSpacing = '0px'
+    x.restore()
+  }
+  draw()
+  void fontsIn().then(() => {
+    draw()
+    t.needsUpdate = true
+  })
   return t
 }

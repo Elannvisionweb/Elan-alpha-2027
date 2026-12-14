@@ -224,7 +224,7 @@ const STRANDS: [THREE.Vector3, THREE.Vector3, number][] = Array.from({ length: 1
   return [new THREE.Vector3(Math.sin(a) * 15.5, 25, Math.cos(a) * 15.5), new THREE.Vector3(Math.sin(a) * (TENT_R - 8), 27, Math.cos(a) * (TENT_R - 8)), 6] as [THREE.Vector3, THREE.Vector3, number]
 })
 
-export function BigTop({ bannerLeft, bannerRight, rich = true }: { bannerLeft: THREE.Texture | null; bannerRight: THREE.Texture | null; rich?: boolean }) {
+export function BigTop({ bannerLeft, bannerRight, rich = true, banners = true }: { bannerLeft: THREE.Texture | null; bannerRight: THREE.Texture | null; rich?: boolean; banners?: boolean }) {
   const velvet = useLoader(THREE.TextureLoader, ['/assets/stage/velvet-diffuse.webp', '/assets/stage/velvet-nor_gl.webp', '/assets/stage/velvet-rough.webp'])
   const res = useDisposable(() => {
     // unlit and unfogged: the light, the stains and the moonlit tears are painted in (see tentArt.ts)
@@ -452,8 +452,8 @@ export function BigTop({ bannerLeft, bannerRight, rich = true }: { bannerLeft: T
       <mesh geometry={res.drapes} material={res.drapeMat} />
       <mesh geometry={res.swag} material={res.swagMat} position={[0, 17.2, -33]} rotation={[0, 0, Math.PI]} />
 
-      {/* sheer curtains framing the ring */}
-      {[-1, 1].flatMap((s) => [0, 1].map((k) => (
+      {/* sheer curtains framing the ring (fest night hangs printed curtains here instead: inside/PrintedCurtains.tsx) */}
+      {banners && [-1, 1].flatMap((s) => [0, 1].map((k) => (
         <mesh key={`${s}${k}`} geometry={res.sheerGeo} material={res.sheer} position={[s * (22 + k * 5), 19, -5 - k * 7]} rotation={[0, s * (-0.75 + k * 0.2), 0]} renderOrder={3} />
       )))}
 
@@ -484,9 +484,10 @@ export function BigTop({ bannerLeft, bannerRight, rich = true }: { bannerLeft: T
       <instancedMesh ref={strandRef} args={[res.bulbGeo, res.bulbMat, bulbs.strand.length]} frustumCulled={false} />
       <instancedMesh ref={marqueeRef} args={[res.lampBulb, res.bulbMat, marquee.length]} frustumCulled={false} />
 
+      {/* the flat banner paintings (fest night hangs printed curtains here instead: inside/PrintedCurtains.tsx) */}
       {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
         const a = (i / 8 - 0.5 + 0.0625) * 3.4 + 0.0
-        if (Math.abs(a) < 0.3) return null
+        if (!banners || Math.abs(a) < 0.3) return null
         return <mesh key={i} geometry={res.bannerGeo} material={i % 2 ? res.bannerA : res.bannerB} position={[Math.sin(a) * 58, 33, Math.cos(a) * 58]} rotation={[0, a + Math.PI, 0]} />
       })}
 

@@ -259,6 +259,9 @@ function projectionLevel(index: number) {
     // the act's own performer: on, out as its act leaves; after the first act it flickers on during the turn
     const on = b.act === 0 ? 1 : smoother(clamp01((b.turn - (b.act - 1)) * 1.6))
     level = on * (1 - smoother(clamp01(b.leave * 1.7)))
+  } else if (b.act >= 1 && index === b.act - 1) {
+    // the act before: it turns away off the mark, still lit, and goes out as the next one arrives
+    level = 1 - smoother(clamp01((b.turn - (b.act - 1)) * 1.6 - 0.25))
   } else if (b.act === 0) {
     // before the first act, all four stand on their marks; the others gutter down as the camera pushes in
     level = lerp(1, others, smoother(b.approach))
@@ -587,7 +590,8 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     const ly = s.look.y * live * focus
 
     // the throw, from the beat (none of it under reduced motion)
-    const c = me && !calm ? b.windup + b.throw : 0
+    // (after act I the card is already out: the arriving performer makes the gesture as the ring brings them round)
+    const c = me && !calm ? (b.act > 0 ? 2 * smoother(clamp01(b.swap * 1.25 - 0.1)) : b.windup + b.throw) : 0
     const leave = me ? b.leave : 1
     armPose(c, leave, pose)
     const snap = bump((c - 0.86) / 0.36)

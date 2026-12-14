@@ -1,0 +1,80 @@
+import { create } from 'zustand'
+import { lockScroll } from '../lib/motion'
+import { stage } from '../lib/store'
+
+/**
+ * Explore mode's state. The DOM (button, hints, prompt, panel) reads the zustand part; the 3D side reads
+ * `walk`, a plain mutable object, every frame so nothing here causes a React render while walking.
+ */
+export type Mode = 'off' | 'on' | 'leaving'
+
+interface ExploreState {
+  mode: Mode
+  /** the board the visitor is standing at (its prompt shows) */
+  near: string | null
+  /** the board whose panel is open */
+  panel: string | null
+  /** the player model is still downloading */
+  loading: boolean
+  enter: () => void
+  exit: () => void
+  /** called by the 3D side once the camera has glided back to the landing view */
+  finishExit: () => void
+  setNear: (id: string | null) => void
+  openPanel: (id: string) => void
+  closePanel: () => void
+  setLoading: (b: boolean) => void
+}
+
+const html = () => document.documentElement
+
+export const useExplore = create<ExploreState>((set, get) => ({
+  mode: 'off',
+  near: null,
+  panel: null,
+  loading: false,
+  enter: () => {
+    if (get().mode !== 'off') return
+    walk.reset()
+    stage.interactive = false // the landing's drag and scroll handlers stand down
+    lockScroll(true)
+    html().dataset.explore = '1'
+    set({ mode: 'on', near: null, panel: null })
+  },
+  exit: () => {
+    if (get().mode !== 'on') return
+    set({ mode: 'leaving', near: null, panel: null })
+  },
+  finishExit: () => {
+    stage.interactive = true
+    lockScroll(false)
+    delete html().dataset.explore
+    set({ mode: 'off' })
+  },
+  setNear: (near) => get().near !== near && set({ near }),
+  openPanel: (panel) => set({ panel }),
+  closePanel: () => set({ panel: null }),
+  setLoading: (loading) => get().loading !== loading && set({ loading }),
+}))
+
+/** per-frame values shared between the input, the player and the camera (never read through React) */
+export const walk = {
+  keys: new Set<string>(),
+  /** camera orbit around the player: yaw 0 = camera behind a player facing -z */
+  yaw: 0,
+  pitch: 0.3,
+  /** 0..1: how far the camera has glided from the landing view to the follow camera */
+  blend: 0,
+  /** world position / heading of the player */
+  x: 0,
+  z: 0,
+  heading: Math.PI,
+  speed: 0,
+  reset() {
+    this.keys.clear()
+    this.yaw = 0
+    this.pitch = 0.3
+    this.blend = 0
+    this.speed = 0
+  },
+}

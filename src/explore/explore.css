@@ -1,0 +1,309 @@
+/* Explore mode: the landing's furniture steps aside, a small heads-up layer takes over. */
+
+/* the cinematic page's overlay, nav and scene buttons fade out while walking */
+html[data-explore='1'] .hero__overlay,
+html[data-explore='1'] .hero__scenes,
+html[data-explore='1'] .nav,
+html[data-explore='1'] .hero__fade {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.5s var(--ease-out), visibility 0s linear 0.5s;
+}
+html[data-explore='1'] .hero__stage {
+  cursor: grab;
+}
+
+.explore-btn {
+  margin-left: 14px;
+  background: transparent;
+  color: var(--bone);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p-metal, #c9a24a) 80%, white);
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
+  transition: background var(--d-micro), color var(--d-micro), transform 0.4s var(--ease-out);
+}
+.explore-btn:hover,
+.explore-btn:focus-visible {
+  background: color-mix(in srgb, var(--p-curtain, #5d1620) 85%, transparent);
+  transform: translateY(-2px);
+}
+@media (max-width: 700px) {
+  .explore-btn {
+    margin: 10px 0 0;
+  }
+}
+
+.explore {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  font-family: var(--f-body);
+  color: var(--bone);
+  animation: ex-in 0.7s var(--ease-out) both;
+}
+.explore.is-leaving {
+  animation: ex-out 0.4s ease both;
+}
+@keyframes ex-in {
+  from { opacity: 0; }
+}
+@keyframes ex-out {
+  to { opacity: 0; }
+}
+.explore button,
+.explore a {
+  pointer-events: auto;
+}
+.explore kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  padding: 0.12em 0.5em;
+  margin-inline: 2px;
+  font: 600 0.72rem/1.2 var(--f-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone);
+  background: color-mix(in srgb, var(--p-surface, #1b1118) 85%, black);
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal, #c9a24a) 70%, white), 0 2px 0 rgb(0 0 0 / 0.6);
+}
+
+.explore__back {
+  position: absolute;
+  left: clamp(14px, 2.4vw, 32px);
+  top: clamp(14px, 2.4vw, 28px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  font-family: var(--f-display);
+  font-size: var(--t-base);
+  color: var(--bone);
+  background: color-mix(in srgb, var(--p-bg, #0b0710) 78%, transparent);
+  backdrop-filter: blur(8px);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal, #c9a24a) 60%, white);
+  transition: background var(--d-micro), transform 0.4s var(--ease-out);
+}
+.explore__back:hover {
+  background: color-mix(in srgb, var(--p-curtain, #5d1620) 80%, transparent);
+  transform: translateX(-2px);
+}
+.explore__loading {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-family: var(--f-display);
+  font-size: var(--t-xl);
+  letter-spacing: 0.08em;
+  text-shadow: 0 2px 16px #000;
+  animation: ex-pulse 1.4s ease-in-out infinite;
+}
+@keyframes ex-pulse {
+  50% { opacity: 0.45; }
+}
+
+.explore__keys {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(14px, 3vh, 30px);
+  translate: -50% 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  padding: 10px 20px;
+  font-size: var(--t-sm);
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  background: color-mix(in srgb, var(--p-bg, #0b0710) 70%, transparent);
+  backdrop-filter: blur(8px);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal, #c9a24a) 35%, transparent);
+}
+
+/* the board prompt: a brass plaque that rises when you are close enough to read */
+.explore__prompt {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(84px, 15vh, 150px);
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 26px;
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #2a1a0b;
+  background: linear-gradient(180deg, #e9c874, #b98c36);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #6a4a14, inset 0 0 0 4px #e9c874, 0 10px 30px rgb(0 0 0 / 0.6), 0 0 36px color-mix(in srgb, #ffb35c 45%, transparent);
+  animation: ex-rise 0.45s var(--ease-out) both, ex-glow 2.4s ease-in-out 0.45s infinite;
+}
+.explore__prompt kbd {
+  color: #2a1a0b;
+  background: #f4e2a8;
+  box-shadow: inset 0 0 0 1px #6a4a14;
+}
+@keyframes ex-rise {
+  from { opacity: 0; transform: translateY(16px) scale(0.96); }
+}
+@keyframes ex-glow {
+  50% { filter: brightness(1.12); }
+}
+
+/* the information panel */
+.explore__veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 40px);
+  background: radial-gradient(ellipse at 50% 50%, rgb(0 0 0 / 0.35), rgb(0 0 0 / 0.78));
+  pointer-events: auto;
+  animation: ex-in 0.35s ease both;
+}
+.explore-panel {
+  position: relative;
+  width: min(980px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: clamp(22px, 3.4vw, 46px);
+  display: grid;
+  gap: clamp(14px, 2vw, 24px);
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, #ffb35c 9%, transparent), transparent 70%),
+    var(--tex-grain),
+    linear-gradient(180deg, color-mix(in srgb, var(--p-surface, #1b1118) 80%, #3a0f1a), color-mix(in srgb, var(--p-surface, #1b1118) 92%, black));
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 6px color-mix(in srgb, var(--p-bg, #0b0710) 80%, transparent), inset 0 0 0 7px color-mix(in srgb, #c9a24a 55%, transparent), 0 40px 90px rgb(0 0 0 / 0.85);
+  animation: ex-panel 0.55s var(--ease-out) both;
+  scrollbar-width: thin;
+}
+@keyframes ex-panel {
+  from { opacity: 0; transform: translateY(26px) scale(0.97) rotate(-0.4deg); }
+}
+.explore-panel__head {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.explore-panel__kicker {
+  font-size: var(--t-xs);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #e8c76a;
+}
+.explore-panel__title {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 1.4rem + 3.2vw, 4.2rem);
+  line-height: 1;
+  color: var(--bone);
+  text-shadow: 0.04em 0.04em 0 var(--candy-deep, #7a1230);
+}
+.explore-panel__script {
+  font-family: var(--f-script);
+  font-size: clamp(1.3rem, 1rem + 0.9vw, 1.9rem);
+  color: var(--uv-lit, #c8a8ff);
+}
+.explore-panel__lede {
+  max-width: 62ch;
+  margin-inline: auto;
+  text-align: center;
+  color: var(--text-dim);
+}
+.explore-panel__cats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 20px);
+}
+.explore-panel__cat {
+  padding: 16px 16px 12px;
+  background: color-mix(in srgb, var(--p-bg, #0b0710) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #c9a24a 38%, transparent);
+  border-radius: 8px;
+}
+.explore-panel__cat h3 {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  color: #e8c76a;
+}
+.explore-panel__cat p {
+  margin-bottom: 8px;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  color: var(--text-dim);
+}
+.explore-panel__cat ul {
+  display: grid;
+  gap: 4px;
+}
+.explore-panel__cat li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 0;
+  font-size: var(--t-sm);
+  border-top: 1px solid var(--line);
+}
+.explore-panel__cat li em {
+  font-style: normal;
+  color: var(--text-faint);
+}
+.explore-panel__cat li a {
+  color: var(--absinthe, #b6f06a);
+}
+.explore-panel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.explore-panel__link {
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  color: var(--bone);
+  text-decoration: underline;
+  text-decoration-color: var(--p-signal, #c2263c);
+  text-underline-offset: 0.22em;
+}
+.explore-panel__link:hover {
+  color: var(--absinthe, #b6f06a);
+}
+.explore-panel__close {
+  padding: 12px 22px;
+  font-family: var(--f-display);
+  font-size: var(--t-base);
+  color: #2a1a0b;
+  background: linear-gradient(180deg, #e9c874, #b98c36);
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px #6a4a14, 0 6px 18px rgb(0 0 0 / 0.5);
+}
+.explore-panel__close kbd {
+  color: #2a1a0b;
+  background: #f4e2a8;
+  box-shadow: inset 0 0 0 1px #6a4a14;
+}
+@media (max-width: 800px) {
+  .explore-panel__cats {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore,
+  .explore__veil,
+  .explore-panel,
+  .explore__prompt,
+  .explore__loading {
+    animation: none;
+  }
+}

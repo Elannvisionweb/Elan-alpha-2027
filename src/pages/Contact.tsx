@@ -1,8 +1,15 @@
+import { useRef } from 'react'
 import BoothHero from '../components/page/BoothHero'
 import PageBody from '../components/page/PageBody'
+import TeamRoster from '../components/page/TeamRoster'
 import { fest } from '../data/fest'
-import { contactIntro, inboxes, team, zonalDesk } from '../data/pages/contact'
+import { domains } from '../data/pages/about'
+import { contactIntro, inboxes, zonalDesk } from '../data/pages/contact'
+import { prefersReducedMotion } from '../lib/device'
+import { gsap, useGSAP } from '../lib/motion'
 import './contact.css'
+
+const headCount = domains.reduce((n, d) => n + d.heads.length, 0)
 
 /**
  * Contact is the midway's exchange: a switchboard on a night desk. Every inbox
@@ -15,8 +22,37 @@ export default function Contact() {
     ...inboxes.map((q) => ({ key: q.email, label: q.label, href: `mailto:${q.email}`, value: q.email, kind: 'Wire' })),
     ...zonalDesk.people.map((p) => ({ key: p.tel, label: p.name, href: `tel:${p.tel}`, value: `${zonalDesk.title} · ${p.phone}`, kind: 'Line' })),
   ]
+  const root = useRef<HTMLDivElement>(null)
+
+  // the exchange wakes up: lamps flicker on down the board, the cords swing in, the telegram types out its lines
+  useGSAP(
+    () => {
+      const el = root.current
+      if (!el || prefersReducedMotion()) return
+      const board = el.querySelector('.board-sw')
+      if (board) {
+        const tl = gsap.timeline({ scrollTrigger: { trigger: board, start: 'top 70%', once: true } })
+        tl.from(board, { y: 50, autoAlpha: 0, duration: 1, ease: 'expo.out' })
+        tl.from(el.querySelectorAll('.sw-line'), { x: (i) => (i % 2 ? 40 : -40), autoAlpha: 0, duration: 0.8, ease: 'expo.out', stagger: 0.1 }, 0.2)
+        el.querySelectorAll('.sw-line').forEach((line, i) => tl.call(() => line.classList.add('is-lit'), [], 0.5 + i * 0.12))
+        tl.from(el.querySelectorAll('.board-sw__cords i'), { scaleY: 0, transformOrigin: 'top center', duration: 1, ease: 'elastic.out(1, 0.45)', stagger: 0.1 }, 0.9)
+      }
+      const tg = el.querySelector('.telegram')
+      if (tg) {
+        const tl = gsap.timeline({ scrollTrigger: { trigger: tg, start: 'top 78%', once: true } })
+        tl.from(tg, { y: 80, rotate: -6, autoAlpha: 0, duration: 1.1, ease: 'expo.out' })
+        tl.from(tg.querySelectorAll('.telegram__body span'), { clipPath: 'inset(0 100% 0 0)', duration: 0.7, ease: 'steps(18)', stagger: 0.35 }, 0.7)
+        tl.from(tg.querySelector('.telegram__link'), { autoAlpha: 0, y: 10, duration: 0.6 }, '>-0.1')
+      }
+      el.querySelectorAll('.plug__head').forEach((h, i) =>
+        gsap.from(h, { x: -60, autoAlpha: 0, duration: 0.9, ease: 'back.out(1.4)', delay: i * 0.08, scrollTrigger: { trigger: h, start: 'top 92%', once: true } }),
+      )
+    },
+    { scope: root },
+  )
+
   return (
-    <div className="page page--contact">
+    <div className="page page--contact" ref={root}>
       <BoothHero intro={contactIntro} banner={{ art: { src: '/assets/watcher-face.webp', w: 465, h: 650 }, top: 'The Listener', foot: 'Someone is always awake', tone: 'night' }}>
         <a className="contact-mail" href={`mailto:${fest.contactEmail}`}>
           {fest.contactEmail}
@@ -34,7 +70,7 @@ export default function Contact() {
                   Which Door to Knock On
                 </h2>
               </header>
-              <ul className="sw-lines" data-reveal="stagger">
+              <ul className="sw-lines">
                 {lines.map((l) => (
                   <li key={l.key} className="sw-line">
                     <span className="sw-line__lamp" aria-hidden />
@@ -69,14 +105,10 @@ export default function Contact() {
                 Operators on Duty
               </h2>
             </header>
-            <ul className="plates" data-reveal="stagger">
-              {team.map((h) => (
-                <li key={h.name} className="plate">
-                  <h3 className="plate__name">{h.name}</h3>
-                  <p className="plate__role">{h.role}</p>
-                </li>
-              ))}
-            </ul>
+            <p className="duty__lede" data-reveal="up">
+              Every vertical of the fest and the people who run it — {domains.length} domains, {headCount} heads. Reach out to whoever holds the card you need.
+            </p>
+            <TeamRoster />
           </div>
         </section>
 

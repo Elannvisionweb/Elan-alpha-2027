@@ -25,14 +25,17 @@ const vec3Of = (hex: string, k = 1) => {
 const CLOTH = [shade(PAL.bg, 1), shade(PAL.curtain, 0.35), shade(PAL.signal, 0.25), shade(PAL.metal, 0.3), shade(PAL.surface, 0.9), shade(PAL.fill, 0.18), shade(mix(PAL.curtain, PAL.surface, 0.5), 0.5)].map((c) => vec3Of(c))
 useGLTF.preload(URL)
 
-/** the figures, as modelled in scripts/blender/audience.py; the neck is where each head turns */
+/**
+ * the figures, as modelled in scripts/blender/audience.py; the neck is where each head turns. Fest night is a
+ * student crowd, so mostly bare heads and caps, with only a sprinkling of the period hats
+ */
 const VARIANTS = [
-  { name: 'gent_top', neck: 1.14, weight: 1 },
-  { name: 'gent_bowler', neck: 1.14, weight: 1 },
-  { name: 'lady_bonnet', neck: 1.1, weight: 1 },
+  { name: 'gent_top', neck: 1.14, weight: FEST ? 0.12 : 1 },
+  { name: 'gent_bowler', neck: 1.14, weight: FEST ? 0.2 : 1 },
+  { name: 'lady_bonnet', neck: 1.1, weight: FEST ? 0.1 : 1 },
   { name: 'lady_bun', neck: 1.1, weight: 0.9 },
-  { name: 'child_cap', neck: 0.86, weight: 0.35 },
-  { name: 'gent_bare', neck: 1.14, weight: 0.8 },
+  { name: 'child_cap', neck: 0.86, weight: FEST ? 0.9 : 0.35 },
+  { name: 'gent_bare', neck: 1.14, weight: FEST ? 1.6 : 0.8 },
 ] as const
 
 // the same aisle and stairs as the floor and the old cut-out rows
@@ -194,16 +197,17 @@ const frag = /* glsl */ `
   vec3 cloth(float s) {
     float k = h1(s + 9.0);
   #ifdef FEST
-    // a fest crowd: kurtas, tees and hoodies in every colour, plenty of black and denim
-    if (k < 0.18) return vec3(0.05, 0.045, 0.05);
-    if (k < 0.3) return vec3(0.1, 0.16, 0.32);
-    if (k < 0.4) return vec3(0.62, 0.08, 0.1);
-    if (k < 0.5) return vec3(0.72, 0.5, 0.1);
-    if (k < 0.6) return vec3(0.72, 0.68, 0.62);
-    if (k < 0.7) return vec3(0.08, 0.38, 0.34);
-    if (k < 0.8) return vec3(0.6, 0.12, 0.42);
-    if (k < 0.9) return vec3(0.82, 0.34, 0.08);
-    return vec3(0.25, 0.12, 0.5);
+    // a student crowd in the dark, as in the key art: black, charcoal, denim, olive, grey hoodies, a few maroon
+    // and sand tees, the odd white shirt catching the light. Muted, so the ring keeps the colour
+    if (k < 0.22) return vec3(0.03, 0.03, 0.035);
+    if (k < 0.36) return vec3(0.075, 0.075, 0.08);
+    if (k < 0.5) return vec3(0.05, 0.075, 0.15);
+    if (k < 0.6) return vec3(0.1, 0.11, 0.06);
+    if (k < 0.72) return vec3(0.2, 0.2, 0.21);
+    if (k < 0.81) return vec3(0.22, 0.04, 0.05);
+    if (k < 0.89) return vec3(0.33, 0.26, 0.18);
+    if (k < 0.95) return vec3(0.26, 0.17, 0.05);
+    return vec3(0.5, 0.48, 0.45);
   #endif
   #ifdef SILHOUETTE
     if (k < 0.3) return ${CLOTH[0]};
@@ -231,7 +235,9 @@ const frag = /* glsl */ `
     float reach = pow(clamp(1.25 - r / 62.0, 0.04, 1.0), 2.0);
     float beam = 0.6 + 0.4 * sin(atan(vWorld.x, vWorld.z) * 3.0 + uTime * 0.2);
     float hat = step(0.9, vMask.r) * (1.0 - vMask.g);
-    vec3 alb = uBench > 0.5 ? vec3(0.05, 0.028, 0.018) : mix(cloth(vSeed) * (1.0 - hat * 0.55), vec3(0.62, 0.42, 0.33), vMask.g);
+    // skin: a range of browns, one per person
+    vec3 skin = vec3(0.6, 0.4, 0.29) * (0.55 + 0.5 * h1(vSeed + 3.0));
+    vec3 alb = uBench > 0.5 ? vec3(0.05, 0.028, 0.018) : mix(cloth(vSeed) * (1.0 - hat * 0.55), skin, vMask.g);
     float ao = mix(0.28, 1.0, vMask.b);
     vec3 warm = vec3(1.0, 0.5, 0.22);
     vec3 col = alb * (0.06 + warm * wrap * wrap * reach * beam * uLight * 1.6) * ao;
@@ -247,19 +253,23 @@ const frag = /* glsl */ `
       + ${vec3Of(PAL.fill)} * top * top * top * top * reach * 0.05 * ao * uLight;
   #endif
   #ifdef FEST
-    // fest night: the bulbs strung under the canopy light the whole house warm, the ring throws its colours
-    // on the faces turned to it, and the edges catch the stage light
+    // fest night, lit like the key art: the ring is the light. Faces and fronts turned to it glow warm, every
+    // silhouette's edge on the ring's side catches a line of orange, the red canopy sky lies on shoulders and hair,
+    // and a cold teal fill holds the shadows. The house itself stays dark and muted under the ring's colour.
     vec3 V2 = normalize(uCam - vWorld);
-    float rim2 = pow(1.0 - max(dot(N, V2), 0.0), 3.0);
+    vec3 toRing = normalize(vec3(0.0, 4.7, 0.0) - vWorld);
+    float face = max(dot(N, toRing), 0.0);
+    float edge = pow(1.0 - max(dot(N, V2), 0.0), 2.4) * smoothstep(-0.25, 0.55, dot(N, toRing));
     float ang = atan(vWorld.x, vWorld.z);
-    vec3 wash = mix(vec3(1.0, 0.36, 0.22), vec3(1.0, 0.72, 0.3), 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.35));
-    float lit = 0.6 + 0.4 * uLight;
-    col = alb * (0.16 + 0.5 * top + vec3(1.0, 0.7, 0.45) * wrap * (0.35 + 0.65 * reach) * 0.9) * ao * lit
-      + alb * wash * wrap * wrap * reach * beam * 0.9 * ao * lit
-      + wash * rim2 * (0.08 + 0.2 * reach) * ao * (1.0 - uBench * 0.7) * lit;
-    // phones up: a screen glows here and there
-    // keep the colours of the house below the colours of the ring
-    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.2) * 0.92;
+    vec3 ring = mix(vec3(1.0, 0.46, 0.2), vec3(1.0, 0.68, 0.32), 0.5 + 0.5 * sin(ang * 2.0 + uTime * 0.35));
+    float lit = 0.55 + 0.45 * uLight;
+    col = alb * (vec3(0.5, 0.11, 0.08) * top * 0.55 + vec3(0.05, 0.2, 0.19) * (1.0 - top) * 0.32
+        + ring * face * face * (0.22 + 0.78 * reach) * beam * 1.25) * ao * lit
+      + ring * edge * (0.12 + 0.42 * reach) * ao * (1.0 - uBench * 0.8) * lit;
+    // the far rows sink into the warm haze of the tent, so the house has depth instead of reading as a wall
+    float far = smoothstep(22.0, 78.0, distance(vWorld, uCam));
+    col = mix(col, vec3(0.085, 0.03, 0.032) * lit, far * 0.55);
+    col = mix(col, vec3(dot(col, vec3(0.3, 0.55, 0.15))), 0.15);
     float phone = step(0.985, h1(vSeed * 13.1 + floor(uTime * 0.25 + vSeed * 7.0))) * vMask.g * (1.0 - uBench);
     col += vec3(0.55, 0.7, 1.0) * phone * 0.6;
   #endif
@@ -316,7 +326,8 @@ function Crowd({ geometry, material, seats }: { geometry: THREE.BufferGeometry; 
  * ring throws back, the nearest ones turn their heads to watch the visitor go past. `near` is the
  * radius inside which the full figures are drawn; beyond it the decimated ones take over.
  */
-export function House({ near }: { near: number }) {
+/** `closeCull`: weak GPUs stop drawing the house once the camera is in close on an act (only a sliver shows behind the card) */
+export function House({ near, closeCull = false }: { near: number; closeCull?: boolean }) {
   const { scene } = useGLTF(URL)
   const camera = useThree((s) => s.camera)
   const res = useDisposable(() => {
@@ -359,8 +370,10 @@ export function House({ near }: { near: number }) {
   }, [seats, res])
   useEffect(() => () => crowds.forEach((c) => c.geometry.dispose()), [crowds])
 
+  const root = useRef<THREE.Group>(null)
   useFrame(({ clock }) => {
     const b = show.beat
+    if (root.current) root.current.visible = !(closeCull && b.close > 0.985)
     const u = res.shared
     u.uTime.value = clock.elapsedTime
     u.uLight.value = stage.lights * (0.4 + 0.6 * stage.flicker) * (1 - b.outro * 0.8)
@@ -369,7 +382,7 @@ export function House({ near }: { near: number }) {
   })
 
   return (
-    <group>
+    <group ref={root}>
       {crowds.map((c) => (
         <Crowd key={c.key} geometry={c.geometry} material={c.material} seats={c.seats} />
       ))}

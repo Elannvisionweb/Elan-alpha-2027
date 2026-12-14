@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { prefersReducedMotion } from './device'
 import { gsap } from './motion'
-import { actProgress, approachProgress, catchProgress, holdProgress, RESTING_PROGRESS, throwProgress, windupProgress } from './showTimeline'
+import { approachProgress, catchProgress, holdProgress, RESTING_PROGRESS, throwProgress, windupProgress } from './showTimeline'
 import { emit, stage } from './store'
 
 /*
@@ -36,13 +36,13 @@ export const SCENES: Scene[] = [
 export const LAST = SCENES.length - 1
 
 /**
- * An act, in seconds from the gesture (see showTimeline.ts for what each beat means). From one act to the
- * next: the card is flicked off and the banner hauled up (LEAVE), a beat of black while the ring carries the
- * next performer round (TURN), the banner drops and unrolls (APPROACH), the card is conjured and the wrist
- * cocks (WINDUP), the throw (THROW), the catch, turn-over and settle (HOLD). Readable ≈ 2.95 s, settled 3.38 s.
- * From the ring into the first act there is nothing to clear and the turn is seen, so it is slower (FIRST_TURN).
+ * An act, in seconds from the gesture (see showTimeline.ts for what each beat means). Act I: the ring carries the
+ * Ringmaster onto his mark (FIRST_TURN), the camera moves in as his banner drops (APPROACH), the card is conjured
+ * and the wrist cocks (WINDUP), the throw (THROW), the catch, turn-over and settle (HOLD). Acts II–IV: the camera
+ * and the card stay put; the ring turns the next performer onto the mark while the card flips over in place (SWAP),
+ * then settles (SETTLE) — about 1.5 s a scroll instead of three.
  */
-export const ACT_TIMING = { LEAVE: 0.45, TURN: 0.3, FIRST_TURN: 0.7, APPROACH: 0.85, WINDUP: 0.55, THROW: 0.58, HOLD: 0.65 }
+export const ACT_TIMING = { FIRST_TURN: 0.7, APPROACH: 0.85, WINDUP: 0.55, THROW: 0.58, HOLD: 0.65, SWAP: 1.15, SETTLE: 0.35 }
 
 interface SceneState {
   scene: number
@@ -97,27 +97,32 @@ export function goToScene(i: number, instant = false) {
   // sound (silent unless the visitor turned it on): the flight in and the walk out whoosh; an act opens
   // on the buzz of the house dying, and its banner lands with a tick
   if (i === 1 || i === LAST) emit('curtain')
-  else if (target.act !== undefined) {
+  else if (target.act === 0 && cur < i) {
     emit('blackout')
-    const lands = target.act === 0 ? ACT_TIMING.FIRST_TURN : ACT_TIMING.LEAVE + ACT_TIMING.TURN
-    window.setTimeout(() => emit('bulb'), (lands + ACT_TIMING.APPROACH * 0.65) * 1000)
+    window.setTimeout(() => emit('bulb'), (ACT_TIMING.FIRST_TURN + ACT_TIMING.APPROACH * 0.65) * 1000)
   }
   const forward = target.p >= stage.show
   const dist = Math.abs(target.p - stage.show)
   tl = gsap.timeline({ onComplete: () => settle(i) })
   if (forward && target.act !== undefined && Math.abs(i - cur) === 1) {
     // an act, beat by beat. Every leg runs at an even pace: the banner, the camera and the card shape their
-    // own easing from their beat (PaintedBanner, Direction, ThrownCard), so the legs join without a hitch
+    // own easing from their beat (PaintedBanner, Direction, ThrownCard), so the legs join without a hitch.
+    // The swap leg eases itself, so the ring starts heavy and lands on its mark
     const a = target.act
     const T = ACT_TIMING
-    const legs: [number, number][] = [
-      [actProgress(a), T.LEAVE],
-      [approachProgress(a), a === 0 ? T.FIRST_TURN : T.TURN],
-      [windupProgress(a), T.APPROACH],
-      [throwProgress(a), T.WINDUP],
-      [catchProgress(a), T.THROW],
-      [target.p, T.HOLD],
-    ]
+    const legs: [number, number][] =
+      a === 0
+        ? [
+            [approachProgress(0), T.FIRST_TURN],
+            [windupProgress(0), T.APPROACH],
+            [throwProgress(0), T.WINDUP],
+            [catchProgress(0), T.THROW],
+            [target.p, T.HOLD],
+          ]
+        : [
+            [approachProgress(a), T.SWAP],
+            [target.p, T.SETTLE],
+          ]
     let prev = a > 0 ? holdProgress(a - 1) : RESTING_PROGRESS
     for (const [p, d] of legs) {
       // a leg already (partly) behind us plays only what is left of it

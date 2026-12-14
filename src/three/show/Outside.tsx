@@ -566,6 +566,13 @@ function wetGround(m: THREE.MeshStandardMaterial) {
 }
 
 /** `?ground=std` puts the old lit ground back, for comparing the two */
+/** the avenue as the user's Blender road: dry brown dirt with a few puddles left in the ruts (puddles.ts) */
+export const DRY_ROAD = true
+/**
+ * the avenue as a Victorian circus plaza (asset-src/ground-plaza): aged charcoal paving, a darker walk to the
+ * door, antique-brass medallions and inlays, rain in the hollows. Takes precedence over DRY_ROAD.
+ */
+export const PLAZA_GROUND = true
 const STD_GROUND = typeof location !== 'undefined' && new URLSearchParams(location.search).get('ground') === 'std'
 
 /*
@@ -597,6 +604,20 @@ function groundFrag() {
   uniform sampler2D uMap;
   uniform sampler2D uRough;
   uniform vec3 uBase;
+  uniform vec3 uDirt;
+  #ifdef PLAZA
+    uniform sampler2D uPzA;
+    uniform sampler2D uPzN;
+    uniform sampler2D uPzO;
+    uniform sampler2D uPaA;
+    uniform sampler2D uPaN;
+    uniform sampler2D uPaO;
+    uniform sampler2D uMdA;
+    uniform sampler2D uMdN;
+    uniform sampler2D uMdO;
+    uniform vec4 uMed[2];
+    uniform float uGain;
+  #endif
   uniform vec3 uAmb;
   uniform vec3 uDirC[2];
   uniform vec3 uDirD[2];
@@ -637,10 +658,17 @@ function groundFrag() {
     float f = 0.02 + 0.98 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
     return vec3(d * vis * f * nl);
   }
+  #ifdef PLAZA
+    #define FEST_SPEC(N, L, V, r) ggx(N, L, V, r)
+    ${FESTOON_GLSL}
+  #endif
   void main() {
     vec3 q = vWear / 1.6;
     float n = 0.5 * wNoise(q) + 0.3 * wNoise(q * 2.13 + 1.7) + 0.2 * wNoise(q * 4.41 + 3.1);
     float fine = wNoise(q * 9.0);
+    float ao = 1.0;
+    float metal = 0.0;
+    vec3 Np = vec3(0.0, 1.0, 0.0);
     vec3 tex = texture2D(uMap, vUv).rgb;
     float h = dot(tex, vec3(0.3333)) * uInvMean;
     float roughT = texture2D(uRough, vUv).g;
@@ -656,9 +684,72 @@ function groundFrag() {
       h = mix(h, h * 0.5 + hd * 0.5, near);
       roughT = mix(roughT, roughT * 0.6 + texture2D(uRough, dUv).g * 0.4, near);
     #endif
-    vec3 alb = tex * uBase * mix(0.4, 1.24, n) * (0.94 + 0.12 * fine);
+    #if defined(PLAZA)
+      // the Victorian plaza (asset-src/ground-plaza, made in Blender): charcoal slabs, the walk's darker
+      // courses laid across it, and the brass-inlaid medallions, each with its own texture set, picked by
+      // where the pixel lies. Sampled with explicit gradients so the mip levels hold across the seams.
+      vec2 xz = vWear.xz;
+      vec2 gxz = dFdx(xz);
+      vec2 gyz = dFdy(xz);
+      float sc = 6.0;
+      vec2 puv = vec2(xz.x, -xz.y) / 6.0;
+      int tset = 0;
+      if (abs(xz.x) < 6.0) {
+        tset = 1;
+        sc = 4.0;
+        puv = vec2(xz.x + 6.0, -xz.y) / 4.0;
+      }
+      for (int i = 0; i < 2; i++) {
+        vec2 o = xz - uMed[i].xy;
+        if (length(o) < uMed[i].z) {
+          tset = 2;
+          sc = uMed[i].w;
+          puv = vec2(o.x, -o.y) / sc + 0.5;
+        }
+      }
+      vec2 gx = vec2(gxz.x, -gxz.y) / sc;
+      vec2 gy = vec2(gyz.x, -gyz.y) / sc;
+      vec3 tA, tN, tO;
+      if (tset == 0) {
+        tA = textureGrad(uPzA, puv, gx, gy).rgb;
+        tN = textureGrad(uPzN, puv, gx, gy).rgb;
+        tO = textureGrad(uPzO, puv, gx, gy).rgb;
+      } else if (tset == 1) {
+        tA = textureGrad(uPaA, puv, gx, gy).rgb;
+        tN = textureGrad(uPaN, puv, gx, gy).rgb;
+        tO = textureGrad(uPaO, puv, gx, gy).rgb;
+      } else {
+        tA = textureGrad(uMdA, puv, gx, gy).rgb;
+        tN = textureGrad(uMdN, puv, gx, gy).rgb;
+        tO = textureGrad(uMdO, puv, gx, gy).rgb;
+      }
+      // a slow mottle over the tiles so the repeat does not show down the long walk
+      vec3 alb = tA * uGain * mix(0.86, 1.14, n);
+      roughT = tO.g;
+      ao = tO.r;
+      metal = tO.b;
+      vec3 tn = tN * 2.0 - 1.0;
+      // tangent along +x, bitangent along -z (the maps' v runs from the gate to the tent)
+      Np = normalize(vec3(tn.x, tn.z, -tn.y));
+    #elif defined(DIRT)
+      // the road from the Blender layout: dry, sandy, packed brown dirt. The grain map is used as relief only
+      // (its own colour is the old near-black mud); paler on the crown of the road, darker trodden earth
+      // towards the verges and under the stalls
+      vec3 alb = uDirt * clamp(h, 0.45, 1.7) * mix(0.55, 1.2, n) * (0.9 + 0.2 * fine);
+      alb *= mix(1.0, 0.5, smoothstep(24.0, 52.0, abs(vWear.x)));
+    #else
+      vec3 alb = tex * uBase * mix(0.4, 1.24, n) * (0.94 + 0.12 * fine);
+    #endif
     vec2 pz = puddle(vWear.xz);
-    alb *= mix(1.0, 0.5, pz.y) * mix(1.0, 0.12, pz.x);
+    #if defined(PLAZA)
+      // rain on stone: darker where it is damp, darker still under standing water
+      alb *= mix(1.0, 0.68, pz.y) * mix(1.0, 0.42, pz.x);
+    #elif defined(DIRT)
+      // on dry dirt the water is muddy: dark wet earth that holds the lights, not black holes in the road
+      alb *= mix(1.0, 0.6, pz.y) * mix(1.0, 0.38, pz.x);
+    #else
+      alb *= mix(1.0, 0.5, pz.y) * mix(1.0, 0.12, pz.x);
+    #endif
     float rough = clamp(roughT + (fine - 0.5) * 0.2, 0.06, 1.0);
     rough = mix(rough, 0.45, pz.y);
     rough = mix(rough, 0.035, pz.x);
@@ -678,6 +769,11 @@ function groundFrag() {
         N = normalize(abs(fdet) * N - grad);
       }
     #endif
+    #ifdef PLAZA
+      N = normalize(mix(Np, vec3(0.0, 1.0, 0.0), pz.x));
+      // damp stone is a little glossier everywhere it is not standing water
+      rough = mix(rough, rough * 0.55, pz.y);
+    #endif
     vec3 E = uAmb * (1.0 - 0.6 * pz.x);
     vec3 S = vec3(0.0);
     for (int i = 0; i < 2; i++) {
@@ -693,7 +789,22 @@ function groundFrag() {
       E += c * max(dot(N, L), 0.0);
       S += c * ggx(N, L, V, rough);
     }
-    vec3 col = E * alb * RECIPROCAL_PI + S;
+    #ifdef PLAZA
+      // the festoons overhead: a warm wash on the stone, glints along the wet, and the brass lit up by them
+      {
+        vec3 fE = vec3(0.0);
+        vec3 fS = vec3(0.0);
+        festoon(vWear, N, V, rough, fE, fS);
+        E += fE * mix(0.3, 1.0, metal);
+        S += fS * mix(0.16 * smoothstep(8.0, 24.0, camD), 1.0, metal);
+      }
+      // the brass is metal: no diffuse, its highlights tinted by itself
+      S *= mix(vec3(1.0), alb * 7.0, metal);
+      // aged brass keeps a dull, diffuse sheen of patina: it should read as metal in the stone, not vanish
+      vec3 col = E * alb * (1.0 - 0.45 * metal) * ao * RECIPROCAL_PI + S;
+    #else
+      vec3 col = E * alb * RECIPROCAL_PI + S;
+    #endif
     // the sky in the water: the horizon's faint fair-glow at grazing angles, cold night overhead, the moon
     vec3 R = vec3(-V.x, V.y, -V.z);
     float graze = pow(1.0 - clamp(R.y, 0.0, 1.0), 5.0);
@@ -713,6 +824,9 @@ function groundFrag() {
       // dark water: the lit things (bulbs, neon, the sign) carry, the dim canvas and wood sink into it
       col += pz.x * (refl * (0.06 + 0.7 * F) * ${v3(mix(PAL.fill, PAL.lightCore, 0.2), 1.0, true)} + sky * 0.4);
       col += pz.y * refl * 0.06 * (0.5 + fine);
+      #ifdef PLAZA
+        col += metal * refl * alb * 0.5;
+      #endif
     #else
       col += pz.x * (sky + ${v3(mix(PAL.fill, PAL.lightCore, 0.5), 1.4, true)} * glint * rip);
     #endif
@@ -773,10 +887,63 @@ export function glassBulbMaterial() {
 }
 
 /** The lean ground material, lit each frame from the real lights that reach the avenue (see above). */
+/** the plaza's maps (scripts/blender/ground/pack_web.py): albedo, normal, ORM (ao, roughness, metallic) per set */
+function plazaMaps() {
+  const L = new THREE.TextureLoader()
+  const load = (set: string, kind: string, wrap: boolean) => {
+    const t = L.load(`/assets/ground/${set}_${kind}.webp`)
+    t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
+    t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+    t.anisotropy = 8
+    return t
+  }
+  const out: Record<string, THREE.Texture> = {}
+  for (const [u, set, wrap] of [['uPz', 'plaza', true], ['uPa', 'path', true], ['uMd', 'medallion', false]] as const) {
+    out[`${u}A`] = load(set, 'albedo', wrap)
+    out[`${u}N`] = load(set, 'normal', wrap)
+    out[`${u}O`] = load(set, 'orm', wrap)
+  }
+  return out
+}
+
+/** the inlaid medallions on the walk (site x, z, radius, the width of the inlay's square in metres) */
+export const MEDALLIONS = [new THREE.Vector4(0, 140, 5.9, 12), new THREE.Vector4(0, 101, 3.25, (12 * 3.25) / 5.9)]
+
+/**
+ * The festoons' warm light on the plaza's brass: the bulb lines down both sides of the walk as two line lights.
+ * The diffuse part comes from the nearest point of each line; the glint comes from the point of the line the
+ * view reflects to, so the brass flashes in a streak towards the camera as a wet street does under lamps.
+ * Needs FEST_SPEC(N, L, V, roughness) defined before it, and uFestC / uFestH (colour x strength, bulb height).
+ */
+export const FESTOON_GLSL = /* glsl */ `
+  uniform vec3 uFestC;
+  uniform float uFestH;
+  void festoon(vec3 P, vec3 N, vec3 V, float r, inout vec3 E, inout vec3 S) {
+    float hc = max(cameraPosition.y - P.y, 0.3);
+    float hl = uFestH - P.y;
+    for (int k = 0; k < 2; k++) {
+      float lx = k == 0 ? -${POLE_X.toFixed(1)} : ${POLE_X.toFixed(1)};
+      vec3 Ld = vec3(lx - P.x, hl, 0.0);
+      float dd = length(Ld);
+      E += uFestC * max(dot(N, Ld / dd), 0.0) / max(dd, 1.0);
+      float zl = clamp(P.z + (P.z - cameraPosition.z) * hl / hc, ${(POLE_Z[0] - 4).toFixed(1)}, ${(POLE_Z[POLE_Z.length - 1] + 4).toFixed(1)});
+      vec3 Ls = vec3(lx, uFestH, zl) - P;
+      float ds = length(Ls);
+      S += uFestC * FEST_SPEC(N, Ls / ds, V, r) * 3.0 / max(ds, 1.0);
+    }
+  }
+`
+export const FESTOON_C = new THREE.Color(1.0, 0.66, 0.36).multiplyScalar(2.4)
+
+/** the avenue ground's material, for things laid in it (the brass inlays) to share its lights */
+export const groundShared: { mat: THREE.ShaderMaterial | null } = { mat: null }
+
 function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: number }, opts: { detail: boolean; mirror: boolean }) {
   const defines: Record<string, string> = {}
-  if (opts.detail) defines.DETAIL = ''
+  if (opts.detail && !PLAZA_GROUND) defines.DETAIL = ''
   if (opts.mirror) defines.MIRROR = ''
+  if (PLAZA_GROUND) defines.PLAZA = ''
+  else if (DRY_ROAD) defines.DIRT = ''
   const m = new THREE.ShaderMaterial({
     vertexShader: groundVert,
     fragmentShader: groundFrag(),
@@ -790,6 +957,7 @@ function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: numbe
         uReflM: { value: new THREE.Matrix4() },
         uInvMean: { value: 1 / tex.mean },
         uBase: { value: new THREE.Color(shade(PAL.metal, 0.5)) },
+        uDirt: { value: new THREE.Color('#8a6440') },
         uAmb: { value: new THREE.Color(0.17, 0.15, 0.25) },
         uDirC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
         uDirD: { value: [new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 1, 0)] },
@@ -803,6 +971,15 @@ function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: numbe
   // merge() clones its values, so the textures go in after
   m.uniforms.uMap.value = tex.map
   m.uniforms.uRough.value = tex.rough
+  if (PLAZA_GROUND) {
+    for (const [k, t] of Object.entries(plazaMaps())) m.uniforms[k] = { value: t }
+    m.uniforms.uMed = { value: MEDALLIONS }
+    // the stone is dark charcoal; the midway's night light is dim: lift it to read as aged grey
+    m.uniforms.uGain = { value: 2.2 }
+    m.uniforms.uFestC = { value: FESTOON_C }
+    m.uniforms.uFestH = { value: GROUND_Y + POLE_H - 0.8 }
+  }
+  groundShared.mat = m
   return m
 }
 

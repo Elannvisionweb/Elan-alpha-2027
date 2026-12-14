@@ -7,7 +7,7 @@ import { CATCH, CONJURE, clamp01, smoother } from '../../lib/showTimeline'
 import { emit, stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
 import { PAL, mix, shade } from '../../lib/palette'
-import { cardBack, cardFront, cardShadow, CARD_PX, CARD_RADIUS, CTA_BOX, smokePuff } from './cardArt'
+import { PLAIN_CARDS, cardBack, cardFront, cardFrontPlain, cardShadow, CARD_PX, CARD_RADIUS, CTA_BOX, smokePuff } from './cardArt'
 import { show } from './state'
 
 const W = 0.5
@@ -49,6 +49,8 @@ const outBack = (x: number, k = 1.3) => {
   return 1 + (k + 1) * t * t * t + k * t * t
 }
 const outCubic = (x: number) => 1 - Math.pow(1 - clamp01(x), 3)
+/** how far round the in-place flip is (0..1, with a small overshoot), from the swap beat */
+const flipOf = (sw: number) => (sw <= 0 ? 0 : outBack(smoother(clamp01((sw - 0.08) / 0.8)), 0.5))
 
 /** the paper's bow at a point across the card (x in metres from its centre) */
 const bow = (x: number) => BEND * (1 - Math.pow((2 * x) / W, 2))
@@ -87,17 +89,18 @@ function sheet(dir: 1 | -1) {
 const fromScreen = (x: number, y: number, dist: number, tan: number, aspect: number, out: THREE.Vector3) => out.set(x * tan * aspect * dist, y * tan * dist, -dist)
 
 /**
- * Where the card comes to rest, on screen (NDC) and in depth. Desktop: right of the performer, 60% of the
- * screen's height, clear of the scene dots. Phone: the lower half, as wide as it can be inside the margins.
+ * Where the card comes to rest, on screen (NDC) and in depth. Desktop: right of the performer, 82% of the
+ * screen's height (it carries the event's text), clear of the scene dots. Phone: the lower half, as wide as it can be
+ * inside the margins.
  */
 function restSpot(tan: number, aspect: number) {
   const portrait = aspect < 0.9
   let d: number
   if (portrait) {
-    // as big as fits: 46% of the height, and no wider than 76% of the width
-    d = Math.max(H / (2 * tan * 0.46), W / (2 * tan * aspect * 0.76))
+    // as big as fits: 52% of the height, and no wider than 84% of the width
+    d = Math.max(H / (2 * tan * 0.52), W / (2 * tan * aspect * 0.84))
   } else {
-    d = Math.max(H / (2 * tan * 0.6), W / (2 * tan * aspect * 0.42))
+    d = Math.max(H / (2 * tan * 0.82), W / (2 * tan * aspect * 0.5))
   }
   const hw = W / (2 * d * tan * aspect)
   const hh = H / (2 * d * tan)
@@ -206,7 +209,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       const p = edge.attributes.position as THREE.BufferAttribute
       for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + bow(p.getX(i)))
     }
-    const fronts = showCards.map(cardFront)
+    const fronts = showCards.map(PLAIN_CARDS ? cardFrontPlain : cardFront)
     const backMap = cardBack()
     const shadowMap = cardShadow()
     // paper: lit, matte, with only a breath of its own light so the print never sinks in a dark frame
@@ -256,7 +259,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
   const fill = useRef<THREE.HemisphereLight>(null)
   // (the rig's lights are never switched off: the light count is part of every lit shader's key, and the
   // card's materials are compiled ahead with them on, so showing the card never costs a compile)
-  const last = useRef({ act: -1, throw: 0, hold: 0 })
+  const last = useRef({ act: -1, throw: 0, hold: 0, swap: 0 })
 
   useEffect(() => {
     // Pre-upload all 4 act card textures during boot so switching acts mid-show never stalls on texture upload
@@ -332,13 +335,18 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     const { pose, q, camQ, rest, a, tmp } = k
     const lastBeat = last.current
 
-    if (b.act !== lastBeat.act) {
-      lastBeat.act = b.act
-      res.face.map = res.fronts[b.act]
-      res.face.emissiveMap = res.fronts[b.act]
+    // after act I the card stays where it rests and flips over in place: past its edge-on moment it shows the
+    // next performer's face
+    const relay = b.act > 0
+    const flip = relay ? flipOf(b.swap) : 1
+    const faceIdx = relay && flip < 0.5 ? b.act - 1 : b.act
+    if (faceIdx !== lastBeat.act) {
+      lastBeat.act = faceIdx
+      res.face.map = res.fronts[faceIdx]
+      res.face.emissiveMap = res.fronts[faceIdx]
     }
 
-    const shown = (b.windup > 0 || b.throw > 0 || b.hold > 0) && b.leave < 1 && b.outro === 0
+    const shown = (b.windup > 0 || b.throw > 0 || b.hold > 0) && b.leave < 1
     group.visible = shown
     if (streak.current) streak.current.visible = false
     if (sparks.current) sparks.current.visible = false
@@ -355,9 +363,11 @@ export function ThrownCard({ fine }: { fine: boolean }) {
 
     // sound: the whoosh as it leaves the hand, the tick as it turns over (both silent unless sound is on)
     if (lastBeat.throw < 0.02 && b.throw >= 0.02) emit('curtain')
-    if (lastBeat.hold < 0.06 && b.hold >= 0.06) emit('bulb')
+    if (lastBeat.hold < 0.06 && b.hold >= 0.06 && !relay) emit('bulb')
+    if (relay && flipOf(lastBeat.swap) < 0.5 && flip >= 0.5) emit('bulb')
     lastBeat.throw = b.throw
     lastBeat.hold = b.hold
+    lastBeat.swap = b.swap
 
     camera.updateMatrixWorld()
     camQ.copy(camera.quaternion)
@@ -382,7 +392,18 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     const u = b.throw
     const h = b.hold
     let speed = 0
-    if (u <= 0) inHand(b.windup, t, pose)
+    if (relay) {
+      // the flip: one full turn about its vertical, lifting a little and swelling as it goes, landing with a
+      // small overshoot. It keeps its place on screen, so the ring can turn behind it.
+      const sw = b.swap
+      pose.pos.copy(rest)
+      const lift = Math.sin(Math.PI * clamp01(sw / 0.9))
+      pose.pos.y += lift * spot.hh * 0.06 * spot.d * tan
+      pose.yaw = Math.PI * 2 * flip
+      pose.tilt = 0.06 * lift
+      pose.roll = -0.05 * lift
+      pose.scale = 1 + 0.05 * lift
+    } else if (u <= 0) inHand(b.windup, t, pose)
     else if (h <= 0) {
       inFlight(u, pose)
       speed = smoother(u / 0.06) * (1 - smoother((u - 0.55) / 0.35))
@@ -399,7 +420,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     }
 
     // at rest it hangs in the air, breathing, and leans a little towards the pointer
-    const settled = smoother((h - CATCH * 0.7) / (1 - CATCH * 0.7)) * (calm ? 0 : 1)
+    const settled = smoother((h - CATCH * 0.7) / (1 - CATCH * 0.7)) * (calm ? 0 : 1) * (relay ? 1 - Math.sin(Math.PI * clamp01(b.swap / 0.9)) : 1)
     const lean = (calm ? 1 : settled) * (b.leave > 0 ? 1 - smoother(b.leave / 0.3) : 1)
     if (h > 0) {
       pose.pos.x += Math.sin(t * 0.7) * 0.002 * settled
@@ -458,7 +479,8 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     }
 
     // a single soft sweep of light across the print as it lands
-    const sw = clamp01((h - SHEEN_AT) / SHEEN_LEN)
+    // (and again each time it flips to the next face)
+    const sw = relay ? clamp01((b.swap - 0.62) / 0.36) : clamp01((h - SHEEN_AT) / SHEEN_LEN)
     res.sheen.uniforms.uPos.value = lerp(-0.2, 1.2, sw)
     res.sheen.uniforms.uAmt.value = sw > 0 && sw < 1 ? 0.28 * Math.sin(Math.PI * sw) : 0
     if (sheenMesh.current) sheenMesh.current.visible = res.sheen.uniforms.uAmt.value > 0.001
@@ -591,7 +613,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
 
     // the real link sits exactly over the printed button
     const link = stage.cta
-    if (link && h > CTA_AT && b.leave < 0.2) {
+    if (link && !PLAIN_CARDS && h > CTA_AT && b.leave < 0.2 && (!relay || b.swap > 0.85)) {
       px(CTA_BOX.x, CTA_BOX.y, p0)
       px(CTA_BOX.x + CTA_BOX.w, CTA_BOX.y + CTA_BOX.h, p1)
       // never smaller than a 44 px target: a small printed button gets an invisible margin round it

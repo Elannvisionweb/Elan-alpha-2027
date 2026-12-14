@@ -18,7 +18,11 @@ export default function Domains() {
   useGSAP(
     () => {
       if (prefersReducedMotion() || !hand.current) return
-      gsap.from(hand.current.querySelectorAll('.dealt'), { x: 180, y: -40, rotate: 22, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.09 })
+      const dealt = hand.current.querySelectorAll<HTMLElement>('.dealt')
+      const flips = hand.current.querySelectorAll('.pcard__flip')
+      // each card slides off the deck (the first slot), arcs over and turns face-up
+      gsap.from(dealt, { x: (i) => -i * 150, y: -70, rotate: -24, scale: 0.8, autoAlpha: 0, duration: 0.9, ease: 'expo.out', stagger: 0.12 })
+      gsap.from(flips, { rotationY: 180, duration: 0.8, ease: 'back.out(1.2)', stagger: 0.12, delay: 0.15 })
       gsap.from(hand.current.querySelectorAll('.domains__line'), { y: 18, autoAlpha: 0, duration: 0.6, ease: 'expo.out', stagger: 0.06 })
     },
     { scope: hand, dependencies: [active], revertOnUpdate: true },

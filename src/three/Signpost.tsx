@@ -17,14 +17,18 @@ const CROP_W = art.crop[0] * K
 const CROP_H = art.crop[1] * K
 const POST_X = art.post[0] * K
 const POST_R = (art.post[1] / 2) * K
+/** just over the top arrow (ABOUT), for the post without its board */
+const POST_TOP = CROP_H - art.parts.about.bbox[1] * K + 0.22
 /** where the post stands; the camera leans towards it when a sign is opened */
 export const SIGN_POS = new THREE.Vector3(4.7, STAGE_TOP, 1.05)
 export const SIGN_ROT = -0.2
 
 type PartId = keyof typeof art.parts
 
+/** the marquee board with the "25 DAYS TO GO" countdown on top of the post: taken off, the arrows stand alone */
+const SHOW_BOARD = false
 const PARTS: { id: PartId; depth: number; side: string; z: number; ticket?: TicketId }[] = [
-  { id: 'board', depth: 0.2, side: restyled ? PAL.metal : '#a8741f', z: 0.26 },
+  ...(SHOW_BOARD ? [{ id: 'board' as PartId, depth: 0.2, side: restyled ? PAL.metal : '#a8741f', z: 0.26 }] : []),
   { id: 'about', depth: 0.3, side: restyled ? shade(PAL.signal, 0.5) : '#1d5a60', z: 0.3, ticket: 'about' },
   { id: 'theme', depth: 0.16, side: restyled ? PAL.surface : '#242426', z: 0.26, ticket: 'theme' },
   { id: 'pronite', depth: 0.16, side: restyled ? PAL.surface : '#242426', z: 0.26, ticket: 'pronite' },
@@ -62,6 +66,7 @@ function paintBoard(ctx: CanvasRenderingContext2D, img: HTMLImageElement) {
   ctx.clearRect(0, 0, w, h)
   ctx.drawImage(img, 0, 0, w, h)
   const s = w / art.crop[0]
+  if (!SHOW_BOARD) return
   const { big, small } = countdown()
   const cx = 255 * s
   const cy = 181 * s
@@ -117,8 +122,12 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
       const side = new THREE.MeshStandardMaterial({ color: p.side, roughness: 0.45, metalness: 0.5 })
       return { ...p, geo: partGeometry(p.id, p.depth), mat, side }
     })
-    const post = new THREE.CylinderGeometry(POST_R, POST_R * 1.08, 4.65, 24)
-    post.translate(0, 4.65 / 2, 0)
+    const postH = SHOW_BOARD ? 4.65 : POST_TOP
+    const post = new THREE.CylinderGeometry(POST_R, POST_R * 1.08, postH, 24)
+    post.translate(0, postH / 2, 0)
+    // with the board gone the post ends in a brass ball just over the top arrow
+    const finial = new THREE.SphereGeometry(POST_R * 1.9, 20, 14)
+    finial.translate(0, postH + POST_R * 1.2, 0)
     const brass = restyled
       ? new THREE.MeshStandardMaterial({ color: PAL.metal, metalness: 0.75, roughness: 0.38, emissive: shade(PAL.metal, 0.2), emissiveIntensity: 0.5 })
       : new THREE.MeshStandardMaterial({ color: '#c88a2c', metalness: 0.75, roughness: 0.38, emissive: '#3a2004', emissiveIntensity: 0.5 })
@@ -127,7 +136,7 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
     const iron = new THREE.MeshStandardMaterial({ color: restyled ? mix(PAL.surface, PAL.metal, 0.15) : '#17110f', roughness: 0.55, metalness: 0.8 })
     const bulbGeo = new THREE.SphereGeometry(5.2 * K, 10, 8)
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
-    return { canvas, ctx, map, parts, post, brass, foot, collar, iron, bulbGeo, bulbMat }
+    return { canvas, ctx, map, parts, post, finial, brass, foot, collar, iron, bulbGeo, bulbMat }
   })
 
   // the number changes at midnight, whether or not the page has been reloaded
@@ -219,6 +228,7 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
   return (
     <group position={SIGN_POS} rotation={[0, SIGN_ROT, 0]}>
       <mesh geometry={res.post} material={res.brass} castShadow={shadows} />
+      {!SHOW_BOARD && <mesh geometry={res.finial} material={res.brass} />}
       <mesh geometry={res.foot} material={res.iron} position={[0, 0.08, 0]} castShadow={shadows} receiveShadow />
       {res.parts.map((part, i) => {
         const b = art.parts[part.id].bulbs

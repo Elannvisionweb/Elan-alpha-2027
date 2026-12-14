@@ -12,6 +12,7 @@ import HeroFallback from './HeroFallback'
 import './hero.css'
 
 const StageScene = lazy(() => import('../three/StageScene'))
+import ExploreUI, { ExploreButton } from '../explore/ExploreUI'
 /** automated screenshots (`?capture`) run on busy machines: give the GPU longer for its first frame there */
 const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 25000
 
@@ -590,6 +591,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         >
           Enter If You Dare
         </a>
+        {!useFallback && !staticStage && <ExploreButton onWarm={() => void import('../explore/ExploreMode').then((m) => m.preloadPlayer())} />}
       </div>
 
       {/* the signs on the stage, for keyboards, screen readers, small screens and the no-WebGL stage */}
@@ -628,6 +630,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         <i />
       </div>
       </div>
+      {!useFallback && <ExploreUI />}
       {!staticStage && phase === 'ready' && (
         <nav className="hero__scenes" aria-label="Scenes" data-no-drag>
           <p className="hero__act-count" aria-live="polite">
