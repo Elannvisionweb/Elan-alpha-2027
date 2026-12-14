@@ -10,7 +10,7 @@ import { stage } from '../../lib/store'
 import { bulb } from '../dread'
 import { useDisposable } from '../useDisposable'
 import { weathered } from '../weathered'
-import { reflFrag, reflVert } from './Outside'
+import { NO_MIRROR, reflFrag, reflVert } from './Outside'
 import { seesOutside } from './Zone'
 import { lure, lureAt, lureNow, PUDDLE_GLSL } from './puddles'
 import { mulberry } from './ringArt'
@@ -239,8 +239,8 @@ export function Footprints() {
   }, [res])
   return (
     <group>
-      <instancedMesh ref={boot} args={[res.geo, res.boot, res.trails.boot.length]} renderOrder={1} />
-      <instancedMesh ref={clown} args={[res.geo, res.clown, res.trails.clown.length]} renderOrder={1} />
+      <instancedMesh ref={boot} args={[res.geo, res.boot, res.trails.boot.length]} renderOrder={1} userData={NO_MIRROR} />
+      <instancedMesh ref={clown} args={[res.geo, res.clown, res.trails.clown.length]} renderOrder={1} userData={NO_MIRROR} />
     </group>
   )
 }
@@ -331,7 +331,7 @@ export function LampPosts({ quality }: { quality: Quality }) {
     const reflMat = new THREE.ShaderMaterial({
       vertexShader: reflVert,
       fragmentShader: reflFrag,
-      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.05 } },
+      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.05 }, uWater: { value: 0.8 } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -386,8 +386,8 @@ export function LampPosts({ quality }: { quality: Quality }) {
     <group>
       <mesh geometry={res.posts} material={res.postMat} />
       <instancedMesh ref={glass} args={[res.glassGeo, res.glassMat, LAMPS.length]} />
-      {rich && <instancedMesh ref={pool} args={[res.poolGeo, res.poolMat, LAMPS.length]} renderOrder={1} />}
-      {rich && <instancedMesh ref={refl} args={[res.reflGeo, res.reflMat, LAMPS.length]} frustumCulled={false} renderOrder={1} />}
+      {rich && <instancedMesh ref={pool} args={[res.poolGeo, res.poolMat, LAMPS.length]} renderOrder={1} userData={NO_MIRROR} />}
+      {rich && <instancedMesh ref={refl} args={[res.reflGeo, res.reflMat, LAMPS.length]} frustumCulled={false} renderOrder={1} userData={NO_MIRROR} />}
     </group>
   )
 }
@@ -572,16 +572,23 @@ const neonFrag = /* glsl */ `
     float k;
     vec3 c;
     if (vS >= 0.0) {
-      // spokes: a pulse of light climbs out from the hub every few seconds; some spokes are dead, one stutters
-      float dead = step(h1(vS * 3.7 + 1.0), 0.22);
-      float stutter = step(0.5, h1(vS)) * step(0.82, h1(vS + floor(uTime * 9.0)));
-      float pulse = exp(-pow(vR - fract(uTime * 0.22 + step(0.5, mod(vS, 2.0)) * 0.5), 2.0) * 70.0);
+      // spokes: a pulse of light climbs out from the hub every few seconds; some spokes are dead, one stutters.
+      // The spoke's number arrives interpolated (3.0 here, 2.99999 there): round it before hashing it, or every
+      // pixel draws its own random answer and the spoke glitters
+      float id = floor(vS + 0.5);
+      float dead = step(h1(id * 3.7 + 1.0), 0.22);
+      float stutter = step(0.5, h1(id)) * step(0.82, h1(id + floor(uTime * 9.0)));
+      float pulse = exp(-pow(vR - fract(uTime * 0.22 + step(0.5, mod(id, 2.0)) * 0.5), 2.0) * 70.0);
       k = (0.32 + 1.8 * pulse) * (1.0 - dead * 0.9) * (1.0 - stutter * 0.85);
-      c = mod(vS, 4.0) < 0.5 ? uRed : uWarm;
+      c = mod(id, 4.0) < 0.5 ? uRed : uWarm;
     } else {
       // rims: dashes chasing round, a long dead arc where the wiring burnt out
       float seg = vA * 72.0 / 6.2831853;
-      float dash = step(0.45, fract(seg - uTime * 1.2));
+      // anti-aliased against the dash's own screen size: far off, hard steps sparkle along the rim
+      float f = fract(seg - uTime * 1.2);
+      float aw = max(fwidth(seg), 1e-4);
+      float dash = clamp(min(f - 0.45, 1.0 - f) / aw + 0.5, 0.0, 1.0);
+      dash = mix(dash, 0.55, smoothstep(0.25, 0.6, aw));
       float arc = smoothstep(0.0, 0.08, abs(fract(vA / 6.2831853 + 0.15) - 0.5) - 0.12);
       float flick = 0.85 + 0.15 * sin(uTime * 23.0 + vA * 9.0);
       k = (0.25 + 0.9 * dash) * arc * flick * (vR > 0.95 ? 1.0 : 0.55);

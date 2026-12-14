@@ -1,9 +1,9 @@
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
 import { Canvas, createPortal, useFrame } from '@react-three/fiber'
-import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, HueSaturation, Noise, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
+import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { BlendFunction, SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
+import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
 import { prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
@@ -44,6 +44,8 @@ const PARAMS = typeof location !== 'undefined' ? new URLSearchParams(location.se
 const FORCED_DPR = Number(PARAMS.get('dpr')) || 0
 const FORCED_AA = PARAMS.get('aa')
 const FORCED_POST = PARAMS.get('post')
+/** dev: `?lean=nosmaa,nosharp,nobloom` drops passes from the weak tiers' post stack, to price each one */
+const LEAN_OFF = new Set(import.meta.env.DEV ? (PARAMS.get('lean') ?? '').split(',') : [])
 /** dev-only profiling aid: `?skip=sky,ground,...` leaves pieces of the midway out to measure what each costs */
 const SKIP = new Set(import.meta.env.DEV ? (PARAMS.get('skip') ?? '').split(',') : [])
 
@@ -417,7 +419,7 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
           <>
             {!SKIP.has('sky') && <NightSky />}
             {!SKIP.has('tent') && <TentExterior />}
-            {!SKIP.has('avenue') && <MidwayAvenue />}
+            {!SKIP.has('avenue') && <MidwayAvenue detail={quality !== 'low'} mirror={quality === 'high'} />}
             {!SKIP.has('banners') && <SideshowBanners />}
             {!SKIP.has('board') && <ComeBackBoard />}
             {!SKIP.has('fog') && <MidwayFog layers={quality === 'low' ? 1 : 3} />}
@@ -493,14 +495,14 @@ function LeanPost() {
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {/* crisp edges and lettering wherever the picture is drawn below the screen's own density */}
-      <Sharpen amount={0.75} />
+      {!LEAN_OFF.has('nosharp') && <Sharpen amount={0.75} />}
       {/* a small glow, so bulbs, neon and the sign read as light, not as flat white shapes */}
-      <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />
+      {!LEAN_OFF.has('nobloom') && <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />}
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
       {/* the grade's colour (no halation): per-pixel maths folded into the tone-mapping pass, so nearly free */}
       <HueSaturation saturation={LOOK.grade.sat} />
       {restyled && <Grade black={0.004} contrast={0.32} halation={0} />}
-      <SMAA ref={tuneSmaa} preset={SMAAPreset.MEDIUM} />
+      {LEAN_OFF.has('smaa') ? <SMAA ref={tuneSmaa} preset={SMAAPreset.MEDIUM} /> : !LEAN_OFF.has('nosmaa') && <FXAA />}
     </EffectComposer>
   )
 }
@@ -521,9 +523,8 @@ function FullPost({ quality }: { quality: Quality }) {
       <HueSaturation saturation={LOOK.grade.sat} />
       {restyled ? <Grade black={0.004} contrast={0.32} halation={quality === 'high' ? 0.1 : 0} /> : <BrightnessContrast brightness={LOOK.grade.brightness} contrast={LOOK.grade.contrast} />}
       <Vignette offset={0.3} darkness={LOOK.grade.vignette} />
-      {/* film grain, after the grade so it sits on top like the stock's own */}
-      {/* fine enough to read as film stock, not as the picture coming apart */}
-      {restyled && <Noise premultiply blendFunction={BlendFunction.SOFT_LIGHT} opacity={0.05} />}
+      {/* no film grain: premultiplied, it was strongest exactly on the bright neon and bulbs (glitter along the
+          wheel's spokes), and SMAA then took the grain for edges */}
       <SMAA ref={tuneSmaa} preset={rich ? SMAAPreset.ULTRA : SMAAPreset.HIGH} />
     </EffectComposer>
   )
@@ -586,7 +587,7 @@ function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boole
     // frames that missed 60Hz without falling to 40fps: a steady 45fps is still a dropped-frame look
     const slow = st.deltas.filter((x) => x > 20).length / st.deltas.length
     st.deltas.length = 0
-    if (missed > 0.05 || slow > 0.25) {
+    if (missed > 0.03 || slow > 0.25) {
       st.ceiling = Math.min(st.ceiling, level() - 0.01)
       st.cleanWindows = 0
       if (onDecline()) st.quiet = now + 2500
@@ -605,7 +606,8 @@ function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boole
 export default function StageScene({ quality, images, active, onReady, onContextLost }: StageSceneProps) {
   const textures = useImageTextures(images)
   const q = qualitySettings[quality]
-  const native = Math.min(q.stageDpr[1], window.devicePixelRatio || 1)
+  // high renders above the screen's own density (supersampling) when the GPU can afford it
+  const native = Math.min(q.stageDpr[1], (window.devicePixelRatio || 1) * (quality === 'high' ? 1.34 : 1))
   const floor = Math.min(q.stageDpr[0], native)
   const [dpr, setDpr] = useState(() => {
     if (FORCED_DPR) return FORCED_DPR

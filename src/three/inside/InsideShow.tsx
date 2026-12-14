@@ -1,5 +1,5 @@
-import { useFrame, useLoader, useThree } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { Quality } from '../../lib/device'
 import { prefersReducedMotion } from '../../lib/device'
@@ -8,304 +8,18 @@ import { LAYER } from '../show/Zone'
 import { show, TENT_R } from '../show/state'
 
 /*
- * Inside the big top, fest night: modelled on the user's key art (design-refs/inside-ref.webp). The ring is the
- * stage; either side of it stands a painted scenery flat cut from that painting (scripts/inside-flats.py), alive:
- * the aerialists swing, the clowns bob on their springs, the monkeys rock to their saxophones, the knife wheel
- * turns, and the jester breathes fire from his torch. Over it all the canopy is painted as the painting's
- * stormy red sky, strung with bulbs, with fireworks bursting under it.
+ * Inside the big top, fest night, after the user's key art (design-refs/inside-layers/circus.png): the canopy
+ * painted as the art's stormy red sky, strung with bulbs, fireworks bursting under it.
+ * The side performers (Performers.tsx) and the painted crowd (PaintedHouse.tsx) are kept but not staged.
  *
  * No real lights (a light would change the light count and recompile every shader at the door): everything that
- * glows is unlit or additive. A handful of draws in all. On the low tier the fire and fireworks are lighter.
+ * glows is unlit or additive. On the low tier the fire and fireworks are lighter.
  */
 
 const calm = typeof window !== 'undefined' && prefersReducedMotion()
 const seesInside = (camera: THREE.Camera) => camera.layers.isEnabled(LAYER.inside)
-const FIRE = new THREE.Color('#ff8a2a')
 const BULB = new THREE.Color('#fff2c8')
 const SHOW = ['#ff3d7a', '#ffb43a', '#ffe27a', '#ff6a2a', '#5cffb0', '#ffffff'].map((c) => new THREE.Color(c))
-
-/* ───────────────────────────── the painted flats ───────────────────────────── */
-
-/**
- * One moving part of a flat, in the reference painting's pixels: an ellipse (centre, radii) that sways round a
- * pivot, bobs up and down, or spins (the knife wheel). amp is radians (sway, spin speed) or a fraction of the
- * ellipse's height (bob).
- */
-type Part = { c: [number, number]; r: [number, number]; kind: 'sway' | 'bob' | 'spin'; pivot?: [number, number]; amp: number; speed: number }
-interface FlatSpec {
-  url: string
-  /** the crop in the reference painting (x0, y0, x1, y1); the flat is that crop at 1.5x */
-  crop: [number, number, number, number]
-  width: number
-  pos: [number, number, number]
-  parts: Part[]
-  /** where the jester's torch is, in reference pixels (right flat only) */
-  fire?: [number, number]
-}
-const FLATS: FlatSpec[] = [
-  {
-    url: '/assets/inside/flat-left.webp',
-    crop: [0, 0, 660, 860],
-    width: 24,
-    pos: [-29, 2.5, -24],
-    parts: [
-      // the girl on the aerial hoop, swinging from the rigging
-      { c: [445, 65], r: [62, 66], kind: 'sway', pivot: [440, 0], amp: 0.09, speed: 1.05 },
-      // the trapeze flyer
-      { c: [560, 232], r: [115, 62], kind: 'sway', pivot: [520, 110], amp: 0.05, speed: 1.3 },
-      // the umbrella dancer, swaying from her feet
-      { c: [372, 425], r: [92, 175], kind: 'sway', pivot: [380, 610], amp: 0.055, speed: 1.6 },
-      // the killer clown on his spring
-      { c: [276, 522], r: [84, 104], kind: 'bob', amp: 0.55, speed: 3.1 },
-      // the saxophone monkey rocking to the tune
-      { c: [112, 612], r: [135, 235], kind: 'sway', pivot: [120, 845], amp: 0.035, speed: 2.2 },
-      // the juggled pins
-      { c: [62, 230], r: [72, 150], kind: 'sway', pivot: [62, 230], amp: 0.14, speed: 2.6 },
-    ],
-  },
-  {
-    url: '/assets/inside/flat-right.webp',
-    crop: [1300, 0, 2000, 880],
-    width: 25.2,
-    pos: [29, 2.5, -24],
-    parts: [
-      // the bear balancing his unicycle on the wire
-      { c: [1572, 150], r: [142, 142], kind: 'sway', pivot: [1565, 292], amp: 0.07, speed: 1.25 },
-      // the knife-thrower's wheel, turning with its girl strapped on
-      { c: [1705, 365], r: [88, 166], kind: 'spin', amp: 0.35, speed: 1 },
-      // the fire-eater, leaning into each breath
-      { c: [1490, 410], r: [92, 142], kind: 'sway', pivot: [1482, 525], amp: 0.05, speed: 1.8 },
-      // hands rattling the cage bars
-      { c: [1868, 312], r: [62, 52], kind: 'bob', amp: 0.3, speed: 6.5 },
-      // the second saxophone monkey
-      { c: [1850, 600], r: [152, 250], kind: 'sway', pivot: [1850, 862], amp: 0.035, speed: 2.0 },
-      // the clown leering beside him
-      { c: [1712, 580], r: [62, 72], kind: 'bob', amp: 0.45, speed: 2.9 },
-    ],
-    fire: [1431, 283],
-  },
-]
-const PARTS = 6
-
-const flatFrag = /* glsl */ `
-  uniform sampler2D uMap;
-  uniform vec2 uSize;
-  uniform float uTime;
-  uniform float uOn;
-  uniform float uFire;
-  uniform vec2 uFirePx;
-  uniform vec4 uReg[${PARTS}];
-  uniform vec4 uMot[${PARTS}];
-  uniform float uKind[${PARTS}];
-  varying vec2 vUv;
-  vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
-  void main() {
-    vec2 px = vUv * uSize;
-    vec2 q = px;
-    for (int i = 0; i < ${PARTS}; i++) {
-      vec4 R = uReg[i];
-      vec4 M = uMot[i];
-      if (R.z <= 0.0) continue;
-      vec2 d = (px - R.xy) / R.zw;
-      float r = length(d);
-      float ph = uTime * M.w + float(i) * 1.7;
-      if (uKind[i] > 1.5) {
-        // a disc that turns: sample it turned back, so the painted wheel spins inside its own rim
-        if (r < 1.0) q = R.xy + rot(d, -uTime * M.z) * R.zw;
-      } else {
-        float w = 1.0 - smoothstep(0.5, 1.0, r);
-        if (w > 0.0) {
-          if (uKind[i] > 0.5) q.y += w * M.z * sin(ph) * R.w * 0.08;
-          else q = M.xy + rot(q - M.xy, -w * M.z * sin(ph));
-        }
-      }
-    }
-    vec4 c = texture2D(uMap, q / uSize);
-    if (c.a < 0.02) discard;
-    float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-    float sat = max(max(c.r, c.g), c.b) - min(min(c.r, c.g), c.b);
-    // the painted bulbs twinkle and chase
-    float bulb = smoothstep(0.62, 0.85, lum) * (1.0 - smoothstep(0.18, 0.42, sat));
-    float tw = 0.5 + 0.5 * sin(uTime * 3.2 + px.x * 0.045 - px.y * 0.02);
-    vec3 col = c.rgb * uOn * (1.0 + bulb * 1.6 * tw);
-    // the fire-eater's flame lights his corner of the painting
-    vec2 fd = (px - uFirePx) / uSize.y;
-    col += vec3(1.0, 0.5, 0.16) * uFire * exp(-dot(fd, fd) * 22.0) * 0.8;
-    gl_FragColor = vec4(col, c.a);
-    #include <colorspace_fragment>
-  }
-`
-
-function Flat({ spec, fire }: { spec: FlatSpec; fire: { k: number } }) {
-  const tex = useLoader(THREE.TextureLoader, spec.url)
-  const res = useDisposable(() => {
-    const [x0, y0, x1, y1] = spec.crop
-    const size = new THREE.Vector2((x1 - x0) * 1.5, (y1 - y0) * 1.5)
-    // reference pixels → flat pixels (y up)
-    const px = (x: number, y: number) => new THREE.Vector2((x - x0) * 1.5, (y1 - y0 - (y - y0)) * 1.5)
-    const reg = Array.from({ length: PARTS }, () => new THREE.Vector4())
-    const mot = Array.from({ length: PARTS }, () => new THREE.Vector4())
-    const kind = new Array(PARTS).fill(0)
-    spec.parts.slice(0, PARTS).forEach((p, i) => {
-      const c = px(p.c[0], p.c[1])
-      reg[i].set(c.x, c.y, p.r[0] * 1.5, p.r[1] * 1.5)
-      const pv = p.pivot ? px(p.pivot[0], p.pivot[1]) : c
-      mot[i].set(pv.x, pv.y, calm ? p.amp * 0.4 : p.amp, p.speed)
-      kind[i] = p.kind === 'spin' ? 2 : p.kind === 'bob' ? 1 : 0
-    })
-    const t = tex.clone()
-    t.colorSpace = THREE.SRGBColorSpace
-    t.anisotropy = 4
-    t.needsUpdate = true
-    const firePx = spec.fire ? px(spec.fire[0], spec.fire[1]) : new THREE.Vector2(-1e4, -1e4)
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-      fragmentShader: flatFrag,
-      uniforms: { uMap: { value: t }, uSize: { value: size }, uTime: { value: 0 }, uOn: { value: 1 }, uFire: { value: 0 }, uFirePx: { value: firePx }, uReg: { value: reg }, uMot: { value: mot }, uKind: { value: kind } },
-      transparent: true,
-      depthWrite: true,
-      toneMapped: false,
-      side: THREE.DoubleSide,
-    })
-    const h = (spec.width * size.y) / size.x
-    const geo = new THREE.PlaneGeometry(spec.width, h)
-    return { mat, geo, h, t }
-  })
-  useFrame(({ clock, camera }) => {
-    if (!seesInside(camera)) return
-    const u = res.mat.uniforms
-    u.uTime.value = clock.elapsedTime
-    u.uFire.value = fire.k
-    // the house lights fade a little for the acts, never to black
-    u.uOn.value = 1.05 - 0.25 * show.beat.close - 0.6 * show.cut
-  })
-  // each flat turns to face the aisle at the front of the house
-  const yaw = Math.atan2(-spec.pos[0], 45 - spec.pos[2])
-  return <mesh geometry={res.geo} material={res.mat} position={[spec.pos[0], spec.pos[1] + res.h / 2, spec.pos[2]]} rotation={[0, yaw, 0]} renderOrder={2} />
-}
-
-/* ───────────────────────────── the fire-eater's breath ───────────────────────────── */
-
-const fireVert = /* glsl */ `
-  attribute float aSeed;
-  attribute vec3 aRnd;
-  uniform float uTime;
-  uniform float uScale;
-  uniform float uMin;
-  uniform float uPeriod;
-  uniform vec3 uDir;
-  varying vec3 vC;
-  varying float vA;
-  // the breath: a swig, a blast for a second and a half, then only the torch
-  float breath(float t) {
-    float ph = mod(t, uPeriod);
-    return smoothstep(0.0, 0.12, ph) * (1.0 - smoothstep(1.25, 1.7, ph));
-  }
-  void main() {
-    float life = 0.75 + 0.5 * aRnd.x;
-    float age = mod(uTime + aSeed * 7.31, life);
-    float e = breath(uTime - age);
-    float k = age / life;
-    // in a blast the flame roars out along the breath; otherwise a small torch flame licks upwards
-    float speed = mix(1.6, 11.0, e);
-    vec3 dir = normalize(mix(vec3(0.0, 1.0, 0.0), uDir, e));
-    vec3 side = normalize(cross(dir, vec3(0.0, 0.0, 1.0)));
-    vec3 up2 = cross(side, dir);
-    float spread = (0.12 + 0.55 * k) * speed * age * mix(0.6, 1.0, e);
-    vec3 p = dir * speed * age * (1.0 - 0.3 * k)
-      + side * (aRnd.y - 0.5) * spread + up2 * (aRnd.z - 0.5) * spread * 0.6
-      + vec3(0.0, 2.2 * age * age, 0.0)
-      + vec3(sin(age * 9.0 + aSeed * 40.0), 0.0, cos(age * 7.0 + aSeed * 23.0)) * 0.25 * k * speed * 0.2;
-    // the core is white-yellow, burning to orange, red and out
-    vec3 c = mix(vec3(1.0, 0.95, 0.78) * 2.6, vec3(1.0, 0.55, 0.12) * 2.0, smoothstep(0.0, 0.3, k));
-    c = mix(c, vec3(0.75, 0.13, 0.03) * 1.2, smoothstep(0.35, 0.8, k));
-    vC = c;
-    vA = pow(1.0 - k, 1.4) * mix(0.35, 1.0, e);
-    float size = (0.18 + 1.9 * k) * mix(0.35, 1.0, e);
-    vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    gl_Position = projectionMatrix * mv;
-    gl_PointSize = max(size * uScale / max(-mv.z, 1.0), uMin);
-  }
-`
-const fireFrag = /* glsl */ `
-  varying vec3 vC;
-  varying float vA;
-  void main() {
-    float r = length(gl_PointCoord - 0.5) * 2.0;
-    float d = exp(-r * r * 3.0);
-    if (vA * d < 0.01) discard;
-    gl_FragColor = vec4(vC * d * vA * 0.85, 1.0);
-  }
-`
-const PERIOD = 5.2
-
-/** The flame, in the right flat's frame (x across the painting, y up, z out of it towards the house). */
-function FireBreath({ quality, spec, fire }: { quality: Quality; spec: FlatSpec; fire: { k: number } }) {
-  const n = quality === 'high' ? 700 : quality === 'medium' ? 420 : 220
-  const { size, viewport } = useThree()
-  const res = useDisposable(() => {
-    let s = 9
-    const rnd = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3))
-    geo.setAttribute('aSeed', new THREE.BufferAttribute(Float32Array.from({ length: n }, () => rnd()), 1))
-    geo.setAttribute('aRnd', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, () => rnd()), 3))
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: fireVert,
-      fragmentShader: fireFrag,
-      // up and to the left across the painting (the way his painted flame went), a little out towards the house
-      uniforms: { uTime: { value: 0 }, uScale: { value: 900 }, uMin: { value: 1.5 }, uPeriod: { value: PERIOD }, uDir: { value: new THREE.Vector3(-0.86, 0.42, 0.36).normalize() } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      toneMapped: false,
-    })
-    const glow = new THREE.SpriteMaterial({ map: glowTexture(), color: FIRE.clone(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false })
-    return { geo, mat, glow }
-  })
-  const sprite = useRef<THREE.Sprite>(null)
-  useFrame(({ clock, camera }) => {
-    if (!seesInside(camera)) return
-    const t = clock.elapsedTime
-    const u = res.mat.uniforms
-    u.uTime.value = t
-    u.uScale.value = size.height * viewport.dpr
-    u.uMin.value = 1.2 * viewport.dpr
-    const ph = t % PERIOD
-    const e = Math.min(1, ph / 0.12) * (1 - THREE.MathUtils.smoothstep(ph, 1.25, 1.7))
-    fire.k = 0.25 + 1.6 * e * (0.85 + 0.15 * Math.sin(t * 40))
-    res.glow.opacity = 0.35 + 0.65 * e
-    if (sprite.current) sprite.current.scale.setScalar(3 + 9 * e)
-  })
-  // the torch's place on the flat
-  const [x0, y0, x1, y1] = spec.crop
-  const w = spec.width
-  const h = (w * (y1 - y0)) / (x1 - x0)
-  const fx = ((spec.fire![0] - x0) / (x1 - x0) - 0.5) * w
-  const fy = (1 - (spec.fire![1] - y0) / (y1 - y0) - 0.5) * h
-  const yaw = Math.atan2(-spec.pos[0], 45 - spec.pos[2])
-  return (
-    <group position={[spec.pos[0], spec.pos[1] + h / 2, spec.pos[2]]} rotation={[0, yaw, 0]}>
-      <group position={[fx, fy, 0.25]}>
-        <points geometry={res.geo} material={res.mat} frustumCulled={false} renderOrder={8} />
-        <sprite ref={sprite} material={res.glow} position={[-1.2, 1, 0.3]} renderOrder={7} />
-      </group>
-    </group>
-  )
-}
-
-function glowTexture() {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const x = c.getContext('2d')!
-  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.3, 'rgba(255,255,255,0.35)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  x.fillStyle = g
-  x.fillRect(0, 0, 128, 128)
-  return new THREE.CanvasTexture(c)
-}
 
 /* ───────────────────────────── the painted sky on the canopy ───────────────────────────── */
 
@@ -567,8 +281,6 @@ function Pyro({ quality }: { quality: Quality }) {
 /* ───────────────────────────── all of it ───────────────────────────── */
 
 export function InsideShow({ quality }: { quality: Quality }) {
-  // shared between the flame and the right flat, which it lights
-  const fire = useMemo(() => ({ k: 0 }), [])
   const group = useRef<THREE.Group>(null)
   useLayoutEffect(() => {
     // drawn only from inside the tent (the Zone wrapper also tags it; this covers the first frame)
@@ -578,10 +290,6 @@ export function InsideShow({ quality }: { quality: Quality }) {
     <group ref={group}>
       <CanopySky />
       <Garlands count={quality === 'low' ? 12 : 20} />
-      {FLATS.map((f) => (
-        <Flat key={f.url} spec={f} fire={fire} />
-      ))}
-      <FireBreath quality={quality} spec={FLATS[1]} fire={fire} />
       <Pyro quality={quality} />
     </group>
   )

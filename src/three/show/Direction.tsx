@@ -95,25 +95,15 @@ export function ShowCamera() {
     if (restyled) {
       // out on the midway, down it under the gateway, through the flap, and out over the seats
       // the tween already eases in; here only an ease out, so the walk leaves at once and lands softly
-      // the scene controller paces the walk in three beats (scenes.ts FLIGHT_IN): the first half of the aisle
-      // takes you through the door, the second glides down the aisle behind the house
-      const walk = clamp01(b.aisle / 0.5)
-      const glide = clamp01((b.aisle - 0.5) / 0.5)
-      const z = b.aisle < 0.5 ? lerp(OUT_Z, TENT_R - 8, walk) : lerp(TENT_R - 8, FLIGHT_END_Z, glide)
+      const z = lerp(OUT_Z, FLIGHT_END_Z, 1 - Math.pow(1 - clamp01(b.aisle), 1.7))
       inside = 1 - smoothstep(z, TENT_R - 12, TENT_R + 4)
       const duck = Math.exp(-Math.pow((z - TENT_R) / 3, 2)) * 0.5
       // once through the door the camera lifts off the aisle, out over the heads of the house
       const lift = smoothstep(z, FLIGHT_END_Z, TENT_R - 4)
-      const climb = (1 - lift) * 1.6
+      const climb = (1 - lift) * 3.2
       v.pos.set(Math.sin(fly * 4.2) * 0.4 * (1 - fly) + (1 - lift) * 2.4, Math.min(rakeY(z), GROUND_Y) + 2.2 - duck + climb + Math.sin(fly * 22) * 0.04, z + (1 - intro) * 3)
       v.a.set(0, GROUND_Y + 5.2 + (1 - intro) * 3, TENT_R - 14)
       v.aim.set(0, DECK_Y + 2.4, 0).lerp(v.a, 1 - inside)
-      // on the glide the head turns: to the acts on the left, across the ring to the fire-eater on the right, back
-      const pan = Math.sin(glide * Math.PI * 2) * 0.46 * (1 - smoothstep(glide, 0.82, 1))
-      if (pan !== 0) {
-        v.b.subVectors(v.aim, v.pos).applyAxisAngle(THREE.Object3D.DEFAULT_UP, pan)
-        v.aim.copy(v.pos).add(v.b)
-      }
     } else {
       const z = lerp(CAM_START_Z, 30, smoother(fly))
       v.pos.set(Math.sin(fly * 5.2) * 0.34 * (1 - fly), rakeY(z) + 2.3 + Math.sin(fly * 14) * 0.05, z + (1 - intro) * 2.6)

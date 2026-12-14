@@ -60,14 +60,15 @@ export function detectQuality(): Quality {
  * because going below the layout's own resolution is what makes a canvas look pixelated.
  * `stageDpr` is the same for the landing's stage (other canvases, the campus map, keep `dpr`). Its ground runs a
  * lean shader and Sharpen + bloom run on every tier, so it stays crisp; low may dip to 0.85 because an Intel
- * UHD at 1707x950 costs ~15ms there against ~20ms at 1.0, and 60fps needs under 16.7ms.
+ * UHD at 1707x950 costs ~15ms there against ~20ms at 1.0, and 60fps needs under 16.7ms. High supersamples
+ * (up to 1.34x the screen's density, at most 2): thin wires, spokes and bulb strings stop shimmering.
  * `pixels` is the megapixel budget the stage starts at, chosen to hold about 30fps on that tier.
  * Every tier starts as close to the screen's native density as the budget allows, and the
  * runtime tuner climbs on towards native whenever the GPU has frame time to spare.
  */
 export const qualitySettings: Record<Quality, { dpr: [number, number]; stageDpr: [number, number]; pixels: number; dust: number; post: boolean; fog: boolean; shadows: boolean; practical: boolean; reflect: boolean; seatStep: number; shafts: number }> = {
   // shadows: one 2048² shadow-casting key light; other tiers use painted contact shadows
-  high: { dpr: [1, 1.75], stageDpr: [1, 1.75], pixels: 2.8, dust: 500, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
+  high: { dpr: [1, 1.75], stageDpr: [1, 2], pixels: 5, dust: 500, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
   medium: { dpr: [0.85, 1.35], stageDpr: [1, 1.5], pixels: 2.2, dust: 300, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
   low: { dpr: [0.8, 1.2], stageDpr: [0.85, 1.5], pixels: 1.7, dust: 140, post: true, fog: false, shadows: false, practical: false, reflect: false, seatStep: 1.7, shafts: 0 },
 }

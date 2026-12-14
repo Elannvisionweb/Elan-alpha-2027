@@ -1,6 +1,7 @@
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { prefersReducedMotion } from '../../lib/device'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
@@ -349,7 +350,7 @@ export function TentExterior() {
       <mesh geometry={res.valance} material={res.valMat} />
       <mesh geometry={res.kingTip} material={res.poleMat} />
       <mesh ref={flagRef} geometry={res.flag} material={res.flagMat} position={[0, PEAK + 5.8, 0]} />
-      <mesh geometry={res.spill} material={res.spillMat} position={[0, GROUND_Y + 0.04, z + 26]} renderOrder={2} />
+      <mesh geometry={res.spill} material={res.spillMat} position={[0, GROUND_Y + 0.04, z + 26]} renderOrder={2} userData={NO_MIRROR} />
       <mesh ref={figure} geometry={res.fig} material={res.figMat} position={[0.25, GROUND_Y - 0.05, z - 0.25]} scale={[2.7 * figAspect, 2.7, 1]} renderOrder={4} visible={false} />
       <pointLight position={[0, GROUND_Y + 3.4, z - 1.5]} color={PAL.lightHalo} intensity={90} distance={22} decay={2} />
     </group>
@@ -366,27 +367,49 @@ function groundTextures() {
   r.width = r.height = S
   const y = r.getContext('2d')!
   const rnd = mulberry(91)
+  // soft round grains at three scales (clods, grit, pebbles), drawn wrapped so the tile repeats without a seam.
+  // Hard 1-5px rectangles used to be magnified into visible blocks right in front of the lens.
+  // each scale is drawn sharp onto its own layer, then laid on with one blur (a canvas filter on every single
+  // grain re-blurs the whole layer per draw: thousands of full-canvas blurs). Laid nine times, offset by the
+  // tile, so the blur wraps across the edges too.
+  const layer = document.createElement('canvas')
+  layer.width = layer.height = S
+  const lx = layer.getContext('2d')!
+  const grains = (ctx: CanvasRenderingContext2D, n: number, r0: number, r1: number, cols: string[], alpha: number, blur: number) => {
+    lx.clearRect(0, 0, S, S)
+    for (let i = 0; i < n; i++) {
+      const px = rnd() * S
+      const py = rnd() * S
+      const rad = r0 + (r1 - r0) * rnd() * rnd()
+      const sq = 0.55 + 0.45 * rnd()
+      const rot = rnd() * Math.PI
+      lx.fillStyle = cols[Math.floor(rnd() * cols.length)]
+      lx.globalAlpha = alpha * (0.35 + 0.65 * rnd())
+      for (const ox of [-S, 0, S])
+        for (const oy of [-S, 0, S]) {
+          const qx = px + ox
+          const qy = py + oy
+          if (qx < -r1 || qx > S + r1 || qy < -r1 || qy > S + r1) continue
+          lx.beginPath()
+          lx.ellipse(qx, qy, rad, rad * sq, rot, 0, Math.PI * 2)
+          lx.fill()
+        }
+    }
+    lx.globalAlpha = 1
+    ctx.filter = blur ? `blur(${blur}px)` : 'none'
+    for (const ox of blur ? [-S, 0, S] : [0]) for (const oy of blur ? [-S, 0, S] : [0]) ctx.drawImage(layer, ox, oy)
+    ctx.filter = 'none'
+  }
   x.fillStyle = mix(PAL.bg, PAL.surface, 0.6)
   x.fillRect(0, 0, S, S)
-  {
-    const T = 256
-    const tile = document.createElement('canvas')
-    tile.width = tile.height = T
-    const tx = tile.getContext('2d')!
-    const light = rgba(shade(PAL.surface, 1.25), 0.5)
-    const dark = rgba(PAL.bg, 0.6)
-    for (let i = 0; i < 1700; i++) {
-      tx.fillStyle = rnd() < 0.5 ? light : dark
-      const s = 1 + rnd() * 4
-      tx.fillRect(rnd() * T, rnd() * T, s, s * (0.4 + rnd()))
-    }
-    const pat = x.createPattern(tile, 'repeat')
-    if (pat) {
-      x.fillStyle = pat
-      x.fillRect(0, 0, S, S)
-    }
-  }
+  const light = shade(PAL.surface, 1.25)
+  const lighter = shade(PAL.surface, 1.5)
+  const dark = PAL.bg
+  grains(x, 220, 18, 60, [light, dark, dark], 0.28, 10)
+  grains(x, 3200, 1.6, 6, [light, dark], 0.42, 1.2)
+  grains(x, 1400, 0.7, 2.4, [lighter, dark, light], 0.6, 0)
   // ruts down the avenue, and footprints
+  x.filter = 'blur(3px)'
   for (let i = 0; i < 6; i++) {
     x.strokeStyle = rgba(PAL.bg, 0.35)
     x.lineWidth = 6 + rnd() * 10
@@ -396,15 +419,24 @@ function groundTextures() {
     x.bezierCurveTo(x0 + (rnd() - 0.5) * 120, S * 0.3, x0 + (rnd() - 0.5) * 120, S * 0.7, x0 + (rnd() - 0.5) * 80, S)
     x.stroke()
   }
-  // roughness: dry, packed mud. The water itself is not painted here: it lies where the shared puddle field
-  // says (puddles.ts), so the ground, the reflections and the glows on the mud all agree on it
-  y.fillStyle = '#e6e6e6'
+  x.filter = 'none'
+  // roughness: dry, packed mud with smoother pebbles. The water itself is not painted here: it lies where the
+  // shared puddle field says (puddles.ts), so the ground, the reflections and the glows on the mud all agree on it
+  y.fillStyle = '#e0e0e0'
   y.fillRect(0, 0, S, S)
-  for (let i = 0; i < 3000; i++) {
-    y.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.5)' : 'rgba(170,170,170,0.5)'
-    const s2 = 2 + rnd() * 6
-    y.fillRect(rnd() * S, rnd() * S, s2, s2 * (0.5 + rnd()))
-  }
+  grains(y, 200, 18, 60, ['#ffffff', '#a8a8a8'], 0.3, 10)
+  grains(y, 3000, 1.6, 6, ['#ffffff', '#b4b4b4'], 0.45, 1.2)
+  grains(y, 1200, 0.7, 2.4, ['#8c8c8c'], 0.6, 0)
+  // the map's mean brightness (linear), so the shader can use it as a height field around 1
+  const m = document.createElement('canvas')
+  m.width = m.height = 16
+  const mx = m.getContext('2d')!
+  mx.drawImage(c, 0, 0, 16, 16)
+  const px = mx.getImageData(0, 0, 16, 16).data
+  let sum = 0
+  const lin = (v: number) => Math.pow(v / 255, 2.2)
+  for (let i = 0; i < px.length; i += 4) sum += (lin(px[i]) + lin(px[i + 1]) + lin(px[i + 2])) / 3
+  const mean = Math.max(sum / (px.length / 4), 1e-4)
   const map = new THREE.CanvasTexture(c)
   map.colorSpace = THREE.SRGBColorSpace
   const rough = new THREE.CanvasTexture(r)
@@ -413,7 +445,7 @@ function groundTextures() {
     t.repeat.set(6, 10)
     t.anisotropy = 8
   }
-  return { map, rough }
+  return { map, rough, mean }
 }
 
 /** A bulb's reflection in wet dirt: where its mirror image lands on the ground, stretched towards the camera. */
@@ -449,6 +481,7 @@ export const reflVert = /* glsl */ `
 `
 export const reflFrag = /* glsl */ `
   uniform float uK;
+  uniform float uWater;
   varying vec3 vCol;
   varying vec2 vQ;
   varying vec2 vUv;
@@ -459,7 +492,7 @@ export const reflFrag = /* glsl */ `
     float a = exp(-r2 * 3.2) * (1.0 - smoothstep(0.7, 1.0, r2));
     // only the water holds it: bright and whole in a puddle, a smear on the damp rim, nothing on dry mud
     vec2 pz = puddle(vQ);
-    a *= (0.02 + 0.8 * pz.x + 0.2 * pz.y) * (0.8 + 0.2 * sin(vUv.y * 9.0 + vQ.x * 3.0));
+    a *= (0.02 + uWater * pz.x + 0.2 * pz.y) * (0.8 + 0.2 * sin(vUv.y * 9.0 + vQ.x * 3.0));
     a *= exp(-vDist * 0.012) * smoothstep(8.0, 22.0, vDist);
     gl_FragColor = vec4(vCol * a * uK, 1.0);
   }
@@ -546,9 +579,11 @@ const STD_GROUND = typeof location !== 'undefined' && new URLSearchParams(locati
 const groundVert = /* glsl */ `
   varying vec3 vWear;
   varying vec2 vUv;
+  varying vec3 vLocal;
   #include <fog_pars_vertex>
   void main() {
     vUv = uv * vec2(6.0, 10.0);
+    vLocal = position;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vWear = w.xyz;
     vec4 mvPosition = viewMatrix * w;
@@ -568,8 +603,14 @@ function groundFrag() {
   uniform vec3 uPtP[2];
   uniform vec3 uPtC[2];
   uniform float uPtR[2];
+  uniform float uInvMean;
   varying vec3 vWear;
   varying vec2 vUv;
+  varying vec3 vLocal;
+  #ifdef MIRROR
+    uniform sampler2D uRefl;
+    uniform mat4 uReflM;
+  #endif
   #include <common>
   #include <fog_pars_fragment>
   float wHash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -583,12 +624,12 @@ function groundFrag() {
       f.z);
   }
   ${PUDDLE_GLSL}
-  // GGX highlight for an up-facing surface (the ground is flat): D * V, Schlick F with water's F0
-  vec3 ggx(vec3 L, vec3 V, float rough) {
+  // GGX highlight: D * V, Schlick F with water's F0
+  vec3 ggx(vec3 N, vec3 L, vec3 V, float rough) {
     vec3 H = normalize(L + V);
-    float nh = max(H.y, 0.0);
-    float nl = max(L.y, 0.0);
-    float nv = max(V.y, 1e-3);
+    float nh = max(dot(N, H), 0.0);
+    float nl = max(dot(N, L), 0.0);
+    float nv = max(dot(N, V), 1e-3);
     float a2 = pow4(max(rough, 0.03));
     float d = a2 / (PI * pow2(nh * nh * (a2 - 1.0) + 1.0));
     float k = a2 * 0.5;
@@ -600,27 +641,57 @@ function groundFrag() {
     vec3 q = vWear / 1.6;
     float n = 0.5 * wNoise(q) + 0.3 * wNoise(q * 2.13 + 1.7) + 0.2 * wNoise(q * 4.41 + 3.1);
     float fine = wNoise(q * 9.0);
-    vec3 alb = texture2D(uMap, vUv).rgb * uBase * mix(0.4, 1.24, n) * (0.94 + 0.12 * fine);
+    vec3 tex = texture2D(uMap, vUv).rgb;
+    float h = dot(tex, vec3(0.3333)) * uInvMean;
+    float roughT = texture2D(uRough, vUv).g;
+    vec3 V = normalize(cameraPosition - vWear);
+    float camD = length(cameraPosition - vWear);
+    #ifdef DETAIL
+      // a second, finer pass of the same dirt: grit in front of the lens instead of a magnified texture
+      vec2 dUv = vUv * 3.71 + vec2(0.31, 0.67);
+      vec3 det = texture2D(uMap, dUv).rgb;
+      float hd = dot(det, vec3(0.3333)) * uInvMean;
+      float near = smoothstep(70.0, 12.0, camD);
+      tex *= mix(1.0, clamp(hd, 0.4, 1.8), 0.5 * near);
+      h = mix(h, h * 0.5 + hd * 0.5, near);
+      roughT = mix(roughT, roughT * 0.6 + texture2D(uRough, dUv).g * 0.4, near);
+    #endif
+    vec3 alb = tex * uBase * mix(0.4, 1.24, n) * (0.94 + 0.12 * fine);
     vec2 pz = puddle(vWear.xz);
     alb *= mix(1.0, 0.5, pz.y) * mix(1.0, 0.12, pz.x);
-    float rough = clamp(texture2D(uRough, vUv).g + (fine - 0.5) * 0.2, 0.06, 1.0);
+    float rough = clamp(roughT + (fine - 0.5) * 0.2, 0.06, 1.0);
     rough = mix(rough, 0.45, pz.y);
     rough = mix(rough, 0.035, pz.x);
-    vec3 V = normalize(cameraPosition - vWear);
+    vec3 N = vec3(0.0, 1.0, 0.0);
+    #ifdef DETAIL
+      // the mud's relief from its own height (screen-space derivatives, as three's bump map does): lamp
+      // highlights break up over clods and grit instead of lying on the dirt as one flat sheet. Water stays flat.
+      {
+        vec3 dpx = dFdx(vWear);
+        vec3 dpy = dFdy(vWear);
+        float bump = 0.011 * (1.0 - pz.x) * smoothstep(55.0, 14.0, camD);
+        vec2 dh = vec2(dFdx(h), dFdy(h)) * bump;
+        vec3 r1 = cross(dpy, N);
+        vec3 r2 = cross(N, dpx);
+        float fdet = dot(dpx, r1);
+        vec3 grad = sign(fdet) * (dh.x * r1 + dh.y * r2);
+        N = normalize(abs(fdet) * N - grad);
+      }
+    #endif
     vec3 E = uAmb * (1.0 - 0.6 * pz.x);
     vec3 S = vec3(0.0);
     for (int i = 0; i < 2; i++) {
       vec3 L = uDirD[i];
-      E += uDirC[i] * max(L.y, 0.0);
-      S += uDirC[i] * ggx(L, V, rough);
+      E += uDirC[i] * max(dot(N, L), 0.0);
+      S += uDirC[i] * ggx(N, L, V, rough);
     }
     for (int i = 0; i < 2; i++) {
       vec3 L = uPtP[i] - vWear;
       float d = length(L);
       L /= d;
       vec3 c = uPtC[i] * (1.0 / max(d * d, 0.01)) * pow2(saturate(1.0 - pow4(d / uPtR[i])));
-      E += c * max(L.y, 0.0);
-      S += c * ggx(L, V, rough);
+      E += c * max(dot(N, L), 0.0);
+      S += c * ggx(N, L, V, rough);
     }
     vec3 col = E * alb * RECIPROCAL_PI + S;
     // the sky in the water: the horizon's faint fair-glow at grazing angles, cold night overhead, the moon
@@ -629,7 +700,22 @@ function groundFrag() {
     vec3 sky = mix(${v3(PAL.bg, 1.6)}, ${v3(mix(PAL.fill, PAL.lightHalo, 0.35), 0.05, true)}, graze);
     float glint = pow(max(dot(R, vec3(${moon.x.toFixed(4)}, ${moon.y.toFixed(4)}, ${moon.z.toFixed(4)})), 0.0), 900.0);
     float rip = 0.7 + 0.3 * sin(vWear.x * 7.0 + vWear.z * 5.0);
-    col += pz.x * (sky + ${v3(mix(PAL.fill, PAL.lightCore, 0.5), 1.4, true)} * glint * rip);
+    #ifdef MIRROR
+      // the real scene in the water (high tier): the tent, the sign, the bulbs and the wheel, mirrored, with a
+      // faint ripple; Fresnel makes it stronger towards the horizon. The damp rim holds a dim, broken trace of it.
+      vec4 rc = uReflM * vec4(vLocal, 1.0);
+      vec2 ripUv = vec2(wNoise(vec3(vWear.xz * 2.3, 0.0)), wNoise(vec3(vWear.xz * 2.3, 5.0))) - 0.5;
+      vec3 refl = texture2D(uRefl, rc.xy / rc.w + ripUv * 0.009).rgb;
+      float F = 0.02 + 0.98 * pow(1.0 - max(V.y, 0.0), 5.0);
+      // the pools at the camera's feet are seen steeply, and real water shows almost nothing that way: no upside-down
+      // banner at the bottom of the frame. The far pools, seen at a glance, hold the whole midway.
+      refl *= mix(0.09, 1.0, smoothstep(13.0, 34.0, camD));
+      // dark water: the lit things (bulbs, neon, the sign) carry, the dim canvas and wood sink into it
+      col += pz.x * (refl * (0.06 + 0.7 * F) * ${v3(mix(PAL.fill, PAL.lightCore, 0.2), 1.0, true)} + sky * 0.4);
+      col += pz.y * refl * 0.06 * (0.5 + fine);
+    #else
+      col += pz.x * (sky + ${v3(mix(PAL.fill, PAL.lightCore, 0.5), 1.4, true)} * glint * rip);
+    #endif
     gl_FragColor = vec4(col, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -687,15 +773,22 @@ export function glassBulbMaterial() {
 }
 
 /** The lean ground material, lit each frame from the real lights that reach the avenue (see above). */
-function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture }) {
+function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: number }, opts: { detail: boolean; mirror: boolean }) {
+  const defines: Record<string, string> = {}
+  if (opts.detail) defines.DETAIL = ''
+  if (opts.mirror) defines.MIRROR = ''
   const m = new THREE.ShaderMaterial({
     vertexShader: groundVert,
     fragmentShader: groundFrag(),
+    defines,
     uniforms: THREE.UniformsUtils.merge([
       THREE.UniformsLib.fog,
       {
         uMap: { value: null },
         uRough: { value: null },
+        uRefl: { value: null },
+        uReflM: { value: new THREE.Matrix4() },
+        uInvMean: { value: 1 / tex.mean },
         uBase: { value: new THREE.Color(shade(PAL.metal, 0.5)) },
         uAmb: { value: new THREE.Color(0.17, 0.15, 0.25) },
         uDirC: { value: [new THREE.Color(0, 0, 0), new THREE.Color(0, 0, 0)] },
@@ -750,12 +843,62 @@ function useGroundLights(mat: THREE.ShaderMaterial | null) {
   })
 }
 
+/** Tag for glows and streaks painted onto the mud: the puddles' mirror leaves them out. */
+export const NO_MIRROR = { noMirror: true }
+
+/**
+ * Keeps the puddles' mirror right: half the drawing buffer's resolution, the same camera layers as the view (the
+ * zones switch them), and anything tagged `userData.noMirror` hidden while it renders (the bulbs' fake streaks on
+ * the mud are placed for the real camera, and would land in the wrong places seen from under the ground).
+ */
+function useMirror(reflector: Reflector | null) {
+  useLayoutEffect(() => {
+    if (!reflector) return
+    const draw = reflector.onBeforeRender
+    const size = new THREE.Vector2()
+    let hide: THREE.Object3D[] | null = null
+    reflector.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
+      renderer.getDrawingBufferSize(size)
+      const w = Math.max(256, Math.round(size.x * 0.5))
+      const h = Math.max(144, Math.round(size.y * 0.5))
+      const rt = reflector.getRenderTarget()
+      if (rt.width !== w || rt.height !== h) rt.setSize(w, h)
+      reflector.getReflectionCamera(camera).layers.mask = camera.layers.mask
+      if (!hide) {
+        const found: THREE.Object3D[] = []
+        scene.traverse((o) => {
+          if (o.userData.noMirror) found.push(o)
+        })
+        hide = found
+      }
+      const was = hide.map((o) => o.visible)
+      for (const o of hide) o.visible = false
+      draw.call(this, renderer, scene, camera, geometry, material, group)
+      hide.forEach((o, i) => (o.visible = was[i]))
+    }
+    return () => {
+      reflector.onBeforeRender = draw
+    }
+  }, [reflector])
+}
+
 /** The midway: the ground, the festoons, their poles and the few real lights among the bulbs. */
-export function MidwayAvenue() {
+export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boolean; mirror?: boolean }) {
   const res = useDisposable(() => {
     const tex = groundTextures()
-    const ground = new THREE.PlaneGeometry(110, AVENUE_END - TENT_R + 20).rotateX(-Math.PI / 2)
-    const groundMat = STD_GROUND ? wetGround(weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })) : leanGround(tex)
+    const ground = new THREE.PlaneGeometry(110, AVENUE_END - TENT_R + 20)
+    const groundMat = STD_GROUND ? wetGround(weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })) : leanGround(tex, { detail, mirror })
+    // the puddles' mirror (high tier only): the ground itself is three's Reflector, so it hides itself while the
+    // mirrored scene is drawn, then draws with the lean ground shader, which reads the reflection only in water
+    let reflector: Reflector | null = null
+    if (mirror && groundMat instanceof THREE.ShaderMaterial) {
+      reflector = new Reflector(ground, { textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.002 })
+      const own = reflector.material as THREE.ShaderMaterial
+      groundMat.uniforms.uReflM.value = own.uniforms.textureMatrix.value
+      groundMat.uniforms.uRefl.value = reflector.getRenderTarget().texture
+      own.dispose()
+      reflector.material = groundMat
+    }
     // festoons: crossing the avenue in Xs between the poles, and running along each side
     const strings: THREE.Vector3[][] = []
     for (let i = 0; i < POLE_Z.length - 1; i++) {
@@ -777,7 +920,7 @@ export function MidwayAvenue() {
     const reflMat = new THREE.ShaderMaterial({
       vertexShader: reflVert,
       fragmentShader: reflFrag,
-      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.017 } },
+      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.017 }, uWater: { value: mirror ? 0.25 : 0.8 } },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -797,11 +940,12 @@ export function MidwayAvenue() {
     const bulbMat = glassBulbMaterial()
     const wireMat = new THREE.MeshStandardMaterial({ color: PAL.bg, roughness: 0.7 })
     const poleMat = weathered(new THREE.MeshStandardMaterial({ color: WOOD, roughness: 0.85 }), { scale: 0.6, mottle: 0.4, chips: 0.1, under: shade(PAL.metal, 0.6) })
-    return { tex, ground, groundMat, wire, wireMat, bulbs, nearIdx, poleGeo, poleMat, bulbGeo, bulbMat, reflGeo, reflMat }
+    return { tex, ground, groundMat, reflector, wire, wireMat, bulbs, nearIdx, poleGeo, poleMat, bulbGeo, bulbMat, reflGeo, reflMat }
   })
   const ref = useRef<THREE.InstancedMesh>(null)
   const refl = useRef<THREE.InstancedMesh>(null)
   useGroundLights(res.groundMat instanceof THREE.ShaderMaterial ? res.groundMat : null)
+  useMirror(res.reflector)
   useLayoutEffect(() => {
     const m = ref.current
     if (!m) return
@@ -866,11 +1010,15 @@ export function MidwayAvenue() {
   const avenueZ = (TENT_R + AVENUE_END) / 2 + 4
   return (
     <group>
-      <mesh geometry={res.ground} material={res.groundMat} position={[0, GROUND_Y, avenueZ]} receiveShadow />
+      {res.reflector ? (
+        <primitive object={res.reflector} position={[0, GROUND_Y, avenueZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow />
+      ) : (
+        <mesh geometry={res.ground} material={res.groundMat} position={[0, GROUND_Y, avenueZ]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow />
+      )}
       <mesh geometry={res.wire} material={res.wireMat} />
       <mesh geometry={res.poleGeo} material={res.poleMat} />
       <instancedMesh ref={ref} args={[res.bulbGeo, res.bulbMat, res.bulbs.length]} frustumCulled={false} />
-      <instancedMesh ref={refl} args={[res.reflGeo, res.reflMat, res.bulbs.length]} frustumCulled={false} renderOrder={1} />
+      <instancedMesh ref={refl} args={[res.reflGeo, res.reflMat, res.bulbs.length]} frustumCulled={false} renderOrder={1} userData={NO_MIRROR} />
       {/* one real light stands for all the bulbs (the GPU budget is a hard light count): high over the middle of
           the avenue, where it pools on the dirt and catches the banners and the props either side */}
       <pointLight position={[0, GROUND_Y + POLE_H + 3, POLE_Z[4]]} color={PAL.lightHalo} intensity={260} distance={44} decay={2} />
@@ -895,11 +1043,16 @@ const BANNERS: { art?: number; title: string; sub: string; side: -1 | 1; z: numb
 function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
   const W = 768
   const H = 1100
+  // painted at 1.5x (laid out in the 768-wide units below): the art behind it is 2048 tall, and the camera passes
+  // close enough on its way to the door to show the difference
+  const K = 1.5
   const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
+  c.width = W * K
+  c.height = H * K
   const x = c.getContext('2d')!
+  x.imageSmoothingQuality = 'high'
   const draw = () => {
+    x.setTransform(K, 0, 0, K, 0, 0)
     const rnd = mulberry(title.length * 31 + sub.length)
     const g = x.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H * 0.5, H * 0.65)
     g.addColorStop(0, shade(PAL.canvasA, 0.85))
@@ -993,7 +1146,8 @@ function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
   t.anisotropy = 8
   // the lettering needs its fonts: paint again once they are in
   document.fonts?.ready.then(() => {
-    x.clearRect(0, 0, W, H)
+    x.setTransform(1, 0, 0, 1, 0, 0)
+    x.clearRect(0, 0, c.width, c.height)
     draw()
     t.needsUpdate = true
   })
@@ -1007,7 +1161,7 @@ export function SideshowBanners() {
     const geo = new THREE.PlaneGeometry(3.2, 4.6, 8, 12)
     const mats = BANNERS.map((b) => {
       const map = paintBanner(b.art !== undefined ? (arts[b.art].image as HTMLImageElement) : null, b.title, b.sub)
-      return windy(new THREE.MeshStandardMaterial({ map, roughness: 0.92, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.1 }), 0.12, 0.7)
+      return windy(new THREE.MeshStandardMaterial({ map, roughness: 0.92, alphaTest: 0.5, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.2 }), 0.12, 0.7)
     })
     const bar = new THREE.CylinderGeometry(0.05, 0.05, 3.6, 6).rotateZ(Math.PI / 2)
     const barMat = new THREE.MeshStandardMaterial({ color: WOOD, roughness: 0.8 })
