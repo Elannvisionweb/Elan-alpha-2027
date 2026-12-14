@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { prefersReducedMotion } from '../lib/device'
+import { detectQuality, prefersReducedMotion } from '../lib/device'
 import { BOARD_Y, TICKER, type Board, type Slide } from './boards'
 import { useExplore, walk } from './store'
 
@@ -17,7 +17,7 @@ const S = 1.15
 const SCREEN_W = 960
 const SCREEN_H = 540
 /** the canvas is drawn at this multiple of its layout size so the words stay sharp up close */
-const SS = 1.6
+const SS = detectQuality() === 'high' ? 1.4 : 1
 /** the hologram's size and height above the ground, in the kiosk's own units */
 const PANEL_W = 4.3
 const PANEL_H = PANEL_W * (SCREEN_H / SCREEN_W)
@@ -26,7 +26,7 @@ const LENS_Y = 1.42
 /** seconds each slide holds */
 const HOLD = 5.2
 /** a kiosk repaints its screen only inside this distance (metres) */
-const LIVE_R = 80
+const LIVE_R = 55
 
 /* ───────────────────────── shared pieces (built once) ───────────────────────── */
 
@@ -360,7 +360,7 @@ export function Kiosk({ board }: { board: Board }) {
         screen.lastPaint = -1
       }
       const glitch = calm ? 0 : Math.max(0, 1 - (t - screen.glitchAt) / 0.28)
-      const every = glitch > 0 ? 0.04 : 0.1
+      const every = glitch > 0 ? 0.07 : 0.14
       if (screen.lastPaint < 0 || t - screen.lastPaint > every) {
         screen.lastPaint = t
         paintScreen(screen.g, board.slides[idx], { accent: board.accent, name: board.sign, t: calm ? 0 : t, slide: idx, of: board.slides.length, glitch })

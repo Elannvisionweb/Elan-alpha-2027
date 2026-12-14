@@ -17,32 +17,45 @@ const FENCE_PAD = 1.6
 const POST_GAP = 3.2
 
 function yardTexture() {
+  const S = 1024
   const c = document.createElement('canvas')
-  c.width = c.height = 512
+  c.width = c.height = S
   const g = c.getContext('2d')!
   g.fillStyle = '#0a070d'
-  g.fillRect(0, 0, 512, 512)
-  // running-bond pavers, each a slightly different dark
+  g.fillRect(0, 0, S, S)
+  // running-bond pavers, each a slightly different dark, with a faint grain
   const rows = 8
-  const h = 512 / rows
+  const h = S / rows
   let seed = 7
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
   for (let r = 0; r < rows; r++) {
     const cols = 4
-    const w = 512 / cols
+    const w = S / cols
     for (let i = 0; i <= cols; i++) {
       const x = i * w + (r % 2) * (w / 2) - w / 2
       const k = 20 + rnd() * 16
       g.fillStyle = `rgb(${k + 4},${k},${k + 10})`
-      g.fillRect(x + 2, r * h + 2, w - 4, h - 4)
+      g.fillRect(x + 4, r * h + 4, w - 8, h - 8)
       g.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.2})`
-      g.fillRect(x + 2, r * h + 2, w - 4, 3)
+      g.fillRect(x + 4, r * h + 4, w - 8, 6)
     }
   }
-  const t = new THREE.CanvasTexture(c)
+  for (let i = 0; i < 9000; i++) {
+    g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + rnd() * 0.04})`
+    g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 3, 2 + rnd() * 3)
+  }
+  // soften the stair-stepped texel edges
+  const soft = document.createElement('canvas')
+  soft.width = soft.height = S
+  const sg = soft.getContext('2d')!
+  sg.filter = 'blur(1.4px)'
+  sg.drawImage(c, 0, 0)
+  const t = new THREE.CanvasTexture(soft)
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = 16
+  t.generateMipmaps = true
+  t.minFilter = THREE.LinearMipmapLinearFilter
   return t
 }
 
@@ -57,8 +70,28 @@ export function ExploreWorld() {
     shape.lineTo(R, R)
     shape.lineTo(-R, R)
     shape.closePath()
+    // one hole: the big top's footprint joined to the avenue's own paved strip (x +-55, z 74..219), which has its own
+    // ground. Overlapping it with the yard left a seam where the yard's depth offset started to win with distance.
     const hole = new THREE.Path()
-    hole.absarc(0, 0, TENT_R + 2, 0, Math.PI * 2, true)
+    const HX = 55
+    const HZ0 = 74
+    const HZ1 = 219
+    const rr = TENT_R + 2
+    const a0 = Math.atan2(HZ0, Math.sqrt(rr * rr - HZ0 * HZ0))
+    hole.moveTo(-HX, -HZ1)
+    hole.lineTo(-HX, -HZ0)
+    hole.lineTo(-Math.sqrt(rr * rr - HZ0 * HZ0), -HZ0)
+    // round the back of the tent (x = r cos a, z = r sin a; shape-y is -z)
+    const steps = 96
+    const from = Math.PI - a0
+    const to = a0 + Math.PI * 2
+    for (let i = 1; i <= steps; i++) {
+      const a = from + ((to - from) * i) / steps
+      hole.lineTo(rr * Math.cos(a), -rr * Math.sin(a))
+    }
+    hole.lineTo(HX, -HZ0)
+    hole.lineTo(HX, -HZ1)
+    hole.closePath()
     shape.holes.push(hole)
     // the shape is in (x, y); lay it flat
     const yard = new THREE.ShapeGeometry(shape, 48)

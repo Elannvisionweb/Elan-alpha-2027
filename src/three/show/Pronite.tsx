@@ -382,13 +382,13 @@ useGLTF.preload(RIG_URL)
 /** Where things fire from, in the world, filled in once the stage model has loaded (see `prepRig`). */
 export const stageFx = { launchers: [] as THREE.Vector3[] }
 
-type Lit = { mat: THREE.MeshStandardMaterial; k: number }
+type Lit = { mat: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial; k: number; base?: THREE.Color }
 
 /**
  * Takes the stage model apart: lit materials that catch the show's colour, unlit ones for the LEDs and lenses, and
  * the named markers (moving heads, flame mouths, CO2 mouths, firework tubes) the effects hang off.
  */
-function prepRig(src: THREE.Object3D) {
+function prepRig(src: THREE.Object3D, flat: boolean) {
   const root = src.clone(true)
   const lit: Lit[] = []
   const glow = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
@@ -410,6 +410,14 @@ function prepRig(src: THREE.Object3D) {
     else if (name === 'lens') out = lensMat
     else {
       const o = m as THREE.MeshStandardMaterial
+      if (flat) {
+        // weak machines: no per-pixel lighting on the rig (the scene has a dozen lights), just its colour and the show's tint
+        const b = new THREE.MeshBasicMaterial({ color: o.color })
+        b.name = name
+        lit.push({ mat: b, k: catches[name] ?? 0.035, base: o.color.clone() })
+        cache.set(name, b)
+        return b
+      }
       const std = new THREE.MeshStandardMaterial({ color: o.color, metalness: o.metalness, roughness: o.roughness, envMapIntensity: 1.1 })
       std.name = name
       lit.push({ mat: std, k: catches[name] ?? 0.035 })
@@ -541,7 +549,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
   const nBeams = quality === 'low' ? 4 : quality === 'medium' ? 8 : 10
   const nLasers = quality === 'low' ? 0 : quality === 'medium' ? 6 : 8
   const gltf = useGLTF(RIG_URL)
-  const rig = useMemo(() => prepRig(gltf.scene), [gltf])
+  const rig = useMemo(() => prepRig(gltf.scene, quality !== 'high'), [gltf, quality])
   useEffect(
     () => () => {
       rig.lit.forEach((l) => l.mat.dispose())
@@ -811,11 +819,10 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     let fire = 0
     for (let i = 0; i < rig.flames.length; i++) fire = Math.max(fire, flameEnv(i, calm ? 0 : beat))
     for (const l of rig.lit) {
-      l.mat.emissive.copy(tmp).multiplyScalar(l.k)
-      if (fire > 0.02) {
-        l.mat.emissive.r += fire * l.k * 0.9
-        l.mat.emissive.g += fire * l.k * 0.35
-      }
+      const target = l.base ? l.mat.color.copy(l.base).multiplyScalar(0.8) : (l.mat as THREE.MeshStandardMaterial).emissive.setScalar(0)
+      target.r += tmp.r * l.k + fire * l.k * 0.9
+      target.g += tmp.g * l.k + fire * l.k * 0.35
+      target.b += tmp.b * l.k
     }
     rig.glow.color.copy(tmp).multiplyScalar(1.7 * pulseGlow(beat))
     const strobe = !calm && beat % 32 < 2 && Math.floor(beat * 4) % 2 === 0 ? 2 : 1
@@ -951,7 +958,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
       {res.crowdDown.length > 0 && <instancedMesh ref={figs} args={[res.figGeo, res.figMat, res.crowdDown.length]} />}
       {res.crowdUp.length > 0 && <instancedMesh ref={figsUp} args={[res.figUpGeo, res.figMat, res.crowdUp.length]} />}
       <instancedMesh ref={flameMesh} args={[jets.flameGeo, jets.flameMat, rig.flames.length]} frustumCulled={false} renderOrder={8} />
-      <instancedMesh ref={mistMesh} args={[jets.mistGeo, jets.mistMat, rig.co2.length]} frustumCulled={false} renderOrder={5} />
+      <instancedMesh ref={mistMesh} visible={quality !== 'low'} args={[jets.mistGeo, jets.mistMat, rig.co2.length]} frustumCulled={false} renderOrder={5} />
       <instancedMesh ref={beams} args={[res.beamGeo, res.beamMat, nBeams]} frustumCulled={false} renderOrder={6} />
       {nLasers > 0 && <instancedMesh ref={lasers} args={[res.laserGeo, res.laserMat, nLasers]} frustumCulled={false} renderOrder={6} />}
     </group>

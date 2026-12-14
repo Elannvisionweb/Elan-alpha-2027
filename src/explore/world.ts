@@ -58,6 +58,22 @@ export function addObstacle(s: Shape) {
 export const SOLID = { cell: 0.5, x0: -74, z0: -2, nx: 360, nz: 408, data: null as Uint8Array | null }
 
 export function buildSolid(root: THREE.Object3D) {
+  const it = solidSteps(root)
+  while (!it.next().done);
+}
+
+/** The same build, a few milliseconds a frame, so entering the carnival never freezes the page. */
+export function buildSolidAsync(root: THREE.Object3D) {
+  const it = solidSteps(root)
+  const tick = () => {
+    const t0 = performance.now()
+    while (performance.now() - t0 < 4) if (it.next().done) return
+    window.setTimeout(tick, 0)
+  }
+  tick()
+}
+
+function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
   const { cell, x0, z0, nx, nz } = SOLID
   const data = new Uint8Array(nx * nz)
   const lo = GROUND + 0.3
@@ -78,6 +94,7 @@ export function buildSolid(root: THREE.Object3D) {
     for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noSolid) return true
     return false
   }
+  const list: THREE.Mesh[] = []
   root.traverse((o) => {
     const m = o as THREE.Mesh
     if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || (m as THREE.InstancedMesh).isInstancedMesh || skipped(m)) return
@@ -96,7 +113,16 @@ export function buildSolid(root: THREE.Object3D) {
     const idx = geo.index
     const tris = idx ? idx.count / 3 : pos.count / 3
     if (tris > 400000) return
+    list.push(m)
+  })
+  SOLID.data = data
+  for (const m of list) {
+    const geo = m.geometry
+    const pos = geo.getAttribute('position')
+    const idx = geo.index
+    const tris = idx ? idx.count / 3 : pos.count / 3
     for (let t = 0; t < tris; t++) {
+      if (t % 4000 === 3999) yield
       a.fromBufferAttribute(pos, idx ? idx.getX(t * 3) : t * 3).applyMatrix4(m.matrixWorld)
       b.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(m.matrixWorld)
       c.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(m.matrixWorld)
@@ -117,8 +143,8 @@ export function buildSolid(root: THREE.Object3D) {
           mark(a.x + (b.x - a.x) * u + (c.x - a.x) * v, a.y + (b.y - a.y) * u + (c.y - a.y) * v, a.z + (b.z - a.z) * u + (c.z - a.z) * v)
         }
     }
-  })
-  SOLID.data = data
+    yield
+  }
 }
 
 /** push the walker out of occupied grid cells (nearest point on each cell's square) */

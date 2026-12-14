@@ -9,7 +9,7 @@ import { useExplore, walk } from './store'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
-import { addObstacle, buildSolid, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, solidAt, START, WALK_CLIP_SPEED, WALK_SPEED } from './world'
+import { addObstacle, buildSolidAsync, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, solidAt, START, WALK_CLIP_SPEED, WALK_SPEED } from './world'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -55,7 +55,7 @@ function Solids() {
   useEffect(() => {
     if (mode !== 'on' || SOLID.data) return
     const id = window.setTimeout(() => {
-      buildSolid(scene)
+      buildSolidAsync(scene)
       if (import.meta.env.DEV) (window as unknown as { __solid: typeof SOLID }).__solid = SOLID
     }, 2500)
     return () => window.clearTimeout(id)
