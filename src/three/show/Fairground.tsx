@@ -699,6 +699,8 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
       : new THREE.MeshBasicMaterial({ color: shade(PAL.canvasA, 0.16), side: THREE.DoubleSide })
     // the lit cabins: a lamp inside the car, seen through the open sides
     const glowGeo = new THREE.SphereGeometry(1.15, 8, 6).scale(1, 0.7, 1).translate(0, -2.65, 0)
+    // the visible bulb at each base lamp, so the light has a source you can see
+    const bulbGeo = new THREE.SphereGeometry(0.17, 6, 5)
     const glowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
     const neon = neonGeometry()
     const neonMat = new THREE.ShaderMaterial({
@@ -729,11 +731,13 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
       blending: THREE.AdditiveBlending,
       fog: false,
     })
-    return { iron, wheel, stand, deck, rail, timber, cabin, cabinMat, glowGeo, glowMat, neon, neonMat, haloGeo, haloMat }
+    return { iron, wheel, stand, deck, rail, timber, cabin, cabinMat, glowGeo, bulbGeo, glowMat, neon, neonMat, haloGeo, haloMat }
   })
   const spin = useRef<THREE.Group>(null)
   const cabins = useRef<THREE.InstancedMesh>(null)
   const glows = useRef<THREE.InstancedMesh>(null)
+  const boothLamp = useRef<THREE.PointLight>(null)
+  const deckLamp = useRef<THREE.PointLight>(null)
   const LIT = useMemo(() => new Set([2, 7, 12]), [])
   const SWING = 9
   useLayoutEffect(() => {
@@ -760,6 +764,18 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
     nu.uOn.value = on * (1.6 + 1.4 * surge)
     nu.uWarm.value.copy(warm)
     res.haloMat.uniforms.uC.value.copy(warm).multiplyScalar(on * (1 + surge))
+    /*
+     * The base lamps. Everything down here used to be lit by the moon alone (0.16 of a directional, from
+     * Outside), so the deck, the steps and the booth shaded almost identically whatever shape they were:
+     * relief needs a light near it to cast anything. A ticket booth has a bulb over its counter, so these
+     * are that - one at the window, one slung under the hub - and they ride the same dimmer as the neon.
+     * They sit at z 20, well short of the z > TENT_R - 6 that useGroundLights collects, so the avenue's own
+     * two point lights keep their slots in the lean ground shader.
+     */
+    const bl = boothLamp.current
+    const dl = deckLamp.current
+    if (bl) bl.intensity = 92 * on * (1 + surge * 0.7) * (0.94 + 0.06 * Math.sin(t * 11 + 1.3))
+    if (dl) dl.intensity = 46 * on * (1 + surge * 0.7)
     const c = cabins.current
     const g = glows.current
     if (!c || !g) return
@@ -788,6 +804,24 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
       <mesh geometry={res.stand} material={res.iron} />
       <mesh geometry={res.deck} material={res.timber} />
       <mesh geometry={res.rail} material={res.iron} />
+      {/*
+        * Tiered, because a point light is not local: every lit material in the outside scene recompiles to
+        * carry it, so each one is paid for by draws nowhere near the wheel. The booth lamp is the one that
+        * does the work - it is what the deck, the steps and the counter are shaded by - so medium gets it
+        * and low gets neither. The second is only a nicety, so it waits for high.
+        */}
+      {quality !== 'low' && (
+        <>
+          <pointLight ref={boothLamp} position={[7.0, 2.85, 4]} color={PAL.lightHalo} distance={27} decay={2} />
+          <mesh geometry={res.bulbGeo} material={res.glowMat} position={[7.0, 2.85, 4]} />
+        </>
+      )}
+      {quality === 'high' && (
+        <>
+          <pointLight ref={deckLamp} position={[0, 5.2, 0]} color={PAL.lightHalo} distance={21} decay={2} />
+          <mesh geometry={res.bulbGeo} material={res.glowMat} position={[0, 5.2, 0]} />
+        </>
+      )}
       <group position={[0, WHEEL.hub, 0]}>
         {quality !== 'low' && <mesh geometry={res.haloGeo} material={res.haloMat} position={[0, 0, -FACE - 1]} renderOrder={-1} />}
         <group ref={spin}>
