@@ -69,7 +69,21 @@ export function addObstacle(s: Shape) {
  * cells. Built once, in a few milliseconds, a moment after the visitor first enters explore mode. Anything
  * marked `userData.noSolid` (the player, the kiosks' own ground) is left out.
  */
+/*
+ * One grid, two bits per cell, rasterised in a single pass.
+ *   bit 1 - the walker's slab, waist height: what you bump into.
+ *   bit 2 - the slab above it, head height to five metres.
+ * Walking uses bit 1 alone, exactly as before. The camera - which used to test only the dozen hand-placed
+ * OBSTACLES and so sailed straight through every tree, booth and fence - wants BOTH bits: something standing
+ * on the ground that also reaches up to where the camera flies. That pair is the whole trick. The midway is
+ * strung with festoon cable at head height, which marks bit 2 with nothing underneath, and a low fence marks
+ * bit 1 with nothing above; neither should haul the camera in, and requiring both lets both through.
+ */
 export const SOLID = { cell: 0.5, x0: -74, z0: -2, nx: 360, nz: 408, data: null as Uint8Array | null }
+const WALK_LO = GROUND + 0.3
+const WALK_HI = GROUND + 1.9
+/** the top of the camera's slab: above this the grid knows nothing, so the camera is on its own */
+export const CAM_HI = GROUND + 5.0
 
 export function buildSolid(root: THREE.Object3D) {
   const it = solidSteps(root)
@@ -90,8 +104,8 @@ export function buildSolidAsync(root: THREE.Object3D) {
 function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
   const { cell, x0, z0, nx, nz } = SOLID
   const data = new Uint8Array(nx * nz)
-  const lo = GROUND + 0.3
-  const hi = GROUND + 1.9
+  const lo = WALK_LO
+  const hi = CAM_HI       // cull against the TALL band, or anything above head height never gets rasterised
   root.updateMatrixWorld(true)
   const a = new THREE.Vector3()
   const b = new THREE.Vector3()
@@ -102,7 +116,9 @@ function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
     if (y < lo || y > hi) return
     const i = Math.floor((x - x0) / cell)
     const j = Math.floor((z - z0) / cell)
-    if (i >= 0 && i < nx && j >= 0 && j < nz) data[j * nx + i] = 1
+    if (i < 0 || i >= nx || j < 0 || j >= nz) return
+    const k = j * nx + i
+    data[k] |= y <= WALK_HI ? 1 : 2
   }
   const skipped = (o: THREE.Object3D) => {
     for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noSolid) return true
@@ -172,7 +188,7 @@ function resolveSolid(p: { x: number; z: number }, r: number) {
   const j1 = Math.min(nz - 1, Math.floor((p.z + r - z0) / cell))
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++) {
-      if (!g[j * nx + i]) continue
+      if (!(g[j * nx + i] & 1)) continue
       const cx0 = x0 + i * cell
       const cz0 = z0 + j * cell
       const qx = Math.min(cx0 + cell, Math.max(cx0, p.x))
@@ -206,7 +222,7 @@ export function freeAt(x: number, z: number, h: number): boolean {
   if (!g) return true
   const { cell, x0, z0, nx, nz } = SOLID
   for (let j = Math.floor((z - h - z0) / cell); j <= Math.floor((z + h - z0) / cell); j++)
-    for (let i = Math.floor((x - h - x0) / cell); i <= Math.floor((x + h - x0) / cell); i++) if (i >= 0 && i < nx && j >= 0 && j < nz && g[j * nx + i]) return false
+    for (let i = Math.floor((x - h - x0) / cell); i <= Math.floor((x + h - x0) / cell); i++) if (i >= 0 && i < nx && j >= 0 && j < nz && g[j * nx + i] & 1) return false
   return true
 }
 
@@ -251,6 +267,22 @@ export function resolve(p: { x: number; z: number }, r: number) {
     }
     resolveSolid(p, r)
   }
+}
+
+/**
+ * Is anything within `margin` of (x, z) solid enough to pull the camera in: grounded AND reaching head
+ * height. Reads the mesh grid, so it sees every prop `solidAt` has never known about. Only below CAM_HI.
+ */
+export function solidNear(x: number, z: number, margin: number): boolean {
+  const g = SOLID.data
+  if (!g) return false
+  const { cell, x0, z0, nx, nz } = SOLID
+  const i0 = Math.max(0, Math.floor((x - margin - x0) / cell))
+  const i1 = Math.min(nx - 1, Math.floor((x + margin - x0) / cell))
+  const j0 = Math.max(0, Math.floor((z - margin - z0) / cell))
+  const j1 = Math.min(nz - 1, Math.floor((z + margin - z0) / cell))
+  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if ((g[j * nx + i] & 3) === 3) return true
+  return false
 }
 
 /** is the point (with a margin) inside any obstacle: used to keep the camera out of solid things */

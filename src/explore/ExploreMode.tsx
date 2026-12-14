@@ -9,7 +9,7 @@ import { useExplore, walk } from './store'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
-import { ACCEL, addObstacle, BRAKE, buildSolidAsync, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
+import { ACCEL, addObstacle, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -261,7 +261,9 @@ function Rig() {
       const px = v.target.x + v.dir.x * t
       const pz = v.target.z + v.dir.z * t
       const py = v.target.y + v.dir.y * t
-      if (py < GROUND + 0.7 || solidAt(px, pz, 0.7)) {
+      // obstacles are the dozen big landmarks; the grid is every prop in the scene, which is what the camera
+      // used to sail straight through. Above the grid's slab there is nothing to ask, so only obstacles count.
+      if (py < GROUND + 0.7 || solidAt(px, pz, 0.7) || (py < CAM_HI && solidNear(px, pz, 0.4))) {
         free = Math.max(1.6, t - (CAM_DIST / 24) * 1.6)
         break
       }
