@@ -11,13 +11,15 @@ The source is a 162k-triangle sculpt with a 1811-bone Rigify rig and 32 painted 
   * one base-colour atlas and one tangent-space normal map baked from the original (so the sculpted folds survive).
 Stage 2 (joker_lite_anim.py) adds Idle / Walk and exports the GLB.
 """
-import bpy, bmesh, math, sys
+import bpy
+import numpy as np, bmesh, math, sys
 from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if len(argv) > 0 else "joker_lite.blend"
-TRIS = int(argv[1]) if len(argv) > 1 else 16000
+TRIS = int(argv[1]) if len(argv) > 1 else 28000
 TEX = int(argv[2]) if len(argv) > 2 else 2048
+ORM = int(argv[3]) if len(argv) > 3 else 1024   # occlusion/roughness/metallic, packed R/G/B
 
 hi = bpy.data.objects["full joker body"]
 src = bpy.data.objects["rig.001"]
@@ -195,8 +197,8 @@ sc.render.bake.use_selected_to_active = True
 sc.render.bake.cage_extrusion = 0.02
 sc.render.bake.max_ray_distance = 0.06
 
-def new_target(name, color_space, alpha_fill):
-    img = bpy.data.images.new(name, TEX, TEX, alpha=False)
+def new_target(name, color_space, alpha_fill, size=None):
+    img = bpy.data.images.new(name, size or TEX, size or TEX, alpha=False)
     img.colorspace_settings.name = color_space
     img.generated_color = alpha_fill
     return img
@@ -236,8 +238,98 @@ print("baking colour…")
 bake("DIFFUSE", tex_c, pass_filter={"COLOR"})
 print("baking normal…")
 bake("NORMAL", tex_n, normal_space="TANGENT")
+
+# ───────────── bake: occlusion, roughness, metallic, packed into one R/G/B atlas ─────────────
+# Without these the whole costume shades as one plastic: silk, velvet, leather and brass all at 0.62.
+ao_img = new_target("_ao", "Non-Color", (1, 1, 1, 1), ORM)
+ro_img = new_target("_rough", "Non-Color", (0.6, 0.6, 0.6, 1), ORM)
+me_img = new_target("_metal", "Non-Color", (0, 0, 0, 1), ORM)
+tex_ao = nt.nodes.new("ShaderNodeTexImage"); tex_ao.image = ao_img
+tex_ro = nt.nodes.new("ShaderNodeTexImage"); tex_ro.image = ro_img
+tex_me = nt.nodes.new("ShaderNodeTexImage"); tex_me.image = me_img
+
+
+def to_emission(input_name):
+    """Cycles has no metallic pass: route each source material's Metallic into an Emission and bake that."""
+    saved = []
+    for m in hi.data.materials:
+        if not m or not m.use_nodes:
+            continue
+        t = m.node_tree
+        pr = next((n for n in t.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        ou = next((n for n in t.nodes if n.type == "OUTPUT_MATERIAL"), None)
+        if not pr or not ou or not ou.inputs["Surface"].links:
+            continue
+        was = ou.inputs["Surface"].links[0].from_socket
+        em = t.nodes.new("ShaderNodeEmission")
+        sock = pr.inputs[input_name]
+        if sock.links:
+            t.links.new(sock.links[0].from_socket, em.inputs["Color"])
+        else:
+            v = float(sock.default_value)
+            em.inputs["Color"].default_value = (v, v, v, 1.0)
+        t.links.new(em.outputs["Emission"], ou.inputs["Surface"])
+        saved.append((t, ou, was, em))
+    return saved
+
+
+def undo_emission(saved):
+    for t, ou, was, em in saved:
+        t.nodes.remove(em)
+        t.links.new(was, ou.inputs["Surface"])
+
+
+print("baking occlusion…")
+# AO reaches 10m by default, so on a 2.2m character every limb shadows every other and the whole costume
+# bakes down to mud. Keep it to fold-and-seam scale: this is contact shading, not lighting.
+if sc.world is None:
+    sc.world = bpy.data.worlds.new("BakeWorld")
+sc.world.light_settings.distance = 0.10
+sc.cycles.samples = 24          # AO is raytraced; 4 samples is pure noise
+bake("AO", tex_ao)
+sc.cycles.samples = 4
+print("baking roughness…")
+bake("ROUGHNESS", tex_ro)
+print("baking metallic…")
+sv = to_emission("Metallic")
+bake("EMIT", tex_me)
+undo_emission(sv)
+
+orm_img = new_target("joker_orm", "Non-Color", (1, 0.6, 0, 1), ORM)
+
+
+def red(img):
+    buf = np.empty(len(img.pixels), dtype=np.float32)
+    img.pixels.foreach_get(buf)
+    return buf.reshape(-1, 4)[:, 0]
+
+
+px = np.ones((ORM * ORM, 4), dtype=np.float32)
+px[:, 0], px[:, 1], px[:, 2] = red(ao_img), red(ro_img), red(me_img)
+orm_img.pixels.foreach_set(px.ravel())
+orm_img.update()
+print(f"ORM ao {px[:, 0].mean():.3f} rough {px[:, 1].min():.3f}..{px[:, 1].max():.3f} "
+      f"metal {px[:, 2].min():.3f}..{px[:, 2].max():.3f}")
+
+for n in (tex_ao, tex_ro, tex_me):
+    nt.nodes.remove(n)
+for i in (ao_img, ro_img, me_img):
+    bpy.data.images.remove(i)
+
+tex_o = nt.nodes.new("ShaderNodeTexImage"); tex_o.image = orm_img
+sep = nt.nodes.new("ShaderNodeSeparateColor")
+nt.links.new(tex_o.outputs["Color"], sep.inputs["Color"])
+nt.links.new(sep.outputs["Green"], bsdf.inputs["Roughness"])
+nt.links.new(sep.outputs["Blue"], bsdf.inputs["Metallic"])
+# the exporter reads occlusion off a group node with this exact name, and packs all three into one texture
+grp = bpy.data.node_groups.new("glTF Material Output", "ShaderNodeTree")
+grp.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
+gnode = nt.nodes.new("ShaderNodeGroup"); gnode.node_tree = grp
+nt.links.new(sep.outputs["Red"], gnode.inputs["Occlusion"])
+
 col_img.pack()
 nor_img.pack()
+orm_img.pack()
 
 # ───────────────────────────── the 31-bone skeleton ─────────────────────────────
 ad = bpy.data.armatures.new("JokerRig")

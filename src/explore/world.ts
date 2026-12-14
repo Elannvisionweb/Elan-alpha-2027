@@ -12,10 +12,24 @@ import { GROUND_Y, OUT_Z } from '../three/show/state'
 
 /** the character's size: the GLB is ~2.2 m with the hat; this scale makes him a figure the huge midway can hold */
 export const PLAYER_SCALE = 1.3
-/** the Walk clip was authored for 1.328 m/s at the GLB's own size (see memory: player-joker) */
-export const WALK_CLIP_SPEED = 1.328 * PLAYER_SCALE
-export const WALK_SPEED = 3.4
-export const RUN_SPEED = 7.2
+/*
+ * The clips are built around a real foot path rather than hand-keyed angles, so each one has a true stride and
+ * a true ground speed. scripts/blender/joker_lite_anim.py prints these as GAME_CONSTANTS. The game drives the
+ * clips from the stride - one shared phase, advanced at the cadence the current speed demands - instead of
+ * scaling playback, which is what stops the feet skating at any speed between a stroll and a sprint.
+ */
+export const WALK_STRIDE = 1.3913 * PLAYER_SCALE
+export const RUN_STRIDE = 3.1447 * PLAYER_SCALE
+/** the speed each clip was authored at: holding near it keeps the cadence believable */
+export const WALK_CLIP_SPEED = 1.6695 * PLAYER_SCALE
+export const RUN_CLIP_SPEED = 4.9653 * PLAYER_SCALE
+export const WALK_SPEED = 2.4
+export const RUN_SPEED = 6.4
+/** how hard he can push off, and how hard he can stop, in m/s² */
+export const ACCEL = 13
+export const BRAKE = 21
+/** the fastest the body may swing round, rad/s - a cap is what makes a turn read as a body and not a cursor */
+export const TURN_RATE = 9.0
 /** body radius used against the obstacles */
 export const PLAYER_R = 0.55
 

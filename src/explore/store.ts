@@ -70,11 +70,20 @@ export const walk = {
   z: 0,
   heading: Math.PI,
   speed: 0,
+  /** the velocity vector itself, so a change of direction costs momentum instead of snapping */
+  vx: 0,
+  vz: 0,
+  /** this frame's acceleration, which the lean and the hat spring are driven from */
+  ax: 0,
+  az: 0,
+  /** how fast the body is swinging round, rad/s */
+  turnRate: 0,
   reset() {
     this.keys.clear()
     this.yaw = 0
     this.pitch = 0.3
     this.blend = 0
     this.speed = 0
+    this.vx = this.vz = this.ax = this.az = this.turnRate = 0
   },
 }

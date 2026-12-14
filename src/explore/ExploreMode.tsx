@@ -9,7 +9,7 @@ import { useExplore, walk } from './store'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
-import { addObstacle, buildSolidAsync, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, solidAt, START, WALK_CLIP_SPEED, WALK_SPEED } from './world'
+import { ACCEL, addObstacle, BRAKE, buildSolidAsync, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -20,11 +20,6 @@ const URL = '/assets/cast/joker-player.glb'
 export const preloadPlayer = () => useGLTF.preload(URL)
 
 const { damp, lerp, clamp } = THREE.MathUtils
-const dampAngle = (a: number, b: number, lambda: number, dt: number) => {
-  let d = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI
-  if (d < -Math.PI) d += Math.PI * 2
-  return a + d * (1 - Math.exp(-lambda * dt))
-}
 
 const CAM_DIST = 7.4
 const CAM_FOV = 52
@@ -189,23 +184,49 @@ function Rig() {
     let mx = fx * iy + -fz * ix
     let mz = fz * iy + fx * ix
     const len = Math.hypot(mx, mz)
-    const want = len > 0 ? (k.has('ShiftLeft') || k.has('ShiftRight') ? RUN_SPEED : WALK_SPEED) : 0
-    if (len > 0) {
-      mx /= len
-      mz /= len
-      v.last.x = mx
-      v.last.z = mz
-      walk.heading = dampAngle(walk.heading, Math.atan2(mx, mz), 11, dt)
+    const top = k.has('ShiftLeft') || k.has('ShiftRight') ? RUN_SPEED : WALK_SPEED
+    const tx = len > 0 ? (mx / len) * top : 0
+    const tz = len > 0 ? (mz / len) * top : 0
+    // Accelerate the velocity VECTOR, not just its length. Turning then costs momentum the way it should,
+    // instead of the body snapping to a new direction while the feet carry on in the old one.
+    let dvx = tx - walk.vx
+    let dvz = tz - walk.vz
+    const dv = Math.hypot(dvx, dvz)
+    const step = (len > 0 ? ACCEL : BRAKE) * dt
+    if (dv > step && dv > 0) {
+      dvx *= step / dv
+      dvz *= step / dv
     }
-    // quick but not instant: a start and a stop with a little weight
-    walk.speed = damp(walk.speed, want, want > walk.speed ? 9 : 12, dt)
-    if (walk.speed < 0.02) walk.speed = 0
+    walk.ax = dvx / dt
+    walk.az = dvz / dt
+    walk.vx += dvx
+    walk.vz += dvz
+    walk.speed = Math.hypot(walk.vx, walk.vz)
+    if (len === 0 && walk.speed < 0.04) {
+      walk.vx = 0
+      walk.vz = 0
+      walk.speed = 0
+    }
     if (walk.speed > 0) {
-      v.pos.x = walk.x + v.last.x * walk.speed * dt
-      v.pos.z = walk.z + v.last.z * walk.speed * dt
+      // swing round towards where he is actually going: fast, but never instant, and never faster than a body can
+      let d = Math.atan2(walk.vx, walk.vz) - walk.heading
+      d = Math.atan2(Math.sin(d), Math.cos(d))
+      const rate = clamp(d * 11, -TURN_RATE, TURN_RATE) * clamp(walk.speed / 0.7, 0, 1)
+      walk.heading += rate * dt
+      walk.turnRate = damp(walk.turnRate, rate, 16, dt)
+      v.last.x = walk.vx / walk.speed
+      v.last.z = walk.vz / walk.speed
+      v.pos.x = walk.x + walk.vx * dt
+      v.pos.z = walk.z + walk.vz * dt
       resolve(v.pos, PLAYER_R)
+      // whatever a wall took, take off the velocity too, or he keeps sprinting on the spot against a fence
+      walk.vx = (v.pos.x - walk.x) / dt
+      walk.vz = (v.pos.z - walk.z) / dt
+      walk.speed = Math.hypot(walk.vx, walk.vz)
       walk.x = v.pos.x
       walk.z = v.pos.z
+    } else {
+      walk.turnRate = damp(walk.turnRate, 0, 16, dt)
     }
 
     // the nearest board in reach
@@ -254,7 +275,8 @@ function Rig() {
     v.q.setFromRotationMatrix(v.m)
     camera.position.lerp(v.want, b)
     camera.quaternion.slerp(v.q, b)
-    const fov = lerp(camera.fov, CAM_FOV, b)
+    // the view opens a little at a run: speed you feel rather than read off a number
+    const fov = lerp(camera.fov, CAM_FOV + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 5.5, b)
     if (Math.abs(camera.fov - fov) > 0.01) {
       camera.fov = fov
       camera.updateProjectionMatrix()
@@ -272,6 +294,47 @@ function Player() {
   const { actions } = useAnimations(gltf.animations, group)
   const shadow = useRef<THREE.Mesh>(null)
   const idleW = useRef(1)
+  const phase = useRef(0)
+  const lean = useRef({ x: 0, z: 0 })
+  const spring = useRef({ x: 0, z: 0, vx: 0, vz: 0 })
+  const look = useRef(0)
+  const q = useMemo(() => ({ a: new THREE.Quaternion(), b: new THREE.Quaternion(), inv: new THREE.Quaternion() }), [])
+
+  /*
+   * The nine hat bones are deliberately left unkeyed by the Blender build, so they can be sprung here from
+   * what the body is actually doing. A baked waggle cannot know the player just stopped dead or cut a corner.
+   * The swing axes are taken once, in the rest pose, as the parent-space equivalents of the world axes.
+   */
+  const hats = useMemo(() => {
+    const out: { bone: THREE.Bone; rest: THREE.Quaternion; ax: THREE.Vector3; az: THREE.Vector3; gain: number }[] = []
+    gltf.scene.traverse((o) => {
+      const bone = o as THREE.Bone
+      const m = /^hat_(?:front|side\.[LR])\.00(\d)$/.exec(bone.name)
+      if (!bone.isBone || !m || !bone.parent) return
+      bone.parent.updateWorldMatrix(true, false)
+      bone.parent.getWorldQuaternion(q.inv).invert()
+      out.push({
+        bone,
+        rest: bone.quaternion.clone(),
+        ax: new THREE.Vector3(1, 0, 0).applyQuaternion(q.inv).normalize(),
+        az: new THREE.Vector3(0, 0, 1).applyQuaternion(q.inv).normalize(),
+        gain: 0.45 + 0.4 * (Number(m[1]) - 1), // the tip swings furthest
+      })
+    })
+    return out
+  }, [gltf, q])
+
+  const head = useMemo(() => {
+    let found: { bone: THREE.Bone; up: THREE.Vector3 } | null = null
+    gltf.scene.traverse((o) => {
+      const bone = o as THREE.Bone
+      if (!bone.isBone || bone.name !== 'head' || !bone.parent || found) return
+      bone.parent.updateWorldMatrix(true, false)
+      bone.parent.getWorldQuaternion(q.inv).invert()
+      found = { bone, up: new THREE.Vector3(0, 1, 0).applyQuaternion(q.inv).normalize() }
+    })
+    return found as { bone: THREE.Bone; up: THREE.Vector3 } | null
+  }, [gltf, q])
 
   useEffect(() => {
     gltf.scene.traverse((o) => {
@@ -282,17 +345,20 @@ function Player() {
       mat.envMapIntensity = 1.35
       // the midway is dark: lift the painted colour a little so he reads against the night
       // sharper painting at the glancing angles a third-person camera sees
-      for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) if (t) t.anisotropy = 16
+      for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap]) if (t) t.anisotropy = 16
+      // the costume now carries its own roughness and occlusion, so silk, leather and braid no longer all
+      // shade as one plastic: the flat emissive lift that used to stand in for that can come back down
+      mat.aoMapIntensity = 0.85
       if (mat.map) {
         mat.emissiveMap = mat.map
         mat.emissive.set('#ffffff')
-        mat.emissiveIntensity = 0.32
+        mat.emissiveIntensity = 0.2
       }
       mat.needsUpdate = true
     })
-    actions.Idle?.reset().play()
-    actions.Walk?.reset().play()
+    for (const name of ['Idle', 'Walk', 'Run'] as const) actions[name]?.reset().play()
     actions.Walk?.setEffectiveWeight(0)
+    actions.Run?.setEffectiveWeight(0)
   }, [gltf, actions])
 
   const shadowTex = useMemo(() => {
@@ -314,18 +380,82 @@ function Player() {
     const g = group.current
     if (!g) return
     const dt = Math.min(rawDt, 1 / 20)
-    g.position.set(walk.x, GROUND, walk.z)
-    g.rotation.y = walk.heading
-    if (shadow.current) shadow.current.position.set(walk.x, GROUND + 0.04, walk.z)
+    const sp = walk.speed
     const idle = actions.Idle
     const wlk = actions.Walk
-    if (!idle || !wlk) return
-    // crossfade by speed, and match the walk clip's pace to the ground speed so the feet do not skate
-    const moving = clamp(walk.speed / 1.2, 0, 1)
-    idleW.current = damp(idleW.current, 1 - moving, 12, dt)
+    const run = actions.Run
+
+    // the acceleration, split into the body's own forward and left: everything below is driven off these two
+    const ch = Math.cos(walk.heading)
+    const sh = Math.sin(walk.heading)
+    const fwdA = walk.ax * sh + walk.az * ch
+    const sideA = walk.ax * ch - walk.az * sh
+
+    // lean into the push and bank into the turn - the bank falls out of the centripetal part of `sideA`
+    lean.current.x = damp(lean.current.x, clamp(-fwdA * 0.017, -0.18, 0.18), 7, dt)
+    lean.current.z = damp(lean.current.z, clamp(-sideA * 0.016, -0.22, 0.22), 7, dt)
+    g.position.set(walk.x, GROUND, walk.z)
+    g.rotation.set(lean.current.x, walk.heading, lean.current.z, 'YXZ')
+
+    if (shadow.current) {
+      // the shadow runs a touch ahead and tightens as he speeds up
+      const t = clamp(sp / RUN_SPEED, 0, 1)
+      shadow.current.position.set(walk.x + walk.vx * 0.05, GROUND + 0.04, walk.z + walk.vz * 0.05)
+      shadow.current.scale.setScalar(1 - t * 0.16)
+      ;(shadow.current.material as THREE.MeshBasicMaterial).opacity = 0.8 - t * 0.18
+    }
+
+    if (!idle || !wlk || !run) return
+    const k = clamp((sp - WALK_SPEED * 1.05) / (RUN_SPEED * 0.9 - WALK_SPEED * 1.05), 0, 1)
+    const rw = k * k * (3 - 2 * k)
+    const moving = clamp(sp / 0.75, 0, 1)
+    idleW.current = damp(idleW.current, 1 - moving, 14, dt)
+    /*
+     * One shared phase, advanced at the cadence this speed demands over the stride being blended towards, and
+     * both clips read at that phase. Their contact frames then line up whatever the blend is, and no amount of
+     * speed makes the feet slide - which is what the old "scale the walk clip's playback" could never manage.
+     */
+    const stride = lerp(WALK_STRIDE, RUN_STRIDE, rw)
+    phase.current = (phase.current + (sp / stride) * dt) % 1
     idle.setEffectiveWeight(idleW.current)
-    wlk.setEffectiveWeight(1 - idleW.current)
-    wlk.setEffectiveTimeScale(clamp(walk.speed / WALK_CLIP_SPEED, 0.7, 2.5))
+    wlk.setEffectiveWeight((1 - idleW.current) * (1 - rw))
+    run.setEffectiveWeight((1 - idleW.current) * rw)
+    wlk.paused = true
+    run.paused = true
+    wlk.time = phase.current * wlk.getClip().duration
+    run.time = phase.current * run.getClip().duration
+
+    // glance at whatever he is walking up to, on top of whatever the clip is doing with his head
+    let want = 0
+    if (head) {
+      let best = 14 * 14
+      for (const b of BOARDS) {
+        const dx = b.x - walk.x
+        const dz = b.z - walk.z
+        const d2 = dx * dx + dz * dz
+        if (d2 > best) continue
+        const f = dx * sh + dz * ch
+        if (f <= 0.5) continue
+        best = d2
+        want = clamp(Math.atan2(dx * ch - dz * sh, f), -0.7, 0.7)
+      }
+      look.current = damp(look.current, want, 4.5, dt)
+      if (Math.abs(look.current) > 1e-3) head.bone.quaternion.premultiply(q.a.setFromAxisAngle(head.up, look.current))
+    }
+
+    // the hat answers to what the body just did: it lags the acceleration and swings wide out of a turn
+    const sg = spring.current
+    sg.vx += (clamp(fwdA * 0.03, -0.6, 0.6) - sg.x) * 48 * dt - sg.vx * 7.5 * dt
+    sg.vz += (clamp(-sideA * 0.03, -0.6, 0.6) - sg.z) * 48 * dt - sg.vz * 7.5 * dt
+    sg.x += sg.vx * dt
+    sg.z += sg.vz * dt
+    // plus a nod on every footfall, so the bells stay alive at a steady pace too
+    const bob = Math.sin(phase.current * Math.PI * 4) * 0.045 * moving * (0.6 + 0.8 * rw)
+    for (const h of hats) {
+      q.a.setFromAxisAngle(h.ax, (sg.x + bob) * h.gain)
+      q.b.setFromAxisAngle(h.az, sg.z * h.gain)
+      h.bone.quaternion.copy(h.rest).premultiply(q.b).premultiply(q.a)
+    }
   })
 
   return (
