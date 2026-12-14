@@ -601,12 +601,22 @@ const neonFrag = /* glsl */ `
 /** Huge against the moon on the right, turning very slowly; its lights half dead, three cabins lit, one swinging. */
 export function FerrisWheel({ quality }: { quality: Quality }) {
   const res = useDisposable(() => {
-    // far off and backlit by the moon: a silhouette, so unlit (a lit material here costs a light upload per draw)
-    const iron = new THREE.MeshBasicMaterial({ color: shade(IRON, 0.6) })
+    /*
+     * This used to be unlit: it was only ever seen at 150 m, backlit by the moon, so a silhouette was both
+     * honest and cheap. Explore mode put the player underneath it, where flat shading turned all the rim,
+     * spoke and lattice detail into one papery cut-out. It is lit and weathered ironwork now - three draws,
+     * so the light uploads are affordable - and stays a cheap silhouette on low.
+     */
+    const lit = quality !== 'low'
+    const iron = lit
+      ? weathered(new THREE.MeshStandardMaterial({ color: IRON, roughness: 0.66, metalness: 0.5 }), { scale: 0.45, mottle: 0.55, chips: 0.22, under: '#4a2a18' })
+      : new THREE.MeshBasicMaterial({ color: shade(IRON, 0.6) })
     const wheel = wheelGeometry()
     const stand = standGeometry()
     const cabin = cabinGeometry()
-    const cabinMat = new THREE.MeshBasicMaterial({ color: shade(PAL.canvasA, 0.16), side: THREE.DoubleSide })
+    const cabinMat = lit
+      ? weathered(new THREE.MeshStandardMaterial({ color: PAL.canvasA, roughness: 0.8, metalness: 0.06, side: THREE.DoubleSide }), { scale: 0.8, mottle: 0.5, chips: 0.16, under: '#3a2416' })
+      : new THREE.MeshBasicMaterial({ color: shade(PAL.canvasA, 0.16), side: THREE.DoubleSide })
     // the lit cabins: a lamp inside the car, seen through the open sides
     const glowGeo = new THREE.SphereGeometry(1.15, 8, 6).scale(1, 0.7, 1).translate(0, -2.65, 0)
     const glowMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })

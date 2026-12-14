@@ -48,14 +48,14 @@ export const domains: Domain[] = [
     name: 'Competitions',
     tagline: 'National Arenas of Skill & Innovation',
     description: 'Curating national-level technical tournaments, cultural battles, robotics challenges, and high-stakes competitions.',
-    heads: heads('Competitions Head', 'Anushka Gupta', 'Gourish Dusa'),
+    heads: heads('Competitions Head', 'Anushka Gupta', 'Gouresh Dusa'),
   },
   {
     id: 'creatives',
     name: 'Creatives',
     tagline: 'Design Language, Artistry & Visual Identity',
     description: 'Crafting festival visual aesthetics, branding, campus decor, installations, and digital creative assets.',
-    heads: heads('Creatives Head', 'Swara Ashok', 'Aman Krishna Marandi'),
+    heads: heads('Creatives Head', 'Aman Krishna Marandi'),
   },
   {
     id: 'events',
@@ -83,14 +83,14 @@ export const domains: Domain[] = [
     name: 'Production & Pronites',
     tagline: 'Mega Concerts, Sound Engineering & Stage Craft',
     description: 'Executing high-octane celebrity concert nights, arena sound design, lighting rigs, and professional artist hospitality.',
-    heads: heads('Production & Pronites Head', 'Shreesh Kumar'),
+    heads: heads('Production & Pronites Head', 'Shresth Kumar'),
   },
   {
     id: 'sponsorship',
     name: 'Sponsorship',
     tagline: 'Corporate Alliances & Strategic Capital',
     description: 'Securing major industry partnerships, brand sponsorships, co-branding activations, and long-term benefactor relations.',
-    heads: heads('Sponsorship Head', 'Shreedhanvi Yadlapally', 'Ameye Khonde', 'Satya Chopra'),
+    heads: heads('Sponsorship Head', 'Shreedhanvi Yadlapally', 'Ameya Khonde', 'Satya Chopra'),
   },
   {
     id: 'web',
