@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react'
-import { fest } from '../data/fest'
-import { competitionCategories, competitions, competitionsIntro } from '../data/pages/competitions'
+import { useEffect, useMemo, useRef } from 'react'
 import { Link } from '../lib/router'
-import { BOARDS } from './boards'
+import { BOARDS, type StationId } from './boards'
+import { panelFor } from './panels'
 import { useExplore } from './store'
 import './explore.css'
 
@@ -31,6 +30,7 @@ export default function ExploreUI() {
   const openPanel = useExplore((s) => s.openPanel)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const board = BOARDS.find((b) => b.id === near)
+  const content = useMemo(() => (panel ? panelFor(panel as StationId) : null), [panel])
 
   useEffect(() => {
     if (panel) closeBtn.current?.focus()
@@ -71,51 +71,52 @@ export default function ExploreUI() {
         </button>
       )}
 
-      {panel === 'competitions' && (
+      {content && (
         <div className="explore__veil" onPointerDown={(e) => e.target === e.currentTarget && closePanel()}>
           <article className="explore-panel" role="dialog" aria-modal="true" aria-labelledby="ex-title">
             <header className="explore-panel__head">
-              <p className="explore-panel__kicker">The Midway Notice · {fest.datesLabel}</p>
+              <p className="explore-panel__kicker">{content.kicker}</p>
               <h2 id="ex-title" className="explore-panel__title">
-                {competitionsIntro.title}
+                {content.title}
               </h2>
-              <p className="explore-panel__script">{competitionsIntro.script}</p>
+              <p className="explore-panel__script">{content.script}</p>
             </header>
-            <p className="explore-panel__lede">{competitionsIntro.intro}</p>
+            <p className="explore-panel__lede">{content.lede}</p>
             <div className="explore-panel__cats">
-              {competitionCategories.map((c) => (
-                <section key={c.id} className="explore-panel__cat">
-                  <h3>{c.label}</h3>
-                  <p>{c.blurb}</p>
-                  <ul>
-                    {competitions
-                      .filter((x) => x.category === c.id)
-                      .map((x) => (
-                        <li key={x.id}>
-                          <span>{x.placeholder ? 'To be announced' : x.title}</span>
-                          {x.registerUrl ? (
-                            <a href={x.registerUrl} target="_blank" rel="noreferrer">
-                              Register ↗
+              {content.cards.map((c) => (
+                <section key={c.title} className="explore-panel__cat">
+                  <h3>{c.title}</h3>
+                  {c.sub && <p className="explore-panel__sub">{c.sub}</p>}
+                  {c.body && <p className="explore-panel__body">{c.body}</p>}
+                  {c.items && (
+                    <ul>
+                      {c.items.map((x) => (
+                        <li key={x.text}>
+                          <span>{x.text}</span>
+                          {x.href ? (
+                            <a href={x.href} target="_blank" rel="noreferrer">
+                              {x.hrefLabel ?? 'Open ↗'}
                             </a>
                           ) : (
-                            <em>Soon</em>
+                            x.note && <em>{x.note}</em>
                           )}
                         </li>
                       ))}
-                  </ul>
+                    </ul>
+                  )}
                 </section>
               ))}
             </div>
             <footer className="explore-panel__foot">
               <Link
-                to="/competitions"
+                to={content.page.to}
                 className="explore-panel__link"
                 onClick={() => {
                   closePanel()
                   useExplore.getState().exit()
                 }}
               >
-                Open the full competitions page →
+                {content.page.label} →
               </Link>
               <button ref={closeBtn} className="explore-panel__close" onClick={closePanel}>
                 Back to the midway <kbd>E</kbd>

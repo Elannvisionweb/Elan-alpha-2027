@@ -5,9 +5,9 @@ html[data-explore='1'] .hero__overlay,
 html[data-explore='1'] .hero__scenes,
 html[data-explore='1'] .nav,
 html[data-explore='1'] .hero__fade {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
+  opacity: 0 !important; /* GSAP leaves inline opacity:1 on these */
+  visibility: hidden !important;
+  pointer-events: none !important;
   transition: opacity 0.5s var(--ease-out), visibility 0s linear 0.5s;
 }
 html[data-explore='1'] .hero__stage {
@@ -221,7 +221,7 @@ html[data-explore='1'] .hero__stage {
 }
 .explore-panel__cats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: clamp(10px, 1.6vw, 20px);
 }
 .explore-panel__cat {
@@ -306,4 +306,17 @@ html[data-explore='1'] .hero__stage {
   .explore__loading {
     animation: none;
   }
+}
+
+.explore-panel__sub {
+  font-size: var(--t-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e8c76a;
+}
+.explore-panel__body {
+  margin-top: 6px;
+  color: var(--text-dim);
+  font-size: var(--t-sm, 0.9rem);
+  line-height: 1.55;
 }

@@ -1,3 +1,4 @@
+import * as THREE from 'three'
 import { GROUND_Y, OUT_Z } from '../three/show/state'
 
 /*
@@ -47,6 +48,128 @@ export function addObstacle(s: Shape) {
   if (!OBSTACLES.some((o) => o.name === s.name)) OBSTACLES.push(s)
 }
 
+/*
+ * The fairground's props (booths, trucks, poles, barricades, hay, the stage's stalls) come from several models,
+ * so their collision is read from what is actually drawn: every upright, opaque face between knee and head
+ * height in the live scene is sampled into a 0.5 m occupancy grid, and the walker is pushed out of occupied
+ * cells. Built once, in a few milliseconds, a moment after the visitor first enters explore mode. Anything
+ * marked `userData.noSolid` (the player, the kiosks' own ground) is left out.
+ */
+export const SOLID = { cell: 0.5, x0: -74, z0: -2, nx: 360, nz: 408, data: null as Uint8Array | null }
+
+export function buildSolid(root: THREE.Object3D) {
+  const { cell, x0, z0, nx, nz } = SOLID
+  const data = new Uint8Array(nx * nz)
+  const lo = GROUND + 0.3
+  const hi = GROUND + 1.9
+  root.updateMatrixWorld(true)
+  const a = new THREE.Vector3()
+  const b = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  const ab = new THREE.Vector3()
+  const ac = new THREE.Vector3()
+  const mark = (x: number, y: number, z: number) => {
+    if (y < lo || y > hi) return
+    const i = Math.floor((x - x0) / cell)
+    const j = Math.floor((z - z0) / cell)
+    if (i >= 0 && i < nx && j >= 0 && j < nz) data[j * nx + i] = 1
+  }
+  const skipped = (o: THREE.Object3D) => {
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noSolid) return true
+    return false
+  }
+  root.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || (m as THREE.InstancedMesh).isInstancedMesh || skipped(m)) return
+    const mat = m.material as THREE.Material | THREE.Material[]
+    const one = Array.isArray(mat) ? mat[0] : mat
+    // light pools, fog sheets, halos: drawn, but nothing to bump into
+    if (!one || one.transparent || !one.depthWrite || one.blending === THREE.AdditiveBlending) return
+    const geo = m.geometry
+    const pos = geo.getAttribute('position')
+    if (!pos) return
+    if (!geo.boundingBox) geo.computeBoundingBox()
+    const wb = geo.boundingBox!.clone().applyMatrix4(m.matrixWorld)
+    if (wb.max.y < lo || wb.min.y > hi) return
+    // the big top is a circle of its own, and nothing inside it is reachable
+    if (Math.hypot((wb.min.x + wb.max.x) / 2, (wb.min.z + wb.max.z) / 2) < 84 && wb.max.x - wb.min.x < 170) return
+    const idx = geo.index
+    const tris = idx ? idx.count / 3 : pos.count / 3
+    if (tris > 400000) return
+    for (let t = 0; t < tris; t++) {
+      a.fromBufferAttribute(pos, idx ? idx.getX(t * 3) : t * 3).applyMatrix4(m.matrixWorld)
+      b.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(m.matrixWorld)
+      c.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(m.matrixWorld)
+      if (Math.max(a.y, b.y, c.y) < lo || Math.min(a.y, b.y, c.y) > hi) continue
+      // upright faces only: floors, lids and ground sheets are not walls
+      ab.subVectors(b, a)
+      ac.subVectors(c, a)
+      const ny = Math.abs(ab.z * ac.x - ab.x * ac.z)
+      const len = ab.cross(ac).length()
+      if (len > 1e-9 && ny / len > 0.75) continue
+      const e = Math.max(a.distanceTo(b), b.distanceTo(c), c.distanceTo(a))
+      if (e > 40) continue // a sheet that long is a festoon or a banner, not a wall
+      const n = Math.max(1, Math.ceil(e / (cell * 0.5)))
+      for (let i = 0; i <= n; i++)
+        for (let j = 0; j <= n - i; j++) {
+          const u = i / n
+          const v = j / n
+          mark(a.x + (b.x - a.x) * u + (c.x - a.x) * v, a.y + (b.y - a.y) * u + (c.y - a.y) * v, a.z + (b.z - a.z) * u + (c.z - a.z) * v)
+        }
+    }
+  })
+  SOLID.data = data
+}
+
+/** push the walker out of occupied grid cells (nearest point on each cell's square) */
+function resolveSolid(p: { x: number; z: number }, r: number) {
+  const g = SOLID.data
+  if (!g) return
+  const { cell, x0, z0, nx, nz } = SOLID
+  const i0 = Math.max(0, Math.floor((p.x - r - x0) / cell))
+  const i1 = Math.min(nx - 1, Math.floor((p.x + r - x0) / cell))
+  const j0 = Math.max(0, Math.floor((p.z - r - z0) / cell))
+  const j1 = Math.min(nz - 1, Math.floor((p.z + r - z0) / cell))
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      if (!g[j * nx + i]) continue
+      const cx0 = x0 + i * cell
+      const cz0 = z0 + j * cell
+      const qx = Math.min(cx0 + cell, Math.max(cx0, p.x))
+      const qz = Math.min(cz0 + cell, Math.max(cz0, p.z))
+      const dx = p.x - qx
+      const dz = p.z - qz
+      const d = Math.hypot(dx, dz)
+      if (d < r) {
+        if (d > 1e-6) {
+          p.x = qx + (dx / d) * r
+          p.z = qz + (dz / d) * r
+        } else {
+          // centre inside the cell: leave by the nearest edge
+          const l = p.x - cx0
+          const rr = cx0 + cell - p.x
+          const t = p.z - cz0
+          const bt = cz0 + cell - p.z
+          const m = Math.min(l, rr, t, bt)
+          if (m === l) p.x = cx0 - r
+          else if (m === rr) p.x = cx0 + cell + r
+          else if (m === t) p.z = cz0 - r
+          else p.z = cz0 + cell + r
+        }
+      }
+    }
+}
+
+/** is the square of half-size `h` around (x, z) free of occupied cells (used to place kiosks) */
+export function freeAt(x: number, z: number, h: number): boolean {
+  const g = SOLID.data
+  if (!g) return true
+  const { cell, x0, z0, nx, nz } = SOLID
+  for (let j = Math.floor((z - h - z0) / cell); j <= Math.floor((z + h - z0) / cell); j++)
+    for (let i = Math.floor((x - h - x0) / cell); i <= Math.floor((x + h - x0) / cell); i++) if (i >= 0 && i < nx && j >= 0 && j < nz && g[j * nx + i]) return false
+  return true
+}
+
 /** push a point of radius `r` out of every obstacle and back inside the walkable rectangle */
 export function resolve(p: { x: number; z: number }, r: number) {
   p.x = Math.min(BOUNDS.x1 - r, Math.max(BOUNDS.x0 + r, p.x))
@@ -86,6 +209,7 @@ export function resolve(p: { x: number; z: number }, r: number) {
         }
       }
     }
+    resolveSolid(p, r)
   }
 }
 

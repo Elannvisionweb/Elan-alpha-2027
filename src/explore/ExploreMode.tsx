@@ -2,10 +2,14 @@ import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { prefersReducedMotion } from '../lib/device'
-import { BOARD_Y, BOARDS, REACH, type Board } from './boards'
+import { BOARDS, REACH } from './boards'
+import { ExploreWorld } from './ExploreWorld'
+import { Kiosk, KIOSK_HALF } from './Kiosk'
 import { useExplore, walk } from './store'
-import { addObstacle, GROUND, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, solidAt, START, WALK_CLIP_SPEED, WALK_SPEED } from './world'
+
+// dev only: lets a test script teleport the player (window.__walk.x = …)
+if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
+import { addObstacle, buildSolid, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, solidAt, START, WALK_CLIP_SPEED, WALK_SPEED } from './world'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -36,10 +40,27 @@ export default function ExploreMode() {
           <Player />
         </Suspense>
       )}
-      {mode !== 'off' && BOARDS.map((b) => <BoardMesh key={b.id} board={b} />)}
+      <Solids />
+      {mode !== 'off' && <ExploreWorld />}
+      {mode !== 'off' && BOARDS.map((b) => <Kiosk key={b.id} board={b} />)}
       {mode !== 'off' && import.meta.env.DEV && new URLSearchParams(location.search).has('explore-debug') && <DebugShapes />}
     </>
   )
+}
+
+/** the props' collision, read from the live scene a moment after entry, once the models are in (see world.ts) */
+function Solids() {
+  const scene = useThree((s) => s.scene)
+  const mode = useExplore((s) => s.mode)
+  useEffect(() => {
+    if (mode !== 'on' || SOLID.data) return
+    const id = window.setTimeout(() => {
+      buildSolid(scene)
+      if (import.meta.env.DEV) (window as unknown as { __solid: typeof SOLID }).__solid = SOLID
+    }, 2500)
+    return () => window.clearTimeout(id)
+  }, [mode, scene])
+  return null
 }
 
 function Loading() {
@@ -55,6 +76,8 @@ function Loading() {
 function Rig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const dom = useThree((s) => s.gl.domElement)
+  const getThree = useThree((s) => s.get)
+  if (import.meta.env.DEV) (window as unknown as { __three: unknown }).__three = getThree
   const v = useMemo(() => ({ target: new THREE.Vector3(), want: new THREE.Vector3(), dir: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), look: new THREE.Vector3(), pos: { x: 0, z: 0 }, camDist: CAM_DIST, last: { x: 0, z: -1 } }), [])
   const placed = useRef(false)
 
@@ -131,7 +154,7 @@ function Rig() {
 
   // boards stop the walker
   useEffect(() => {
-    for (const b of BOARDS) addObstacle({ kind: 'b', x: b.x, z: b.z, hx: 2.7, hz: 0.7, yaw: b.yaw, name: `board:${b.id}` })
+    for (const b of BOARDS) addObstacle({ kind: 'b', x: b.x, z: b.z, hx: KIOSK_HALF.hx, hz: KIOSK_HALF.hz, yaw: b.yaw, name: `board:${b.id}` })
   }, [])
 
   useFrame((_, rawDt) => {
@@ -305,7 +328,7 @@ function Player() {
 
   return (
     <>
-      <group ref={group} scale={PLAYER_SCALE}>
+      <group ref={group} scale={PLAYER_SCALE} userData={{ noSolid: true }}>
         <primitive object={gltf.scene} />
       </group>
       <mesh ref={shadow} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
@@ -313,130 +336,6 @@ function Player() {
         <meshBasicMaterial map={shadowTex} transparent depthWrite={false} opacity={0.8} />
       </mesh>
     </>
-  )
-}
-
-/* ───────────────────────── the board ───────────────────────── */
-
-const SCALE_B = 1.4
-
-function boardTexture(sign: string, sub: string, ready: () => void) {
-  const c = document.createElement('canvas')
-  c.width = 1024
-  c.height = 700
-  const tex = new THREE.CanvasTexture(c)
-  tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 8
-  const paint = () => {
-    const g = c.getContext('2d')!
-    // aged cream paper under a burgundy header
-    const paper = g.createLinearGradient(0, 0, 0, 700)
-    paper.addColorStop(0, '#e9dcc0')
-    paper.addColorStop(1, '#cdbb97')
-    g.fillStyle = paper
-    g.fillRect(0, 0, 1024, 700)
-    for (let i = 0; i < 700; i++) {
-      g.fillStyle = `rgba(${90 + (i % 7) * 4},60,30,${0.015 + ((i * 37) % 10) / 700})`
-      g.fillRect((i * 97) % 1024, (i * 53) % 700, 40 + (i % 90), 2)
-    }
-    g.fillStyle = '#5d1620'
-    g.fillRect(0, 0, 1024, 250)
-    g.strokeStyle = '#c9a24a'
-    g.lineWidth = 6
-    g.strokeRect(22, 22, 980, 656)
-    g.lineWidth = 2
-    g.strokeRect(38, 38, 948, 624)
-    g.textAlign = 'center'
-    g.fillStyle = '#e8c76a'
-    g.font = '30px "Dm Sans Variable", "DM Sans", sans-serif'
-    g.fillText('· · ·   THE MIDWAY NOTICE   · · ·', 512, 90)
-    g.fillStyle = '#f4e6c4'
-    g.font = '104px "Pirata One", "Rye", Georgia, serif'
-    g.fillText(sign.toUpperCase(), 512, 200)
-    g.fillStyle = '#4a1520'
-    g.font = 'italic 60px "Cormorant Garamond", Georgia, serif'
-    g.fillText(sub, 512, 360)
-    g.fillStyle = '#7a5a2a'
-    g.font = '34px "DM Sans Variable", "DM Sans", sans-serif'
-    g.fillText('STEP UP AND READ THE BILL', 512, 470)
-    g.fillStyle = '#5d1620'
-    g.font = '90px Georgia, serif'
-    g.fillText('✦', 512, 590)
-    tex.needsUpdate = true
-    ready()
-  }
-  paint()
-  // the site's display fonts load lazily: repaint once they are in
-  void Promise.all([document.fonts.load('104px "Pirata One"'), document.fonts.load('italic 60px "Cormorant Garamond"')]).then(paint, () => {})
-  return tex
-}
-
-function BoardMesh({ board }: { board: Board }) {
-  const lamp = useRef<THREE.Mesh>(null)
-  const marker = useRef<THREE.Mesh>(null)
-  const tex = useMemo(() => boardTexture(board.sign, board.sub, () => {}), [board])
-  useEffect(() => () => tex.dispose(), [tex])
-  const wood = useMemo(() => new THREE.MeshStandardMaterial({ color: '#3a2417', roughness: 0.85, metalness: 0, emissive: '#2a170c', emissiveIntensity: 0.6 }), [])
-  const brass = useMemo(() => new THREE.MeshStandardMaterial({ color: '#c99a3e', roughness: 0.35, metalness: 0.9, emissive: '#5a3c10', emissiveIntensity: 0.5 }), [])
-  const glow = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffcf86', toneMapped: false }), [])
-  const halo = useMemo(() => new THREE.MeshBasicMaterial({ color: '#ffb35c', transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), [])
-  useEffect(
-    () => () => {
-      wood.dispose()
-      brass.dispose()
-      glow.dispose()
-      halo.dispose()
-    },
-    [wood, brass, glow, halo],
-  )
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    const near = useExplore.getState().near === board.id
-    if (lamp.current) lamp.current.scale.setScalar(1 + Math.sin(t * 7.3) * 0.03 + Math.sin(t * 13.1) * 0.02)
-    if (marker.current && !prefersReducedMotion()) {
-      marker.current.position.y = 5.7 + Math.sin(t * 2.2) * 0.18
-      marker.current.rotation.y = t * 1.2
-      marker.current.visible = !near
-    }
-  })
-  return (
-    <group position={[board.x, BOARD_Y, board.z]} rotation={[0, board.yaw, 0]} scale={SCALE_B}>
-      {/* two posts and a cap */}
-      <mesh position={[-1.7, 1.7, 0]} material={wood}>
-        <boxGeometry args={[0.2, 3.4, 0.2]} />
-      </mesh>
-      <mesh position={[1.7, 1.7, 0]} material={wood}>
-        <boxGeometry args={[0.2, 3.4, 0.2]} />
-      </mesh>
-      <mesh position={[0, 3.52, 0.05]} material={wood}>
-        <boxGeometry args={[4.1, 0.22, 0.42]} />
-      </mesh>
-      <mesh position={[0, 3.66, 0.05]} material={brass}>
-        <boxGeometry args={[4.2, 0.06, 0.46]} />
-      </mesh>
-      {/* the board: a frame and the painted face */}
-      <mesh position={[0, 1.95, 0]} material={wood}>
-        <boxGeometry args={[3.6, 2.5, 0.16]} />
-      </mesh>
-      <mesh position={[0, 1.95, 0.085]}>
-        <planeGeometry args={[3.36, 2.3]} />
-        <meshBasicMaterial map={tex} color="#d8d0c0" />
-      </mesh>
-      {/* a lantern on a bracket, with its halo */}
-      <mesh position={[-1.7, 3.85, 0.3]} material={brass}>
-        <cylinderGeometry args={[0.03, 0.03, 0.5, 6]} />
-      </mesh>
-      <mesh ref={lamp} position={[-1.7, 3.5, 0.45]} material={glow}>
-        <sphereGeometry args={[0.16, 12, 10]} />
-      </mesh>
-      <mesh position={[-1.7, 3.5, 0.45]} material={halo}>
-        <sphereGeometry args={[0.62, 12, 10]} />
-      </mesh>
-      {/* a gold diamond turning above it, so the board reads from far down the road */}
-      <mesh ref={marker} position={[0, 5.7, 0.1]} material={glow}>
-        <octahedronGeometry args={[0.34, 0]} />
-      </mesh>
-    </group>
   )
 }
 
