@@ -122,13 +122,13 @@
 	"bufferViews":[
 		{
 			"buffer":0,
-			"byteLength":19793,
+			"byteLength":19799,
 			"byteOffset":0
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":19796,
+			"byteLength":19800,
 			"uri":"IITH_Campus_Overview_sp0p1.bin"
 		}
 	]

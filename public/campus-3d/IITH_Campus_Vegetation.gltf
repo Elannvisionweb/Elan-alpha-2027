@@ -612,73 +612,73 @@
 		{
 			"bufferView":8,
 			"componentType":5126,
-			"count":27,
+			"count":25,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":9,
 			"componentType":5126,
-			"count":27,
+			"count":25,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":10,
 			"componentType":5126,
-			"count":27,
+			"count":25,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":11,
 			"componentType":5126,
-			"count":558,
+			"count":556,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":12,
 			"componentType":5126,
-			"count":558,
+			"count":556,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":13,
 			"componentType":5126,
-			"count":558,
+			"count":556,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":14,
 			"componentType":5126,
-			"count":5203,
+			"count":5182,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":15,
 			"componentType":5126,
-			"count":5203,
+			"count":5182,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":16,
 			"componentType":5126,
-			"count":5203,
+			"count":5182,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":17,
 			"componentType":5126,
-			"count":2680,
+			"count":2672,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":18,
 			"componentType":5126,
-			"count":2680,
+			"count":2672,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":19,
 			"componentType":5126,
-			"count":2680,
+			"count":2672,
 			"type":"VEC3"
 		}
 	],
@@ -725,68 +725,68 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":324,
+			"byteLength":300,
 			"byteOffset":31824
 		},
 		{
 			"buffer":0,
-			"byteLength":432,
-			"byteOffset":32148
+			"byteLength":400,
+			"byteOffset":32124
 		},
 		{
 			"buffer":0,
-			"byteLength":324,
-			"byteOffset":32580
+			"byteLength":300,
+			"byteOffset":32524
 		},
 		{
 			"buffer":0,
-			"byteLength":6696,
-			"byteOffset":32904
+			"byteLength":6672,
+			"byteOffset":32824
 		},
 		{
 			"buffer":0,
-			"byteLength":8928,
-			"byteOffset":39600
+			"byteLength":8896,
+			"byteOffset":39496
 		},
 		{
 			"buffer":0,
-			"byteLength":6696,
-			"byteOffset":48528
+			"byteLength":6672,
+			"byteOffset":48392
 		},
 		{
 			"buffer":0,
-			"byteLength":62436,
-			"byteOffset":55224
+			"byteLength":62184,
+			"byteOffset":55064
 		},
 		{
 			"buffer":0,
-			"byteLength":83248,
-			"byteOffset":117660
+			"byteLength":82912,
+			"byteOffset":117248
 		},
 		{
 			"buffer":0,
-			"byteLength":62436,
-			"byteOffset":200908
+			"byteLength":62184,
+			"byteOffset":200160
 		},
 		{
 			"buffer":0,
-			"byteLength":32160,
-			"byteOffset":263344
+			"byteLength":32064,
+			"byteOffset":262344
 		},
 		{
 			"buffer":0,
-			"byteLength":42880,
-			"byteOffset":295504
+			"byteLength":42752,
+			"byteOffset":294408
 		},
 		{
 			"buffer":0,
-			"byteLength":32160,
-			"byteOffset":338384
+			"byteLength":32064,
+			"byteOffset":337160
 		}
 	],
 	"buffers":[
 		{
-			"byteLength":370544,
+			"byteLength":369224,
 			"uri":"IITH_Campus_Vegetation.bin"
 		}
 	]

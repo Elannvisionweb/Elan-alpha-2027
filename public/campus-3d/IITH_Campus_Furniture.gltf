@@ -6508,19 +6508,19 @@
 		{
 			"bufferView":93,
 			"componentType":5126,
-			"count":625,
+			"count":624,
 			"type":"VEC3"
 		},
 		{
 			"bufferView":94,
 			"componentType":5126,
-			"count":625,
+			"count":624,
 			"type":"VEC4"
 		},
 		{
 			"bufferView":95,
 			"componentType":5126,
-			"count":625,
+			"count":624,
 			"type":"VEC3"
 		},
 		{
@@ -7220,208 +7220,208 @@
 		},
 		{
 			"buffer":0,
-			"byteLength":7500,
+			"byteLength":7488,
 			"byteOffset":259800
 		},
 		{
 			"buffer":0,
-			"byteLength":10000,
-			"byteOffset":267300
+			"byteLength":9984,
+			"byteOffset":267288
 		},
 		{
 			"buffer":0,
-			"byteLength":7500,
-			"byteOffset":277300
+			"byteLength":7488,
+			"byteOffset":277272
 		},
 		{
 			"buffer":0,
 			"byteLength":72,
-			"byteOffset":284800
+			"byteOffset":284760
 		},
 		{
 			"buffer":0,
 			"byteLength":96,
-			"byteOffset":284872
+			"byteOffset":284832
 		},
 		{
 			"buffer":0,
 			"byteLength":72,
-			"byteOffset":284968
+			"byteOffset":284928
 		},
 		{
 			"buffer":0,
 			"byteLength":1416,
-			"byteOffset":285040
+			"byteOffset":285000
 		},
 		{
 			"buffer":0,
 			"byteLength":1888,
-			"byteOffset":286456
+			"byteOffset":286416
 		},
 		{
 			"buffer":0,
 			"byteLength":1416,
-			"byteOffset":288344
+			"byteOffset":288304
 		},
 		{
 			"buffer":0,
 			"byteLength":1140,
-			"byteOffset":289760
+			"byteOffset":289720
 		},
 		{
 			"buffer":0,
 			"byteLength":1520,
-			"byteOffset":290900
+			"byteOffset":290860
 		},
 		{
 			"buffer":0,
 			"byteLength":1140,
-			"byteOffset":292420
+			"byteOffset":292380
 		},
 		{
 			"buffer":0,
 			"byteLength":1320,
-			"byteOffset":293560
+			"byteOffset":293520
 		},
 		{
 			"buffer":0,
 			"byteLength":1760,
-			"byteOffset":294880
+			"byteOffset":294840
 		},
 		{
 			"buffer":0,
 			"byteLength":1320,
-			"byteOffset":296640
+			"byteOffset":296600
 		},
 		{
 			"buffer":0,
 			"byteLength":1464,
-			"byteOffset":297960
+			"byteOffset":297920
 		},
 		{
 			"buffer":0,
 			"byteLength":1952,
-			"byteOffset":299424
+			"byteOffset":299384
 		},
 		{
 			"buffer":0,
 			"byteLength":1464,
-			"byteOffset":301376
+			"byteOffset":301336
 		},
 		{
 			"buffer":0,
 			"byteLength":1416,
-			"byteOffset":302840
+			"byteOffset":302800
 		},
 		{
 			"buffer":0,
 			"byteLength":1888,
-			"byteOffset":304256
+			"byteOffset":304216
 		},
 		{
 			"buffer":0,
 			"byteLength":4152,
-			"byteOffset":306144
+			"byteOffset":306104
 		},
 		{
 			"buffer":0,
 			"byteLength":5536,
-			"byteOffset":310296
+			"byteOffset":310256
 		},
 		{
 			"buffer":0,
 			"byteLength":4152,
-			"byteOffset":315832
+			"byteOffset":315792
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":319984
+			"byteOffset":319944
 		},
 		{
 			"buffer":0,
 			"byteLength":768,
-			"byteOffset":320560
+			"byteOffset":320520
 		},
 		{
 			"buffer":0,
 			"byteLength":576,
-			"byteOffset":321328
+			"byteOffset":321288
 		},
 		{
 			"buffer":0,
 			"byteLength":1968,
-			"byteOffset":321904
+			"byteOffset":321864
 		},
 		{
 			"buffer":0,
 			"byteLength":2624,
-			"byteOffset":323872
+			"byteOffset":323832
 		},
 		{
 			"buffer":0,
 			"byteLength":1968,
-			"byteOffset":326496
+			"byteOffset":326456
 		},
 		{
 			"buffer":0,
 			"byteLength":48,
-			"byteOffset":328464
+			"byteOffset":328424
 		},
 		{
 			"buffer":0,
 			"byteLength":64,
-			"byteOffset":328512
+			"byteOffset":328472
 		},
 		{
 			"buffer":0,
 			"byteLength":48,
-			"byteOffset":328576
+			"byteOffset":328536
 		},
 		{
 			"buffer":0,
 			"byteLength":2244,
-			"byteOffset":328624
+			"byteOffset":328584
 		},
 		{
 			"buffer":0,
 			"byteLength":2992,
-			"byteOffset":330868
+			"byteOffset":330828
 		},
 		{
 			"buffer":0,
 			"byteLength":2244,
-			"byteOffset":333860
+			"byteOffset":333820
 		},
 		{
 			"buffer":0,
 			"byteLength":684,
-			"byteOffset":336104
+			"byteOffset":336064
 		},
 		{
 			"buffer":0,
 			"byteLength":912,
-			"byteOffset":336788
+			"byteOffset":336748
 		},
 		{
 			"buffer":0,
 			"byteLength":684,
-			"byteOffset":337700
+			"byteOffset":337660
 		},
 		{
 			"buffer":0,
 			"byteLength":22296,
-			"byteOffset":338384
+			"byteOffset":338344
 		},
 		{
 			"buffer":0,
 			"byteLength":29728,
-			"byteOffset":360680
+			"byteOffset":360640
 		},
 		{
 			"buffer":0,
 			"byteLength":22296,
-			"byteOffset":390408
+			"byteOffset":390368
 		}
 	],
 	"samplers":[
@@ -7432,7 +7432,7 @@
 	],
 	"buffers":[
 		{
-			"byteLength":412704,
+			"byteLength":412664,
 			"uri":"IITH_Campus_Furniture.bin"
 		}
 	]
