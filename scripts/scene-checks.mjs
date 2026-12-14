@@ -60,11 +60,11 @@ const settled = (page) => page.waitForFunction(() => !window.__elan.scenes.getSt
   await page.keyboard.press('ArrowDown')
   await settled(page)
   ok('arrow down = next scene', (await sceneOf(page)).scene === 3)
-  ok('hash follows the scene', (await page.evaluate(() => location.hash)) === '#act-clown')
+  ok('hash follows the scene', (await page.evaluate(() => location.hash)) === '#act-jester')
   // dots
   await page.click('.hero__scenes li:last-child button')
   await settled(page)
-  ok('dot jumps to a scene', (await sceneOf(page)).scene === 6)
+  ok('dot jumps to a scene', (await sceneOf(page)).scene === 5)
   // release to the page, then come back
   await page.waitForTimeout(250)
   await page.mouse.wheel(0, 120)
@@ -75,14 +75,14 @@ const settled = (page) => page.waitForFunction(() => !window.__elan.scenes.getSt
   await page.waitForTimeout(300)
   await page.mouse.wheel(0, -120)
   await settled(page)
-  ok('scrolling back up re-enters at the last act', (await sceneOf(page)).scene === 5 && !(await sceneOf(page)).released, `scene ${(await sceneOf(page)).scene}`)
+  ok('scrolling back up re-enters at the last act', (await sceneOf(page)).scene === 4 && !(await sceneOf(page)).released, `scene ${(await sceneOf(page)).scene}`)
   ok('no errors', errors.length === 0, errors.slice(0, 2).join(' | '))
   await ctx.close()
 }
 {
   const { page, ctx } = await open({}, '#act-jester')
   await page.waitForTimeout(500)
-  ok('deep link opens the act', (await sceneOf(page)).scene === 4)
+  ok('deep link opens the act', (await sceneOf(page)).scene === 3)
   await ctx.close()
 }
 {

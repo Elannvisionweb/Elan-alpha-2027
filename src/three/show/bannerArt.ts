@@ -10,9 +10,9 @@ import { mulberry } from './ringArt'
 
 export const TITLES: Record<PerformerId, [string, string]> = {
   ringmaster: ['THE RINGMASTER', 'he never left'],
-  clown: ['THE MAN WHO', 'laughed too long'],
-  jester: ['THE TWO-FACED', 'both of them smile'],
-  magician: ['THE VANISHING MAN', 'see him go'],
+  clown: ['THREE FACES', 'one ball, no net'],
+  jester: ['THE HANGED FOOL', 'he never lets go'],
+  magician: ['THE PARROT QUEEN', 'she flies, you fall'],
 }
 
 /** grommets along the top hem, as fractions of the banner's width */

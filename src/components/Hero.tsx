@@ -582,7 +582,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       <div className="hero__ctas">
         <a
           className="btn ticket-btn"
-          href="#ring"
+          href="#act-ringmaster"
           onClick={(e) => {
             e.preventDefault()
             if (staticStage) scrollToTarget('#story')

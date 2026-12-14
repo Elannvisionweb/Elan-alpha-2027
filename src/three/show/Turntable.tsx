@@ -8,6 +8,9 @@ import { Instances, type Placement } from '../Instances'
 import { useDisposable } from '../useDisposable'
 import { weathered } from '../weathered'
 import { CAROUSEL_CANOPY, CarouselCore } from './CarouselCore'
+import { Aerialist } from './Aerialist'
+import { Trapeze } from './Trapeze'
+import { Balancer } from './Balancer'
 import { PaintedBanner } from './PaintedBanner'
 import { restyled } from '../look'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
@@ -257,7 +260,18 @@ export function Turntable({ shadows, fine = true, hiRes = true }: { shadows: boo
               <mesh geometry={res.plinth} material={res.tub} position={[px, 0, pz]} />
               <mesh geometry={res.contactGeo} material={res.contactMat} position={[px, 0.18, pz]} />
               <group position={[0, 0.17, 0]}>
-                <PaintedBanner id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
+                {/* act II is the three-faced clown on his ball (Balancer.tsx), act III the jester hanging in his hoop
+                    (Aerialist.tsx), act IV the parrot ringmistress on her trapeze (Trapeze.tsx); the ringmaster is a
+                    cut-out projection */}
+                {card.performer === 'clown' ? (
+                  <Balancer id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
+                ) : card.performer === 'jester' ? (
+                  <Aerialist id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
+                ) : card.performer === 'magician' ? (
+                  <Trapeze id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
+                ) : (
+                  <PaintedBanner id={card.performer} index={i} angle={ANGLES[i]} fine={fine} hiRes={hiRes} />
+                )}
               </group>
             </group>
           )

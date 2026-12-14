@@ -33,6 +33,9 @@ export function Director() {
   return null
 }
 
+/** how far right of the performer the close shot moves (metres at 16:9), so the performer sits left of the card */
+const CARD_SHIFT = 1.95
+
 /** per-frame camera facts other parts of the show read (written by ShowCamera) */
 export const flight = { flap: 0 }
 
@@ -138,9 +141,11 @@ export function ShowCamera() {
         v.a.set(m.x + 0.5, m.y + 2.6, m.z + 8.2)
         v.b.set(m.x + 0.5, m.y + 0.4, m.z - 1)
       } else if (restyled) {
-        // the projection about 70% of the frame's height, its title clear of the nav, the card to its right
-        v.a.set(m.x - 0.95, m.y + 2.1, m.z + 10)
-        v.b.set(m.x + 1.3, m.y + 2.15, m.z - 0.4)
+        // the projection about 70% of the frame's height, its title clear of the nav, off in the left third so the
+        // card holds the middle of the frame
+        const off = CARD_SHIFT * Math.min(1, aspect / 1.78)
+        v.a.set(m.x - 0.95 + off, m.y + 2.1, m.z + 11.6)
+        v.b.set(m.x + 1.3 + off, m.y + 2.15, m.z - 0.4)
       } else {
         v.a.set(m.x - 0.95, m.y + 1.25, m.z + 7.3)
         v.b.set(m.x + 1.42, m.y + 1.62, m.z - 0.4)

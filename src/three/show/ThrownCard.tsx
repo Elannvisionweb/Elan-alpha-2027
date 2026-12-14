@@ -89,8 +89,8 @@ function sheet(dir: 1 | -1) {
 const fromScreen = (x: number, y: number, dist: number, tan: number, aspect: number, out: THREE.Vector3) => out.set(x * tan * aspect * dist, y * tan * dist, -dist)
 
 /**
- * Where the card comes to rest, on screen (NDC) and in depth. Desktop: right of the performer, 82% of the
- * screen's height (it carries the event's text), clear of the scene dots. Phone: the lower half, as wide as it can be
+ * Where the card comes to rest, on screen (NDC) and in depth. Desktop: the card is the point of the scene, so it
+ * sits in the middle, 90% of the screen's height (it carries the event's text), with the performer off to its left. Phone: the lower half, as wide as it can be
  * inside the margins.
  */
 function restSpot(tan: number, aspect: number) {
@@ -100,13 +100,13 @@ function restSpot(tan: number, aspect: number) {
     // as big as fits: 52% of the height, and no wider than 84% of the width
     d = Math.max(H / (2 * tan * 0.52), W / (2 * tan * aspect * 0.84))
   } else {
-    d = Math.max(H / (2 * tan * 0.82), W / (2 * tan * aspect * 0.5))
+    d = Math.max(H / (2 * tan * 0.9), W / (2 * tan * aspect * 0.62))
   }
   const hw = W / (2 * d * tan * aspect)
   const hh = H / (2 * d * tan)
   // portrait: left of the scene dots on the right edge, sitting on a bottom margin
-  const x = portrait ? -0.06 : Math.min(0.45, 0.82 - hw)
-  const y = portrait ? -1 + 0.07 + hh : -0.04
+  const x = portrait ? -0.06 : Math.min(0.1, 0.82 - hw)
+  const y = portrait ? -1 + 0.07 + hh : -0.06
   return { x, y, d, hh }
 }
 

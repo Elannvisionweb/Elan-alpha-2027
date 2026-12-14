@@ -28,8 +28,8 @@ const ROMAN = ['I', 'II', 'III', 'IV']
 const NAMES = ['Ringmaster', 'Clown', 'Jester', 'Magician']
 
 export const SCENES: Scene[] = [
+  // no stop on the empty ring: the first scroll flies in through the door and straight into act I's throw
   { id: 'gate', label: 'Outside', hash: '', p: 0 },
-  { id: 'ring', label: 'Enter', hash: 'ring', p: RESTING_PROGRESS },
   ...ACTS.map((id, i) => ({ id, label: `${ROMAN[i]} ${NAMES[i]}`, hash: `act-${id}`, p: holdProgress(i), act: i })),
   { id: 'exit', label: 'Curtain', hash: 'exit', p: 1 },
 ]
@@ -96,10 +96,13 @@ export function goToScene(i: number, instant = false) {
   useScenes.setState({ scene: i, playing: true })
   // sound (silent unless the visitor turned it on): the flight in and the walk out whoosh; an act opens
   // on the buzz of the house dying, and its banner lands with a tick
-  if (i === 1 || i === LAST) emit('curtain')
-  else if (target.act === 0 && cur < i) {
-    emit('blackout')
-    window.setTimeout(() => emit('bulb'), (ACT_TIMING.FIRST_TURN + ACT_TIMING.APPROACH * 0.65) * 1000)
+  const FLIGHT = 3.2
+  const fromOutside = target.act === 0 && stage.show < RESTING_PROGRESS - 1e-6
+  if (i === LAST || fromOutside) emit('curtain')
+  if (target.act === 0 && cur < i) {
+    const lead = fromOutside ? FLIGHT * 1000 : 0
+    window.setTimeout(() => emit('blackout'), lead)
+    window.setTimeout(() => emit('bulb'), lead + (ACT_TIMING.FIRST_TURN + ACT_TIMING.APPROACH * 0.65) * 1000)
   }
   const forward = target.p >= stage.show
   const dist = Math.abs(target.p - stage.show)
@@ -110,6 +113,8 @@ export function goToScene(i: number, instant = false) {
     // The swap leg eases itself, so the ring starts heavy and lands on its mark
     const a = target.act
     const T = ACT_TIMING
+    // from outside: the flight in through the door first (quick to leave, easing onto the ring), then the act
+    if (fromOutside) tl.to(stage, { show: RESTING_PROGRESS, duration: FLIGHT * (1 - stage.show / RESTING_PROGRESS), ease: 'power2.inOut' })
     const legs: [number, number][] =
       a === 0
         ? [
@@ -129,9 +134,6 @@ export function goToScene(i: number, instant = false) {
       if (p > stage.show + 1e-6) tl.to(stage, { show: p, duration: (d * (p - Math.max(prev, stage.show))) / Math.max(1e-6, p - prev), ease: 'none' })
       prev = p
     }
-  } else if (forward && i === 1) {
-    // into the circus: one continuous flight, quick to leave, gentle to land
-    tl.to(stage, { show: target.p, duration: 3.2, ease: 'power2.inOut' })
   } else {
     tl.to(stage, { show: target.p, duration: Math.min(3.2, 1.3 + dist * 9), ease: 'power3.inOut' })
   }
@@ -143,9 +145,9 @@ export function step(dir: 1 | -1) {
   if (s.playing) {
     const going = SCENES[s.scene].p >= stage.show ? 1 : -1
     if (dir !== going) goToScene(from)
-    // a second scroll during the flight in must not carry on straight into act I: the stage, with the
-    // whole cast on it, is a stop of its own
-    else if (SCENES[s.scene].id !== 'ring') pending = dir
+    // a second scroll during the flight in and the first throw must not carry on into act II: the
+    // ringmaster's card is a stop of its own
+    else if (SCENES[s.scene].act !== 0) pending = dir
     return
   }
   goToScene(s.scene + dir)

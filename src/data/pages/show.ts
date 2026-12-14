@@ -38,9 +38,9 @@ interface Entry {
 
 const ENTRIES: Entry[] = [
   { performer: 'ringmaster', performerName: 'The Ringmaster', suit: 'spade', rank: 'A', eventId: 'breakfree', eligibility: 'Group' },
-  { performer: 'clown', performerName: 'The Evil Clown', suit: 'club', rank: 'K', eventId: 'campus-idol', eligibility: 'Solo' },
-  { performer: 'jester', performerName: 'The Two-Faced Jester', suit: 'diamond', rank: 'Q', eventId: 'vivid-motion', eligibility: 'Solo' },
-  { performer: 'magician', performerName: 'The Magician', suit: 'heart', rank: 'J', eventId: 'syncd-souls', eligibility: 'Duet / Trio' },
+  { performer: 'clown', performerName: 'The Three-Faced Clown', suit: 'club', rank: 'K', eventId: 'campus-idol', eligibility: 'Solo' },
+  { performer: 'jester', performerName: 'The Hanged Fool', suit: 'diamond', rank: 'Q', eventId: 'vivid-motion', eligibility: 'Solo' },
+  { performer: 'magician', performerName: 'The Parrot Ringmistress', suit: 'heart', rank: 'J', eventId: 'syncd-souls', eligibility: 'Duet / Trio' },
 ]
 
 export const showCards: ShowCard[] = ENTRIES.map((e) => {

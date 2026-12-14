@@ -10,6 +10,7 @@ import { actWorlds } from '../look'
 import { useDisposable } from '../useDisposable'
 import { paintRibbon } from './bannerArt'
 import castLayers from './castLayers.json'
+import { CUT, isCutout, makeShadow } from './castLook'
 import { FX_SIZE, fxMaterial, type FxKind } from './castFx'
 import { PERFORMER_R, show } from './state'
 
@@ -42,15 +43,15 @@ type CastMeta = {
 const CAST = castLayers as unknown as Partial<Record<PerformerId, CastMeta>>
 
 /** the painting's crop (the ghost image) is this tall, its feet on the tub */
-const ART_H = 3.4
+export const ART_H = 3.4
 /** the projected title floats above the head */
-const RW = 2.5
-const RH = 0.62
-const TITLE_Y = ART_H + 0.42
+export const RW = 2.5
+export const RH = 0.62
+export const TITLE_Y = ART_H + 0.42
 /** where the projector hangs, in the mark's frame (+z out towards the house): high in the rig, out over the front rows */
-const LAMP = new THREE.Vector3(0, 13, 9)
-const BEAM_AIM = new THREE.Vector3(0, ART_H * 0.5, 0)
-const BEAM_R = 1.75
+export const LAMP = new THREE.Vector3(0, 13, 9)
+export const BEAM_AIM = new THREE.Vector3(0, ART_H * 0.5, 0)
+export const BEAM_R = 1.75
 
 /** for the director: the projected figure's height above the tub, and the title's top */
 export const FIGURE = { height: ART_H, titleTop: TITLE_Y + RH / 2 }
@@ -58,7 +59,7 @@ export const FIGURE = { height: ART_H, titleTop: TITLE_Y + RH / 2 }
 const ORDER: Record<string, number> = { far: 10, body: 11, farArm: 12, head: 14, upper: 16, fore: 17, hand: 18 }
 
 /** a projected layer: premultiplied sRGB in the file, decoded here, shown as light on haze */
-const layerVert = /* glsl */ `
+export const layerVert = /* glsl */ `
   uniform float uTime;
   uniform float uSwayAmp;
   uniform float uSwayHinge;
@@ -76,7 +77,7 @@ const layerVert = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `
-const layerFrag = /* glsl */ `
+export const layerFrag = /* glsl */ `
   uniform sampler2D uMap;
   uniform sampler2D uSil;
   uniform vec4 uRect;
@@ -90,6 +91,7 @@ const layerFrag = /* glsl */ `
   uniform float uBlink;
   uniform float uLayerW;
   uniform vec3 uBand; // world y of the tear band's centre, its half height, its sideways shift (m)
+  uniform float uCut; // 0 projection, 1 cut-out (castLook.ts)
   varying vec2 vUv;
   varying vec3 vWorld;
   vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
@@ -103,7 +105,7 @@ const layerFrag = /* glsl */ `
   void main() {
     vec2 uv = vUv;
     // the tear: a band of the picture slips sideways for a few frames
-    float band = step(abs(vWorld.y - uBand.x), uBand.y) * step(0.0001, abs(uBand.z));
+    float band = step(abs(vWorld.y - uBand.x), uBand.y) * step(0.0001, abs(uBand.z)) * (1.0 - uCut);
     uv.x -= band * uBand.z / uLayerW;
     if (uBlink > 0.001) uv = lid(lid(uv, uEye0), uEye1);
     vec4 t = texture2D(uMap, uv);
@@ -119,15 +121,19 @@ const layerFrag = /* glsl */ `
     float aU = texture2D(uMap, uv + vec2(0.0, uTexel.y * o)).a;
     float edge = clamp(1.0 - min(min(aL, aR), aU), 0.0, 1.0) * outer;
     // projected light: the paint's own colours, a little over unity, in fine scanlines
-    float scan = 0.88 + 0.12 * sin(gl_FragCoord.y * 2.0944);
-    vec3 c = col * uGain * scan;
+    float scan = mix(0.88 + 0.12 * sin(gl_FragCoord.y * 2.0944), 1.0, uCut);
+    vec3 c = col * mix(uGain, 1.0, uCut) * scan;
     // a faint chromatic fringe where the picture ends, and the act's colour bright along the edge
-    c += outer * (vec3(0.55, 0.04, 0.0) * (1.0 - aL) + vec3(0.0, 0.12, 0.6) * (1.0 - aR)) * 0.45 * uGain;
-    c += uRim * edge * edge * uRimK;
+    c += outer * (vec3(0.55, 0.04, 0.0) * (1.0 - aL) + vec3(0.0, 0.12, 0.6) * (1.0 - aR)) * 0.45 * uGain * (1.0 - uCut);
+    c += uRim * edge * edge * uRimK * mix(1.0, 0.4, uCut);
     c += band * uRim * 0.35;
     // solid in the middle so faces read, thinning to haze towards the outline
-    float solid = mix(0.42, 0.95, smoothstep(0.5, 0.95, sil));
+    float solid = mix(mix(0.42, 0.95, smoothstep(0.5, 0.95, sil)), 1.0, uCut);
     float a = t.a * uOpacity;
+    // the cut-out: the paint itself, lit from above by the follow-spot (a soft fall-off down the figure); out of
+    // the light it stays solid but goes dark instead of fading like a projection does
+    c *= mix(1.0, mix(0.7, 1.03, smoothstep(0.0, 0.9, g.y)) * (0.32 + 0.68 * uOpacity), uCut);
+    a = mix(a, t.a * min(1.0, uOpacity * 4.0), uCut);
     gl_FragColor = vec4(c * a, a * solid);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -135,7 +141,7 @@ const layerFrag = /* glsl */ `
 `
 
 /** the projector's beam: an open cone of light through the haze, brightest where it lands, with drifting dust */
-const beamVert = /* glsl */ `
+export const beamVert = /* glsl */ `
   varying float vAlong;
   varying vec3 vN;
   varying vec3 vV;
@@ -149,7 +155,7 @@ const beamVert = /* glsl */ `
     gl_Position = projectionMatrix * mv;
   }
 `
-const beamFrag = /* glsl */ `
+export const beamFrag = /* glsl */ `
   uniform vec3 uColor;
   uniform float uLevel;
   uniform float uTime;
@@ -183,7 +189,7 @@ const beamFrag = /* glsl */ `
 `
 
 /** where the beam meets the deck: a soft oval of light */
-const poolFrag = /* glsl */ `
+export const poolFrag = /* glsl */ `
   uniform vec3 uColor;
   uniform float uLevel;
   varying vec2 vUv;
@@ -195,7 +201,7 @@ const poolFrag = /* glsl */ `
     #include <colorspace_fragment>
   }
 `
-const uvVert = /* glsl */ `
+export const uvVert = /* glsl */ `
   varying vec2 vUv;
   void main() {
     vUv = uv;
@@ -204,7 +210,7 @@ const uvVert = /* glsl */ `
 `
 
 /** the title, projected: the ribbon's own paint as light, in the same scanlines */
-const titleFrag = /* glsl */ `
+export const titleFrag = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uOpacity;
   varying vec2 vUv;
@@ -221,8 +227,8 @@ const titleFrag = /* glsl */ `
 
 const { damp, clamp, lerp } = THREE.MathUtils
 const clamp01 = (x: number) => clamp(x, 0, 1)
-const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x))
-const hash = (n: number) => {
+export const bump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x))
+export const hash = (n: number) => {
   const s = Math.sin(n * 127.1) * 43758.5453
   return s - Math.floor(s)
 }
@@ -248,7 +254,7 @@ function armPose(c: number, leave: number, out: number[]) {
 }
 
 /** How lit this performer's projection should be, from the beat alone (so any moment can be reached either way). */
-function projectionLevel(index: number) {
+export function projectionLevel(index: number) {
   const b = show.beat
   // it comes on as the camera reaches the ring, and goes as the visitor backs out of the tent
   const present = smoother(b.aisle * 3 - 2) * (1 - smoother(b.outro * 1.6))
@@ -342,6 +348,7 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
         uBlink: l.name === 'head' ? blink : { value: 0 },
         uLayerW: { value: w },
         uBand: band,
+          uCut: CUT,
       })
       layer.set(l.name, { meta: l, geo, mat, centre: at((r0 + r2) / 2, (r1 + r3) / 2) })
     })
@@ -526,6 +533,8 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     }
   })
 
+  /** the cut-out look's shadow on the tub (castLook.ts) */
+  const shadow = useDisposable(() => makeShadow(1.7, 1.0))
   const root = useRef<THREE.Group>(null)
   const turn = useRef<THREE.Group>(null)
   const st = useRef({ yaw: 0, init: false, shown: 0, look: new THREE.Vector2(), nextBlink: 3 + index, blinkT: -10, nextTear: 2 + index * 1.7, tearT: -10, tearY: 1, tearShift: 0 })
@@ -548,8 +557,8 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     s.shown = calm ? level : damp(s.shown, level, 14, d)
     // a projector coming on or going out stutters; a running one breathes very slightly
     let lit = s.shown
-    if (!calm && lit > 0.01 && lit < 0.97) lit *= hash(Math.floor(t * 22) + index * 13.1) < lit * 1.1 ? 1 : 0.25
-    if (!calm) lit *= 0.95 + 0.05 * Math.sin(t * 7.3 + index * 2) * Math.sin(t * 2.1 + index)
+    if (!calm && !isCutout() && lit > 0.01 && lit < 0.97) lit *= hash(Math.floor(t * 22) + index * 13.1) < lit * 1.1 ? 1 : 0.25
+    if (!calm && !isCutout()) lit *= 0.95 + 0.05 * Math.sin(t * 7.3 + index * 2) * Math.sin(t * 2.1 + index)
     lit *= 1 - 0.85 * show.cut
     r.visible = lit > 0.004
     if (!r.visible) return
@@ -569,6 +578,9 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     res.opacity.value = lit
     // in close the camera stands in the beam's path: it thins to a trace so it doesn't wash the frame
     res.beamLevel.value = lit * (1 - 0.85 * focus)
+    // the cut-out look: no beam (the pool stays as the follow-spot), a shadow under the figure instead
+    res.scene.beam.visible = !isCutout()
+    shadow.opacity.value = isCutout() ? 0.55 * lit : 0
     res.titleOpacity.value = lit * smoother((focus - 0.35) / 0.5)
     res.rimK.value = 0.5 + 0.25 * focus
     const live = calm ? 0 : clamp01(s.shown * 1.2)
@@ -662,6 +674,7 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
         <primitive object={res.scene.beam} />
         <primitive object={res.scene.poolMesh} />
         <group ref={turn}>
+          <primitive object={shadow.held.mesh} />
           <primitive object={res.scene.figure} />
           <primitive object={res.scene.title} />
         </group>
