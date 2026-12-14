@@ -281,6 +281,7 @@
   rotate: var(--r, 0deg);
   transition: rotate 0.5s var(--ease-out), translate 0.5s var(--ease-out);
 }
+.table__card { cursor: pointer; }
 .table__card:nth-child(odd) { --r: -2.5deg; }
 .table__card:nth-child(even) { --r: 2deg; translate: 0 8px; }
 .table__card:hover {
@@ -511,7 +512,7 @@
   border-radius: inherit;
   opacity: calc(var(--lit) * 0.9);
   background:
-    conic-gradient(from 180deg at 50% -8%, transparent 148deg, color-mix(in srgb, var(--p-light-halo) 22%, transparent) 168deg, color-mix(in srgb, var(--p-light-core) 30%, transparent) 180deg, color-mix(in srgb, var(--p-light-halo) 22%, transparent) 192deg, transparent 212deg),
+    conic-gradient(from 180deg at calc(50% + var(--sx, 0) * 1%) -8%, transparent 148deg, color-mix(in srgb, var(--p-light-halo) 22%, transparent) 168deg, color-mix(in srgb, var(--p-light-core) 30%, transparent) 180deg, color-mix(in srgb, var(--p-light-halo) 22%, transparent) 192deg, transparent 212deg),
     radial-gradient(ellipse 55% 40% at 50% 100%, color-mix(in srgb, var(--p-light-halo) 18%, transparent), transparent 70%);
 }
 .table__cards {

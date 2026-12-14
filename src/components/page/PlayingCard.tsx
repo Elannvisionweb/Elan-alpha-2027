@@ -20,6 +20,8 @@ const initials = (name: string) =>
  * Structure (so a deal animation can flip it): .pcard > .pcard__tilt > .pcard__flip >
  * (.pcard__face | .pcard__back). Animate `.pcard__flip` rotateY 180 → 0 to turn it over.
  * The tilt layer follows the pointer and a foil glare slides across the face.
+ * `--solid` (0..1, default 1) is how material the card is: at 0 it is a ghost of glass, its back a faint
+ * outline and its face not there yet; tween it up while flipping and the face burns in from the medallion out.
  */
 export default function PlayingCard({ name, role, suit = 0 }: { name: string; role: string; suit?: number }) {
   const s = SUITS[suit % SUITS.length]
@@ -72,6 +74,8 @@ export default function PlayingCard({ name, role, suit = 0 }: { name: string; ro
           <div className="pcard__back" aria-hidden>
             <span>E</span>
           </div>
+          {/* the ring of light at the edge of the face as it materialises (see --solid in content.css) */}
+          <span className="pcard__aura" aria-hidden />
         </div>
       </div>
     </article>

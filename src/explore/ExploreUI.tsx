@@ -57,7 +57,11 @@ export default function ExploreUI() {
             <kbd>Shift</kbd> run
           </li>
           <li>
-            <kbd>drag</kbd> look
+            <kbd>Space</kbd> jump
+          </li>
+          <li>
+            <kbd>←</kbd>
+            <kbd>→</kbd> / <kbd>drag</kbd> look
           </li>
           <li>
             <kbd>E</kbd> read

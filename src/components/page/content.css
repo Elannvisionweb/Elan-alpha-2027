@@ -197,6 +197,64 @@
     transform: none;
   }
 }
+
+/*
+ * Ghost to solid. `--solid` runs 0 → 1 while a card is dealt and turned over: it arrives as a ghost of glass
+ * (the back a faint pane with a cold lit edge), and its face burns in from the medallion outwards behind a
+ * ring of light until it is real. 1 everywhere by default, so a card nobody animates is simply solid.
+ */
+@property --solid {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+.pcard__aura {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: 12px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transform: translateZ(0.3px);
+  --edge: calc(var(--solid) * 128% - 14%);
+  /* only there mid-change: 0 when the card is all ghost or all solid */
+  opacity: calc(min(var(--solid), 1 - var(--solid)) * 4);
+  mix-blend-mode: screen;
+  background: radial-gradient(
+    circle at 50% 40%,
+    transparent calc(var(--edge) - 2%),
+    color-mix(in srgb, var(--p-light-halo) 55%, transparent) calc(var(--edge) + 3%),
+    color-mix(in srgb, var(--p-light-core) 95%, transparent) calc(var(--edge) + 7%),
+    color-mix(in srgb, var(--p-light-halo) 45%, transparent) calc(var(--edge) + 11%),
+    transparent calc(var(--edge) + 16%)
+  );
+}
+/* in the roster the cards are dealt as ghosts: mask the face in, fade the back from glass to lacquer */
+.roster .pcard__face {
+  --edge: calc(var(--solid) * 128% - 14%);
+  -webkit-mask-image: radial-gradient(circle at 50% 40%, #000 var(--edge), transparent calc(var(--edge) + 14%));
+  mask-image: radial-gradient(circle at 50% 40%, #000 var(--edge), transparent calc(var(--edge) + 14%));
+}
+.roster .pcard__back {
+  opacity: calc(0.2 + 0.8 * var(--solid));
+  box-shadow:
+    inset 0 0 0 6px var(--p-text),
+    inset 0 0 0 8px color-mix(in srgb, var(--p-metal) 80%, white),
+    inset 0 0 0 1.5px color-mix(in srgb, var(--p-light-halo) calc((1 - var(--solid)) * 100%), transparent),
+    0 0 calc((1 - var(--solid)) * 28px) color-mix(in srgb, var(--p-light-halo) calc((1 - var(--solid)) * 70%), transparent),
+    0 16px 34px rgb(0 0 0 / calc(0.5 * var(--solid)));
+}
+/* the glass sheen over a ghost card */
+.roster .pcard__back::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: calc(1 - var(--solid));
+  background: linear-gradient(115deg, transparent 30%, rgb(255 255 255 / 0.35) 45%, transparent 52%, transparent 62%, rgb(255 255 255 / 0.15) 68%, transparent 74%);
+}
 .pcard.is-red .pcard__face {
   color: color-mix(in srgb, var(--p-hot) 70%, black);
 }

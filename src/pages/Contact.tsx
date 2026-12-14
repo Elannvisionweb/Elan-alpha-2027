@@ -114,7 +114,7 @@ export default function Contact() {
 
         <section className="wire" aria-labelledby="find-title">
           <div className="wrap wire__grid">
-            <article className="telegram" data-reveal="up">
+            <article className="telegram">
               <header className="telegram__head">
                 <p className="telegram__brand" aria-hidden>
                   Telegram

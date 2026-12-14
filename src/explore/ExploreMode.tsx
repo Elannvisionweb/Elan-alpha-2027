@@ -9,7 +9,7 @@ import { useExplore, walk } from './store'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
-import { ACCEL, addObstacle, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
+import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -73,10 +73,10 @@ function Rig() {
   const dom = useThree((s) => s.gl.domElement)
   const getThree = useThree((s) => s.get)
   if (import.meta.env.DEV) (window as unknown as { __three: unknown }).__three = getThree
-  const v = useMemo(() => ({ target: new THREE.Vector3(), want: new THREE.Vector3(), dir: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), look: new THREE.Vector3(), pos: { x: 0, z: 0 }, camDist: CAM_DIST, last: { x: 0, z: -1 } }), [])
+  const v = useMemo(() => ({ target: new THREE.Vector3(), want: new THREE.Vector3(), dir: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), look: new THREE.Vector3(), pos: { x: 0, z: 0 }, camDist: CAM_DIST, fwd: 0, zoom: 0, cam: { x: 0, z: 0, vx: 0, vz: 0 } }), [])
   const placed = useRef(false)
 
-  // keyboard + drag-to-look, only while exploring
+  // keyboard + drag-to-look + wheel zoom, only while exploring
   const mode = useExplore((s) => s.mode)
   useEffect(() => {
     if (mode !== 'on') return
@@ -100,6 +100,12 @@ function Rig() {
         return
       }
       if (st().panel) return
+      if (k === 'Space') {
+        e.preventDefault()
+        walk.keys.add(k)
+        walk.jumpAsk = 0
+        return
+      }
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(k)) {
         e.preventDefault()
         walk.keys.add(k)
@@ -119,12 +125,16 @@ function Rig() {
       walk.pitch = clamp(walk.pitch + (e.clientY - drag.y) * 0.0048, 0.04, 1.2)
       drag.x = e.clientX
       drag.y = e.clientY
+      walk.lookIdle = 0
     }
     const pup = (e: PointerEvent) => {
       if (drag && e.pointerId === drag.id) drag = null
     }
     const wheel = (e: WheelEvent) => {
-      if (!(e.target as HTMLElement).closest('.explore-panel')) e.preventDefault()
+      if ((e.target as HTMLElement).closest('.explore-panel')) return
+      e.preventDefault()
+      // the wheel pulls the camera in or lets it out
+      v.zoom = clamp(v.zoom + Math.sign(e.deltaY) * 0.8, -3.4, 5)
     }
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
@@ -145,7 +155,7 @@ function Rig() {
       window.removeEventListener('wheel', wheel)
       walk.keys.clear()
     }
-  }, [mode, dom])
+  }, [mode, dom, v])
 
   // boards stop the walker
   useEffect(() => {
@@ -164,70 +174,116 @@ function Rig() {
       walk.x = START.x
       walk.z = START.z
       walk.heading = START.yaw
+      walk.yaw = START.yaw + Math.PI
       v.camDist = CAM_DIST
+      v.fwd = 0
+      v.zoom = 0
+      v.cam.x = walk.x
+      v.cam.z = walk.z
+      v.cam.vx = v.cam.vz = 0
     }
     const panel = useExplore.getState().panel
     const k = walk.keys
     const live = mode === 'on' && !panel
+    walk.lookIdle += dt
 
-    // look keys
+    // look keys: the camera turns by keyboard too, no mouse needed
     if (live) {
-      if (k.has('ArrowLeft')) walk.yaw += 1.9 * dt
-      if (k.has('ArrowRight')) walk.yaw -= 1.9 * dt
+      if (k.has('ArrowLeft')) {
+        walk.yaw += 2.1 * dt
+        walk.lookIdle = 0
+      }
+      if (k.has('ArrowRight')) {
+        walk.yaw -= 2.1 * dt
+        walk.lookIdle = 0
+      }
     }
 
-    // movement relative to the camera
+    /*
+     * Movement, GTA-style: the keys say where to go relative to the camera; the body turns towards that at a
+     * capped rate (quick from a stand, a wider arc at a sprint), and speed is gained along the way the body
+     * faces, scaled by how well it faces the goal - so a reversal slows, pivots and goes, instead of the old
+     * backwards moonwalk through zero. Velocity then follows the body with a little slip, which is the drift
+     * you feel when you cut a corner at a run.
+     */
     const ix = live ? (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) : 0
     const iy = live ? (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) : 0
     const fx = -Math.sin(walk.yaw)
     const fz = -Math.cos(walk.yaw)
-    let mx = fx * iy + -fz * ix
-    let mz = fz * iy + fx * ix
+    const mx = fx * iy + -fz * ix
+    const mz = fz * iy + fx * ix
     const len = Math.hypot(mx, mz)
-    const top = k.has('ShiftLeft') || k.has('ShiftRight') ? RUN_SPEED : WALK_SPEED
-    const tx = len > 0 ? (mx / len) * top : 0
-    const tz = len > 0 ? (mz / len) * top : 0
-    // Accelerate the velocity VECTOR, not just its length. Turning then costs momentum the way it should,
-    // instead of the body snapping to a new direction while the feet carry on in the old one.
-    let dvx = tx - walk.vx
-    let dvz = tz - walk.vz
-    const dv = Math.hypot(dvx, dvz)
-    const step = (len > 0 ? ACCEL : BRAKE) * dt
-    if (dv > step && dv > 0) {
-      dvx *= step / dv
-      dvz *= step / dv
+    const running = k.has('ShiftLeft') || k.has('ShiftRight')
+    const top = running ? RUN_SPEED : WALK_SPEED
+    const grip = walk.grounded ? 1 : AIR_CONTROL
+    const runK = clamp(v.fwd / RUN_SPEED, 0, 1)
+    let target = 0
+    let turn = 0
+    if (len > 0) {
+      let d = Math.atan2(mx, mz) - walk.heading
+      d = Math.atan2(Math.sin(d), Math.cos(d))
+      const cap = lerp(TURN_RATE, TURN_RATE_RUN, runK) * grip
+      turn = clamp(d * 12, -cap, cap)
+      const stepA = turn * dt
+      walk.heading += Math.abs(stepA) > Math.abs(d) ? d : stepA
+      // facing away from the goal sheds speed: past ~100 degrees he plants and turns before going again
+      const face = clamp((Math.cos(d) + 0.2) / 1.2, 0, 1)
+      target = top * face
     }
-    walk.ax = dvx / dt
-    walk.az = dvz / dt
-    walk.vx += dvx
-    walk.vz += dvz
+    walk.turnRate = damp(walk.turnRate, turn, 16, dt)
+    const rate = (target > v.fwd ? ACCEL : BRAKE) * (walk.grounded ? 1 : 0.15)
+    v.fwd += clamp(target - v.fwd, -rate * dt, rate * dt)
+    if (len === 0 && v.fwd < 0.03) v.fwd = 0
+    // velocity follows the body with a short slip on the ground, and keeps its momentum in the air
+    const hx = Math.sin(walk.heading)
+    const hz = Math.cos(walk.heading)
+    const traction = walk.grounded ? 14 : 1.5
+    const pvx = walk.vx
+    const pvz = walk.vz
+    walk.vx = damp(walk.vx, hx * v.fwd, traction, dt)
+    walk.vz = damp(walk.vz, hz * v.fwd, traction, dt)
+    walk.ax = (walk.vx - pvx) / dt
+    walk.az = (walk.vz - pvz) / dt
     walk.speed = Math.hypot(walk.vx, walk.vz)
-    if (len === 0 && walk.speed < 0.04) {
-      walk.vx = 0
-      walk.vz = 0
-      walk.speed = 0
+    if (walk.speed < 0.02 && v.fwd === 0) {
+      walk.vx = walk.vz = walk.speed = 0
     }
     if (walk.speed > 0) {
-      // swing round towards where he is actually going: fast, but never instant, and never faster than a body can
-      let d = Math.atan2(walk.vx, walk.vz) - walk.heading
-      d = Math.atan2(Math.sin(d), Math.cos(d))
-      const rate = clamp(d * 11, -TURN_RATE, TURN_RATE) * clamp(walk.speed / 0.7, 0, 1)
-      walk.heading += rate * dt
-      walk.turnRate = damp(walk.turnRate, rate, 16, dt)
-      v.last.x = walk.vx / walk.speed
-      v.last.z = walk.vz / walk.speed
+      const before = walk.speed
       v.pos.x = walk.x + walk.vx * dt
       v.pos.z = walk.z + walk.vz * dt
       resolve(v.pos, PLAYER_R)
-      // whatever a wall took, take off the velocity too, or he keeps sprinting on the spot against a fence
+      // whatever a wall took, take off the velocity too, or he keeps sprinting on the spot against a fence;
+      // he slides along it, at the speed the wall leaves him
       walk.vx = (v.pos.x - walk.x) / dt
       walk.vz = (v.pos.z - walk.z) / dt
       walk.speed = Math.hypot(walk.vx, walk.vz)
+      // head-on into a wall he stops pushing; at a glancing angle he keeps his pace and slides
+      if (walk.speed < before * 0.3) v.fwd = Math.min(v.fwd, walk.speed)
       walk.x = v.pos.x
       walk.z = v.pos.z
-    } else {
-      walk.turnRate = damp(walk.turnRate, 0, 16, dt)
     }
+
+    // the jump: buffered press, height-and-time gravity, heavier on the way down, cut short if Space is let go
+    walk.jumpAsk += dt
+    const g = (2 * JUMP_H) / (JUMP_T * JUMP_T)
+    if (live && walk.grounded && walk.jumpAsk < JUMP_BUFFER) {
+      walk.vy = (2 * JUMP_H) / JUMP_T
+      walk.grounded = false
+      walk.jumpAsk = 9
+    }
+    if (!walk.grounded) {
+      const gm = walk.vy < 0 ? FALL_MUL : k.has('Space') ? 1 : 2.4
+      walk.vy -= g * gm * dt
+      walk.y += walk.vy * dt
+      if (walk.y <= 0) {
+        walk.land = clamp(-walk.vy / 9, 0.3, 1)
+        walk.y = 0
+        walk.vy = 0
+        walk.grounded = true
+      }
+    }
+    walk.land = damp(walk.land, 0, 7, dt)
 
     // the nearest board in reach
     let near: string | null = null
@@ -241,6 +297,23 @@ function Rig() {
     }
     useExplore.getState().setNear(mode === 'on' ? near : null)
 
+    /*
+     * The follow camera swings in behind wherever he is heading (the Catlike-style "align after a pause"): it
+     * waits a moment after you last turned it by hand, then turns at a capped speed that grows with his speed
+     * and eases off near the end. Walking towards the camera does not whip it round; it turns only slowly.
+     */
+    if (live && walk.speed > 0.35 && walk.lookIdle > 0.6) {
+      let d = Math.atan2(walk.vx, walk.vz) + Math.PI - walk.yaw
+      d = Math.atan2(Math.sin(d), Math.cos(d))
+      const ramp = clamp((walk.lookIdle - 0.6) / 0.5, 0, 1)
+      let r = 1.6 * clamp(walk.speed / RUN_SPEED + 0.25, 0.4, 1) * ramp
+      if (Math.abs(d) > 2.3) r *= 0.1
+      const step = r * dt * clamp(Math.abs(d) / 0.45, 0.15, 1)
+      walk.yaw += Math.sign(d) * Math.min(Math.abs(d), step)
+    }
+    // and drifts back to its usual height once you leave it alone
+    if (live && walk.lookIdle > 1.6) walk.pitch = damp(walk.pitch, 0.3, 1.2, dt)
+
     // glide from the landing view to the follow camera, and back
     walk.blend = damp(walk.blend, mode === 'on' ? 1 : 0, mode === 'on' ? 2.6 : 3.2, dt)
     if (mode === 'leaving' && walk.blend < 0.004) {
@@ -251,20 +324,25 @@ function Rig() {
     if (walk.blend < 0.0005) return
     const b = walk.blend * walk.blend * (3 - 2 * walk.blend)
 
-    // the follow camera: behind and above, pulled in when something solid is in the way
-    v.target.set(walk.x, GROUND + TARGET_H, walk.z)
+    // what the camera looks at: a critically damped spring after the player, led a little along his velocity,
+    // so it trails a sprint and settles without overshoot at any frame rate
+    spring(v.cam, 'x', 'vx', walk.x + walk.vx * 0.2, 0.16, dt)
+    spring(v.cam, 'z', 'vz', walk.z + walk.vz * 0.2, 0.16, dt)
+    v.target.set(v.cam.x, GROUND + TARGET_H + walk.y * 0.55 - walk.land * 0.22, v.cam.z)
     const cp = Math.cos(walk.pitch)
     v.dir.set(Math.sin(walk.yaw) * cp, Math.sin(walk.pitch), Math.cos(walk.yaw) * cp)
-    let free = CAM_DIST
+    // a little further back at a run, plus whatever the wheel asked for
+    const reach = CAM_DIST + v.zoom + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 0.9
+    let free = reach
     for (let i = 1; i <= 24; i++) {
-      const t = (i / 24) * CAM_DIST
+      const t = (i / 24) * reach
       const px = v.target.x + v.dir.x * t
       const pz = v.target.z + v.dir.z * t
       const py = v.target.y + v.dir.y * t
       // obstacles are the dozen big landmarks; the grid is every prop in the scene, which is what the camera
       // used to sail straight through. Above the grid's slab there is nothing to ask, so only obstacles count.
       if (py < GROUND + 0.7 || solidAt(px, pz, 0.7) || (py < CAM_HI && solidNear(px, pz, 0.4))) {
-        free = Math.max(1.6, t - (CAM_DIST / 24) * 1.6)
+        free = Math.max(1.6, t - (reach / 24) * 1.6)
         break
       }
     }
@@ -286,6 +364,20 @@ function Rig() {
     camera.layers.enable(2) // the midway's layer
   })
   return null
+}
+
+/**
+ * A critically damped spring, integrated exactly for this frame's dt (Ryan Juckett; "Spring-It-On", D. Holden):
+ * moves o[key] towards `goal` with velocity o[vel], reaching it in about `half` seconds per halving, never
+ * overshooting, and behaving the same at 30 fps as at 144.
+ */
+function spring<T extends Record<string, number>>(o: T, key: keyof T, vel: keyof T, goal: number, half: number, dt: number) {
+  const y = (4 * 0.69314718056) / (half + 1e-5) / 2
+  const j0 = o[key] - goal
+  const j1 = o[vel] + j0 * y
+  const e = Math.exp(-y * dt)
+  ;(o as Record<string, number>)[key as string] = e * (j0 + j1 * dt) + goal
+  ;(o as Record<string, number>)[vel as string] = e * (o[vel] - j1 * y * dt)
 }
 
 /* ───────────────────────── the player ───────────────────────── */
@@ -396,15 +488,21 @@ function Player() {
     // lean into the push and bank into the turn - the bank falls out of the centripetal part of `sideA`
     lean.current.x = damp(lean.current.x, clamp(-fwdA * 0.017, -0.18, 0.18), 7, dt)
     lean.current.z = damp(lean.current.z, clamp(-sideA * 0.016, -0.22, 0.22), 7, dt)
-    g.position.set(walk.x, GROUND, walk.z)
+    g.position.set(walk.x, GROUND + walk.y, walk.z)
     g.rotation.set(lean.current.x, walk.heading, lean.current.z, 'YXZ')
+    // squash on landing, a stretch on the way up, volume kept roughly constant
+    const up = walk.grounded ? 0 : clamp(walk.vy * 0.012, -0.05, 0.07)
+    const sy = 1 - walk.land * 0.13 + up
+    const sxz = 1 / Math.sqrt(sy)
+    g.scale.set(PLAYER_SCALE * sxz, PLAYER_SCALE * sy, PLAYER_SCALE * sxz)
 
     if (shadow.current) {
-      // the shadow runs a touch ahead and tightens as he speeds up
+      // the shadow runs a touch ahead and tightens as he speeds up, and shrinks and fades as he leaves the ground
       const t = clamp(sp / RUN_SPEED, 0, 1)
+      const air = clamp(walk.y / 2, 0, 1)
       shadow.current.position.set(walk.x + walk.vx * 0.05, GROUND + 0.04, walk.z + walk.vz * 0.05)
-      shadow.current.scale.setScalar(1 - t * 0.16)
-      ;(shadow.current.material as THREE.MeshBasicMaterial).opacity = 0.8 - t * 0.18
+      shadow.current.scale.setScalar((1 - t * 0.16) * (1 - air * 0.4))
+      ;(shadow.current.material as THREE.MeshBasicMaterial).opacity = (0.8 - t * 0.18) * (1 - air * 0.55)
     }
 
     if (!idle || !wlk || !run) return
@@ -418,7 +516,8 @@ function Player() {
      * speed makes the feet slide - which is what the old "scale the walk clip's playback" could never manage.
      */
     const stride = lerp(WALK_STRIDE, RUN_STRIDE, rw)
-    phase.current = (phase.current + (sp / stride) * dt) % 1
+    // in the air the legs hold their stride (a leap), instead of running on nothing
+    phase.current = (phase.current + (sp / stride) * dt * (walk.grounded ? 1 : 0.12)) % 1
     idle.setEffectiveWeight(idleW.current)
     wlk.setEffectiveWeight((1 - idleW.current) * (1 - rw))
     run.setEffectiveWeight((1 - idleW.current) * rw)

@@ -28,8 +28,18 @@ export const RUN_SPEED = 6.4
 /** how hard he can push off, and how hard he can stop, in m/s² */
 export const ACCEL = 13
 export const BRAKE = 21
-/** the fastest the body may swing round, rad/s - a cap is what makes a turn read as a body and not a cursor */
+/** the fastest the body may swing round, rad/s - a cap is what makes a turn read as a body and not a cursor.
+ *  Quick from a standstill, wider arcs at a sprint, as a running body cannot pivot on the spot. */
 export const TURN_RATE = 9.0
+export const TURN_RATE_RUN = 4.6
+/** the jump, set by the height and the time to reach it (velocity 2h/t, gravity 2h/t²), and a heavier fall */
+export const JUMP_H = 1.15
+export const JUMP_T = 0.34
+export const FALL_MUL = 1.7
+/** a press this long before landing still jumps */
+export const JUMP_BUFFER = 0.14
+/** how much the walker can steer in the air, as a share of the ground's grip */
+export const AIR_CONTROL = 0.3
 /** body radius used against the obstacles */
 export const PLAYER_R = 0.55
 

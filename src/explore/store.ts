@@ -78,6 +78,16 @@ export const walk = {
   az: 0,
   /** how fast the body is swinging round, rad/s */
   turnRate: 0,
+  /** height above the ground and vertical speed: the jump */
+  y: 0,
+  vy: 0,
+  grounded: true,
+  /** seconds since the jump key was pressed (buffered so a press just before landing still jumps) */
+  jumpAsk: 9,
+  /** 0..1, a landing's thump: squashes the body and dips the camera, then springs back */
+  land: 0,
+  /** seconds since the visitor last turned the camera by hand; the follow camera waits before taking over */
+  lookIdle: 9,
   reset() {
     this.keys.clear()
     this.yaw = 0
@@ -85,5 +95,8 @@ export const walk = {
     this.blend = 0
     this.speed = 0
     this.vx = this.vz = this.ax = this.az = this.turnRate = 0
+    this.y = this.vy = this.land = 0
+    this.grounded = true
+    this.jumpAsk = this.lookIdle = 9
   },
 }
