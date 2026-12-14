@@ -469,12 +469,82 @@ function standGeometry() {
       prevH = h
     }
   }
-  // the loading platform, its steps and the ticket booth
-  parts.push(new THREE.BoxGeometry(13, 1.4, 10).translate(0, 0.7, 0))
-  parts.push(new THREE.BoxGeometry(5, 0.7, 3).translate(0, 0.35, 6.4))
-  parts.push(new THREE.BoxGeometry(4, 3.4, 3).translate(9, 1.7, 4))
-  parts.push(new THREE.ConeGeometry(3.2, 1.6, 4).rotateY(Math.PI / 4).translate(9, 4.2, 4))
   return mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)).map((p) => (p.deleteAttribute('uv'), p)))!
+}
+
+/**
+ * Where you board: the loading deck, its steps and the ticket booth, at the foot of the legs.
+ *
+ * This was four boxes merged into the ironwork - a bare slab, one box standing in for a flight of steps, and
+ * a sealed cube with a pyramid on top for the booth. From 150 m that was all anyone could resolve. Explore
+ * mode walks you right up to it, so it is built now: a planked deck on a fascia, three real treads, a railing
+ * round the sides you do not board from, and a booth with an actual serving window, a counter and a sign.
+ *
+ * Two groups, so the timber and the metal can be different materials: `deck` is painted boards, `iron` is the
+ * railings and the tin roof. Both are merged, so the whole base is two draws.
+ */
+function platformGeometry() {
+  const wood: THREE.BufferGeometry[] = []
+  const iron: THREE.BufferGeometry[] = []
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z)
+  /*
+   * The deck. The skirt is the part you actually stand in front of, so it is boarded vertically round all
+   * four sides rather than left as one flat plane - a bare 13 m face reads as a slab however it is lit. The
+   * core behind the boards is inset so only the boards catch the light.
+   */
+  wood.push(box(12.76, 1.25, 9.76, 0, 0.625, 0))
+  const skirt = (n: number, span: number, along: 'x' | 'z', at: number) => {
+    const w = span / n
+    for (let i = 0; i < n; i++) {
+      const p = -span / 2 + w * (i + 0.5)
+      // every third board sits a little proud, so the seams catch a shadow
+      const t = 0.12 + (i % 3 === 0 ? 0.05 : 0)
+      wood.push(along === 'x' ? box(w - 0.05, 1.25, t, p, 0.625, at) : box(t, 1.25, w - 0.05, at, 0.625, p))
+    }
+  }
+  for (const s of [-1, 1]) skirt(13, 13, 'x', s * 4.94)
+  for (const s of [-1, 1]) skirt(10, 10, 'z', s * 6.44)
+  const PLANKS = 10
+  for (let i = 0; i < PLANKS; i++) {
+    const w = 13.4 / PLANKS
+    wood.push(box(w - 0.06, 0.18, 10.4, -13.4 / 2 + w * (i + 0.5), 1.31, 0))
+  }
+  // three treads down to the ground, where there used to be one box
+  for (let i = 0; i < 3; i++) {
+    const y = 1.4 - (i + 1) * (1.4 / 3)
+    wood.push(box(5, 1.4 / 3, 1.1, 0, y + 1.4 / 6, 5.6 + i * 1.1))
+  }
+  // a railing round the back and the two ends; the front and the steps stay open so you can board
+  const post = (x: number, z: number) => iron.push(new THREE.CylinderGeometry(0.075, 0.075, 1.15, 6).translate(x, 1.98, z))
+  const rail = (x0: number, z0: number, x1: number, z1: number) => {
+    const len = Math.hypot(x1 - x0, z1 - z0)
+    for (const y of [2.0, 2.48]) {
+      const g = new THREE.CylinderGeometry(0.055, 0.055, len, 5).rotateZ(Math.PI / 2).rotateY(-Math.atan2(z1 - z0, x1 - x0))
+      iron.push(g.translate((x0 + x1) / 2, y, (z0 + z1) / 2))
+    }
+  }
+  for (let i = 0; i <= 4; i++) post(-6.3 + (12.6 * i) / 4, -4.8)
+  for (const sx of [-6.3, 6.3]) for (let i = 0; i <= 3; i++) post(sx, -4.8 + (9.6 * i) / 3)
+  rail(-6.3, -4.8, 6.3, -4.8)
+  for (const sx of [-6.3, 6.3]) rail(sx, -4.8, sx, 4.8)
+  /*
+   * The booth, beside the deck on the ground. Built as walls rather than a solid block so the window is a
+   * real hole: a solid front below the counter, a lintel above it, and the gap between the two is the window.
+   */
+  const BX = 9
+  const BZ = 4
+  wood.push(box(0.25, 3.4, 3, BX + 1.875, 1.7, BZ))
+  for (const s of [-1, 1]) wood.push(box(4, 3.4, 0.25, BX, 1.7, BZ + s * 1.375))
+  wood.push(box(0.25, 2.0, 3, BX - 1.875, 1.0, BZ))
+  wood.push(box(0.25, 0.8, 3, BX - 1.875, 3.0, BZ))
+  // the counter you are served over, and the board above it
+  wood.push(box(1.0, 0.14, 2.7, BX - 2.3, 2.07, BZ))
+  wood.push(box(0.12, 0.8, 2.7, BX - 1.95, 3.9, BZ))
+  // a tin roof with an eave over the counter
+  iron.push(new THREE.ConeGeometry(3.3, 1.5, 4).rotateY(Math.PI / 4).translate(BX, 4.25, BZ))
+  iron.push(new THREE.ConeGeometry(3.5, 0.26, 4).rotateY(Math.PI / 4).translate(BX, 3.5, BZ))
+  const merge = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((p) => (p.index ? p.toNonIndexed() : p)).map((p) => (p.deleteAttribute('uv'), p)))!
+  return { deck: merge(wood), rail: merge(iron) }
 }
 
 function cabinGeometry() {
@@ -613,6 +683,16 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
       : new THREE.MeshBasicMaterial({ color: shade(IRON, 0.6) })
     const wheel = wheelGeometry()
     const stand = standGeometry()
+    const { deck, rail } = platformGeometry()
+    /*
+     * The deck and the booth are painted boards, scuffed where the crowd boards: coarser grain than the iron,
+     * and bare timber showing through where the paint has gone. Painted from the tent's PALE stripe, not the
+     * dark one the cabins use - canvasA at night put the whole base in shadow as one black slab, which is the
+     * flatness this was meant to cure. Pale boards also set the ironwork against them instead of merging.
+     */
+    const timber = lit
+      ? weathered(new THREE.MeshStandardMaterial({ color: shade(PAL.canvasB, 0.52), roughness: 0.88, metalness: 0.02 }), { scale: 1.1, mottle: 0.6, chips: 0.3, under: '#2e1d12' })
+      : new THREE.MeshBasicMaterial({ color: shade(PAL.canvasB, 0.34) })
     const cabin = cabinGeometry()
     const cabinMat = lit
       ? weathered(new THREE.MeshStandardMaterial({ color: PAL.canvasA, roughness: 0.8, metalness: 0.06, side: THREE.DoubleSide }), { scale: 0.8, mottle: 0.5, chips: 0.16, under: '#3a2416' })
@@ -649,7 +729,7 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
       blending: THREE.AdditiveBlending,
       fog: false,
     })
-    return { iron, wheel, stand, cabin, cabinMat, glowGeo, glowMat, neon, neonMat, haloGeo, haloMat }
+    return { iron, wheel, stand, deck, rail, timber, cabin, cabinMat, glowGeo, glowMat, neon, neonMat, haloGeo, haloMat }
   })
   const spin = useRef<THREE.Group>(null)
   const cabins = useRef<THREE.InstancedMesh>(null)
@@ -706,6 +786,8 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
   return (
     <group position={[WHEEL.x, GROUND_Y, WHEEL.z]} rotation={[0, WHEEL.yaw, 0]}>
       <mesh geometry={res.stand} material={res.iron} />
+      <mesh geometry={res.deck} material={res.timber} />
+      <mesh geometry={res.rail} material={res.iron} />
       <group position={[0, WHEEL.hub, 0]}>
         {quality !== 'low' && <mesh geometry={res.haloGeo} material={res.haloMat} position={[0, 0, -FACE - 1]} renderOrder={-1} />}
         <group ref={spin}>
