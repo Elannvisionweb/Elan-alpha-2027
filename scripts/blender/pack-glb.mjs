@@ -1,6 +1,7 @@
 // Optimises a Blender export for the web: welds, quantises and meshopt-compresses the geometry,
 // and turns baked PNG maps into WebP next to the site's other stage textures.
 //   node scripts/blender/pack-glb.mjs <in.glb> <out.glb> [--float-positions]
+//     --keep-nodes: keep empty nodes (markers the code looks up by name)
 //     --float-positions: for meshes the site re-instances, whose node transforms would otherwise carry the dequantisation
 //   node scripts/blender/pack-glb.mjs --webp <in.png> <out.webp> [quality] [size]
 import { NodeIO } from '@gltf-transform/core'
@@ -26,7 +27,7 @@ if (args[0] === '--webp') {
   await doc.transform(
     dedup(),
     // keep UVs: the AO and other maps are attached in code, so no material in the file "uses" them
-    prune({ keepAttributes: true }),
+    prune({ keepAttributes: true, keepLeaves: args.includes('--keep-nodes') }),
     weld(),
     // meshopt() quantises as part of compressing, so the precision is set there. Texture coordinates keep
     // 14 bits: the AO atlas needs sub-texel precision.

@@ -16,6 +16,8 @@ import { useExplore, walk } from './store'
 const S = 1.15
 const SCREEN_W = 960
 const SCREEN_H = 540
+/** the canvas is drawn at this multiple of its layout size so the words stay sharp up close */
+const SS = 1.6
 /** the hologram's size and height above the ground, in the kiosk's own units */
 const PANEL_W = 4.3
 const PANEL_H = PANEL_W * (SCREEN_H / SCREEN_W)
@@ -136,6 +138,7 @@ const KICK_FONT = (px: number) => `600 ${px}px "DM Sans Variable", "DM Sans", sa
 function paintScreen(g: CanvasRenderingContext2D, slide: Slide, k: { accent: string; name: string; t: number; slide: number; of: number; glitch: number }) {
   const W = SCREEN_W
   const H = SCREEN_H
+  g.setTransform(SS, 0, 0, SS, 0, 0)
   g.clearRect(0, 0, W, H)
   const bg = g.createLinearGradient(0, 0, 0, H)
   bg.addColorStop(0, 'rgba(14,6,22,0.62)')
@@ -304,8 +307,8 @@ export function Kiosk({ board }: { board: Board }) {
   const holo = useRef<THREE.Group>(null)
   const screen = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = SCREEN_W
-    canvas.height = SCREEN_H
+    canvas.width = Math.round(SCREEN_W * SS)
+    canvas.height = Math.round(SCREEN_H * SS)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 8

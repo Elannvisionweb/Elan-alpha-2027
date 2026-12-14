@@ -209,9 +209,12 @@ export function RoadProps({ quality }: { quality: Quality }) {
         } else {
           const map = src.map
           if (map) {
-            map.anisotropy = 4
-            // the atlas is mostly flat swatches: keep its cells crisp up close
-            map.magFilter = THREE.NearestFilter
+            map.anisotropy = 16
+            // nearest-filtering a 256px atlas turns close-ups into big blocks; filter it smoothly
+            map.magFilter = THREE.LinearFilter
+            map.minFilter = THREE.LinearMipmapLinearFilter
+            map.generateMipmaps = true
+            map.needsUpdate = true
           }
           // glass reads as dark windows; everything else takes its paint from the atlas
           const glass = /glass/i.test(src.name)

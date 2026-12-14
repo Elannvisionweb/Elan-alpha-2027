@@ -1,10 +1,11 @@
+import { useGLTF } from '@react-three/drei'
 import { useFrame, useLoader } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Quality } from '../../lib/device'
 import { prefersReducedMotion } from '../../lib/device'
-import { PAL, shade } from '../../lib/palette'
+import { PAL } from '../../lib/palette'
 import { sound } from '../../lib/sound'
 import { stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
@@ -36,33 +37,6 @@ const SW = 20
 const SH = 11.25
 const SY = DECK_H + 8.8 + SH / 2
 const COLORS = ['#ff2fb4', '#2fe6ff', '#8b5cff', '#ffb43a', PAL.signal, '#5cffb0'].map((c) => new THREE.Color(c))
-
-/** A square box truss along +y, `len` long, `w` wide: four chords and zig-zag lacing on each face. */
-function truss(len: number, w: number) {
-  const parts: THREE.BufferGeometry[] = []
-  const h = w / 2
-  for (const [x, z] of [
-    [-h, -h],
-    [h, -h],
-    [h, h],
-    [-h, h],
-  ])
-    parts.push(new THREE.CylinderGeometry(0.045, 0.045, len, 4).translate(x, len / 2, z))
-  const step = w
-  const n = Math.floor(len / step)
-  const diag = Math.hypot(w, step)
-  const ang = Math.atan2(w, step)
-  for (let i = 0; i < n; i++) {
-    const y = i * step + step / 2
-    const flip = i % 2 ? 1 : -1
-    // four faces
-    parts.push(new THREE.CylinderGeometry(0.025, 0.025, diag, 3).rotateZ(ang * flip).translate(0, y, -h))
-    parts.push(new THREE.CylinderGeometry(0.025, 0.025, diag, 3).rotateZ(-ang * flip).translate(0, y, h))
-    parts.push(new THREE.CylinderGeometry(0.025, 0.025, diag, 3).rotateX(ang * flip).translate(-h, y, 0))
-    parts.push(new THREE.CylinderGeometry(0.025, 0.025, diag, 3).rotateX(-ang * flip).translate(h, y, 0))
-  }
-  return mergeGeometries(parts.map((p) => p.toNonIndexed()))!
-}
 
 /** The LED wall's art: three veiled performers (a singer, a DJ, a guitarist) and the two lines of type. */
 function paintScreenAtlas() {
@@ -399,68 +373,205 @@ const auraFrag = /* glsl */ `
   }
 `
 
+
+/* ────────────────────────── the Blender-built rig ────────────────────────── */
+
+const RIG_URL = '/models/pronite-stage.glb'
+useGLTF.preload(RIG_URL)
+
+/** Where things fire from, in the world, filled in once the stage model has loaded (see `prepRig`). */
+export const stageFx = { launchers: [] as THREE.Vector3[] }
+
+type Lit = { mat: THREE.MeshStandardMaterial; k: number }
+
+/**
+ * Takes the stage model apart: lit materials that catch the show's colour, unlit ones for the LEDs and lenses, and
+ * the named markers (moving heads, flame mouths, CO2 mouths, firework tubes) the effects hang off.
+ */
+function prepRig(src: THREE.Object3D) {
+  const root = src.clone(true)
+  const lit: Lit[] = []
+  const glow = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
+  const lensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 3.0, 2.6), toneMapped: false })
+  const cache = new Map<string, THREE.Material>()
+  // how much each kind of surface picks up the colour of the show
+  const catches: Record<string, number> = { alu: 0.17, steel: 0.1, brass: 0.16, grille: 0.09, deck_top: 0.1, tape: 0.16, flame_red: 0.1 }
+  const heads: THREE.Object3D[] = []
+  const flames: THREE.Vector3[] = []
+  const co2: THREE.Vector3[] = []
+  const launch: THREE.Vector3[] = []
+  const markers: THREE.Object3D[] = []
+  const pick = (m: THREE.Material): THREE.Material => {
+    const name = m.name
+    const hit = cache.get(name)
+    if (hit) return hit
+    let out: THREE.Material
+    if (name === 'glow') out = glow
+    else if (name === 'lens') out = lensMat
+    else {
+      const o = m as THREE.MeshStandardMaterial
+      const std = new THREE.MeshStandardMaterial({ color: o.color, metalness: o.metalness, roughness: o.roughness, envMapIntensity: 1.1 })
+      std.name = name
+      lit.push({ mat: std, k: catches[name] ?? 0.035 })
+      out = std
+    }
+    cache.set(name, out)
+    return out
+  }
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh
+    if (mesh.isMesh) {
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(pick) : pick(mesh.material)
+      mesh.frustumCulled = true
+    }
+    const h = /^head_(\d+)$/.exec(o.name)
+    if (h) heads[+h[1]] = o
+    const f = /^flame_(\d+)$/.exec(o.name)
+    if (f) flames[+f[1]] = o.position
+    const c = /^co2_(\d+)$/.exec(o.name)
+    if (c) co2[+c[1]] = o.position
+    const l = /^launcher_(\d+)$/.exec(o.name)
+    if (l) launch[+l[1]] = o.position
+    if (f || c || l) markers.push(o)
+  })
+  markers.forEach((m) => m.parent?.remove(m))
+  // the mortar mouths in the world, for the fireworks
+  const yaw = new THREE.Vector3(0, 1, 0)
+  stageFx.launchers = launch.map((p) => p.clone().applyAxisAngle(yaw, STAGE_YAW).add(new THREE.Vector3(...STAGE_POS)))
+  return { root, lit, glow, heads, flames, co2 }
+}
+
+/* flame jets and CO2: crossed ribbons, one instanced draw each */
+
+const jetVert = /* glsl */ `
+  attribute vec2 aFx;
+  varying vec2 vUv;
+  varying float vEnv;
+  varying float vSeed;
+  void main() {
+    vUv = uv; vEnv = aFx.x; vSeed = aFx.y;
+    gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  }
+`
+const noiseGlsl = /* glsl */ `
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vnoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+  }
+`
+const flameFrag = /* glsl */ `
+  uniform float uTime;
+  varying vec2 vUv;
+  varying float vEnv;
+  varying float vSeed;
+  ${noiseGlsl}
+  void main() {
+    float x = (vUv.x - 0.5) * 2.0;
+    float y = vUv.y;
+    // a tongue: wide at the nozzle, licking to a point, swaying as it climbs
+    float sway = (vnoise(vec2(y * 3.0 - uTime * 4.0, vSeed * 9.0)) - 0.5) * 0.9 * y;
+    float w = mix(0.82, 0.1, pow(y, 0.75));
+    float d = abs(x - sway) / max(w, 0.02);
+    float body = smoothstep(1.0, 0.15, d);
+    float turb = vnoise(vec2(x * 2.5 + vSeed * 5.0, y * 4.0 - uTime * 7.0)) * 0.6 + vnoise(vec2(x * 6.0, y * 9.0 - uTime * 12.0)) * 0.4;
+    float tip = 1.0 - smoothstep(0.5, 1.0, y + (turb - 0.5) * 0.7);
+    float f = body * tip * smoothstep(0.0, 0.05, y);
+    vec3 cool = vec3(0.75, 0.1, 0.02);
+    vec3 mid = vec3(1.0, 0.5, 0.1);
+    vec3 hot = vec3(1.0, 0.93, 0.65);
+    vec3 col = mix(cool, mid, smoothstep(0.05, 0.5, f + (1.0 - y) * 0.25));
+    col = mix(col, hot, smoothstep(0.5, 0.95, f * (1.0 - y * 0.55)));
+    gl_FragColor = vec4(col * f * vEnv * 2.4, 1.0);
+  }
+`
+const mistFrag = /* glsl */ `
+  uniform float uTime;
+  uniform vec3 uTint;
+  varying vec2 vUv;
+  varying float vEnv;
+  varying float vSeed;
+  ${noiseGlsl}
+  void main() {
+    float x = (vUv.x - 0.5) * 2.0;
+    float y = vUv.y;
+    // a plume: a tight jet at the mouth billowing wider and thinner with height
+    float w = 0.18 + 0.8 * pow(y, 0.6);
+    float n = vnoise(vec2(x * 3.0 + vSeed * 7.0, y * 4.0 - uTime * 2.2)) * 0.65 + vnoise(vec2(x * 7.0, y * 8.0 - uTime * 3.5)) * 0.35;
+    float body = smoothstep(1.0, 0.2, abs(x) / w + (n - 0.5) * 0.7);
+    float fade = (1.0 - smoothstep(0.35, 1.0, y)) * smoothstep(0.0, 0.04, y);
+    float a = body * fade * (0.55 + 0.45 * n);
+    gl_FragColor = vec4((vec3(0.55, 0.62, 0.7) + uTint * 0.9) * a * vEnv * 0.5, 1.0);
+  }
+`
+
+/** The LEDs breathe with the beat: brightest on the kick, never fully dark. */
+function pulseGlow(beat: number) {
+  return 0.55 + 0.45 * Math.pow(1 - (beat % 1), 2.5)
+}
+
+/** A flame's strength, 0..1, at `beat`. Even phrases: everything at once on the downbeat; odd: a chase along the row; every fourth is a rest. */
+function flameEnv(i: number, beat: number) {
+  const ph = Math.floor(beat / 8)
+  if (ph % 4 === 3) return 0
+  const b8 = beat % 8
+  const start = ph % 2 === 0 ? (i >= 8 ? 0.3 : 0) : i >= 8 ? 4.4 : 0.4 + i * 0.42
+  const dur = ph % 2 === 0 ? 1.6 : 1.0
+  const t = b8 - start
+  if (t < 0 || t > dur) return 0
+  return Math.min(1, t / 0.07) * Math.pow(1 - t / dur, 0.55)
+}
+
+/** CO2 jets: all together on the middle of every phrase, and a big blast on the rest phrase's downbeat. */
+function co2Env(i: number, beat: number) {
+  const ph = Math.floor(beat / 8)
+  const b8 = beat % 8
+  const rest = ph % 4 === 3
+  const start = rest ? i * 0.05 : 4
+  const dur = rest ? 2.4 : 1.5
+  const t = b8 - start
+  if (t < 0 || t > dur) return 0
+  return Math.min(1, t / 0.12) * Math.pow(1 - t / dur, 0.7)
+}
+
 /** The pro-nite stage. */
 export function ProniteStage({ quality }: { quality: Quality }) {
   const logo = useLoader(THREE.TextureLoader, '/assets/design/logo.webp')
   const nBeams = quality === 'low' ? 4 : quality === 'medium' ? 8 : 10
   const nLasers = quality === 'low' ? 0 : quality === 'medium' ? 6 : 8
+  const gltf = useGLTF(RIG_URL)
+  const rig = useMemo(() => prepRig(gltf.scene), [gltf])
+  useEffect(
+    () => () => {
+      rig.lit.forEach((l) => l.mat.dispose())
+      rig.glow.dispose()
+    },
+    [rig],
+  )
+  // flame jets and CO2 plumes: crossed ribbons from each nozzle, one instanced draw apiece
+  const jets = useDisposable(() => {
+    const ribbon = () => mergeGeometries([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)])!
+    const rnd = mulberry(9)
+    const make = (n: number) => {
+      const g = ribbon()
+      const fx = new Float32Array(n * 2)
+      for (let i = 0; i < n; i++) fx[i * 2 + 1] = rnd()
+      g.setAttribute('aFx', new THREE.InstancedBufferAttribute(fx, 2))
+      return g
+    }
+    const base = { vertexShader: jetVert, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false, toneMapped: false }
+    return {
+      flameGeo: make(rig.flames.length),
+      mistGeo: make(rig.co2.length),
+      flameMat: new THREE.ShaderMaterial({ ...base, fragmentShader: flameFrag, uniforms: { uTime: { value: 0 } } }),
+      mistMat: new THREE.ShaderMaterial({ ...base, fragmentShader: mistFrag, uniforms: { uTime: { value: 0 }, uTint: { value: new THREE.Color() } } }),
+    }
+  })
+  const flameMesh = useRef<THREE.InstancedMesh>(null)
+  const mistMesh = useRef<THREE.InstancedMesh>(null)
   const res = useDisposable(() => {
     const rnd = mulberry(55)
-    // deck, wings, speaker hangs, risers, the barrier and the front-of-house tent
-    const deck = mergeGeometries(
-      [
-        new THREE.BoxGeometry(W, DECK_H, 12).translate(0, DECK_H / 2, 0),
-        new THREE.BoxGeometry(6, DECK_H * 0.8, 9).translate(-W / 2 - 3, DECK_H * 0.4, -1),
-        new THREE.BoxGeometry(6, DECK_H * 0.8, 9).translate(W / 2 + 3, DECK_H * 0.4, -1),
-        // line arrays flown from the towers, a curve of boxes each side
-        ...Array.from({ length: 8 }, (_, i) => new THREE.BoxGeometry(2.2, 0.9, 1.6).rotateX(-i * 0.035).translate(-W / 2 - 1.4, TOP - 2 - i * 0.95, 2.2)),
-        ...Array.from({ length: 8 }, (_, i) => new THREE.BoxGeometry(2.2, 0.9, 1.6).rotateX(-i * 0.035).translate(W / 2 + 1.4, TOP - 2 - i * 0.95, 2.2)),
-        // subs on the ground
-        new THREE.BoxGeometry(3.6, 2.4, 2.6).translate(-W / 2 + 3, 1.2, 8.4),
-        new THREE.BoxGeometry(3.6, 2.4, 2.6).translate(W / 2 - 3, 1.2, 8.4),
-        new THREE.BoxGeometry(7, 1, 3.4).translate(0, DECK_H + 0.5, -1.5),
-        new THREE.BoxGeometry(3, 1.3, 1.6).translate(0, DECK_H + 1.65, -1.5),
-        new THREE.BoxGeometry(W + 8, 1.2, 0.15).translate(0, 0.6, 10.5),
-      ].map((g) => g.toNonIndexed()),
-    )!
-    // truss: two towers each side (front and back) with spans across, and the arch over the top
-    const tower = truss(TRUSS_H, 0.7)
-    const span = truss(W - 1, 0.7).rotateZ(Math.PI / 2)
-    const archCurve = new THREE.CatmullRomCurve3(Array.from({ length: 13 }, (_, i) => new THREE.Vector3(((i / 12) - 0.5) * (W - 2), TOP + ARCH * Math.sin((Math.PI * i) / 12), 0)))
-    const archParts = [1, -4.5].map((z) => new THREE.TubeGeometry(archCurve, 40, 0.32, 5).translate(0, 0, z).toNonIndexed())
-    // ribs tying the two arches together
-    for (let i = 1; i < 12; i += 2) {
-      const p = archCurve.getPoint(i / 12)
-      archParts.push(new THREE.CylinderGeometry(0.1, 0.1, 5.5, 4).rotateX(Math.PI / 2).translate(p.x, p.y, -1.75).toNonIndexed())
-    }
-    const trussGeo = mergeGeometries([
-      tower.clone().translate(-W / 2 + 1, DECK_H, 1),
-      tower.clone().translate(W / 2 - 1, DECK_H, 1),
-      span.clone().translate((W - 1) / 2, TOP, 1),
-      tower.clone().translate(-W / 2 + 1, DECK_H, -4.5),
-      tower.clone().translate(W / 2 - 1, DECK_H, -4.5),
-      span.clone().translate((W - 1) / 2, TOP, -4.5),
-      ...archParts.map((g) => {
-        g.deleteAttribute('uv')
-        return g
-      }),
-    ].map((g) => {
-      g.deleteAttribute('uv')
-      return g
-    }))!
-    // deck and truss in one draw: the deck near-black, the truss bare aluminium; both catch the show's colour
-    const paint = (g: THREE.BufferGeometry, hex: string) => {
-      const c = new THREE.Color(hex)
-      const n = g.attributes.position.count
-      const a = new Float32Array(n * 3)
-      for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3)
-      g.setAttribute('color', new THREE.BufferAttribute(a, 3))
-      g.deleteAttribute('uv')
-      return g
-    }
-    const rig = mergeGeometries([paint(deck, shade(PAL.bg, 1.2)), paint(trussGeo.index ? trussGeo.toNonIndexed() : trussGeo, '#6a6e78')])!
-    // unlit: its only light is the show's own colour, set each frame
-    const rigMat = new THREE.MeshBasicMaterial({ vertexColors: true })
     // the LED wall
     const screenGeo = new THREE.PlaneGeometry(SW, SH)
     const screenMat = new THREE.ShaderMaterial({
@@ -625,7 +736,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     halfUv(figGeo, 0)
     const crowdDown = crowd.filter((c) => !c.up)
     const crowdUp = crowd.filter((c) => c.up)
-    return { rig, rigMat, screenGeo, screenMat, stripGeo, stripMat, bannerGeo, bannerMat, logoGeo, logoMat, beamGeo, beamMat, laserGeo, laserMat, auraGeo, auraMat, washGeo, washMat, crowdDown, crowdUp, figGeo, figUpGeo, figMat }
+    return { screenGeo, screenMat, stripGeo, stripMat, bannerGeo, bannerMat, logoGeo, logoMat, beamGeo, beamMat, laserGeo, laserMat, auraGeo, auraMat, washGeo, washMat, crowdDown, crowdUp, figGeo, figUpGeo, figMat }
   })
   const beams = useRef<THREE.InstancedMesh>(null)
   const lasers = useRef<THREE.InstancedMesh>(null)
@@ -695,15 +806,26 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     au.uOn.value = L * (0.85 + 0.15 * Math.pow(1 - (beat % 1), 2))
     res.washMat.uniforms.uA.value.copy(ca).multiplyScalar(L)
     res.washMat.uniforms.uB.value.copy(cb).multiplyScalar(L)
-    // the rig catches the colour
-    res.rigMat.color.setScalar(0.26).add(tmp.copy(ca).lerp(cb, 0.5).multiplyScalar(0.55 * L))
+    // the rig catches the colour of the show (and the glow of any flame)
+    tmp.copy(ca).lerp(cb, 0.5).multiplyScalar(L)
+    let fire = 0
+    for (let i = 0; i < rig.flames.length; i++) fire = Math.max(fire, flameEnv(i, calm ? 0 : beat))
+    for (const l of rig.lit) {
+      l.mat.emissive.copy(tmp).multiplyScalar(l.k)
+      if (fire > 0.02) {
+        l.mat.emissive.r += fire * l.k * 0.9
+        l.mat.emissive.g += fire * l.k * 0.35
+      }
+    }
+    rig.glow.color.copy(tmp).multiplyScalar(1.7 * pulseGlow(beat))
     const strobe = !calm && beat % 32 < 2 && Math.floor(beat * 4) % 2 === 0 ? 2 : 1
     const pulse = 0.75 + 0.25 * Math.pow(1 - (beat % 1), 3)
     const b = beams.current
+    // heads without a beam of their own (lower quality) point at the sky
+    for (const hd of rig.heads) hd?.rotation.set(-(Math.PI - 0.12), 0, 0)
     if (b?.instanceColor) {
       for (let i = 0; i < nBeams; i++) {
         const u = nBeams > 1 ? i / (nBeams - 1) : 0.5
-        const x = (u - 0.5) * (W - 4)
         const ph = i * 0.7
         let rx: number
         let rz: number
@@ -729,7 +851,12 @@ export function ProniteStage({ quality }: { quality: Quality }) {
           rx = THREE.MathUtils.lerp(rx, -0.15, lured)
           rz = THREE.MathUtils.lerp(rz, 1.42, lured)
         }
-        o.position.set(x, TOP - 0.5, 1.6)
+        // each beam leaves a real moving head, which turns to follow it
+        const hd = rig.heads[nBeams > 1 ? Math.round((i * 9) / (nBeams - 1)) : 4]
+        if (hd) {
+          o.position.copy(hd.position)
+          hd.rotation.set(rx, 0, rz)
+        } else o.position.set((u - 0.5) * 26, TOP + 1, 1.6)
         o.rotation.set(rx, 0, rz)
         const len = 36 + (i % 3) * 7
         o.scale.set(len * 0.48, len, len * 0.48)
@@ -743,6 +870,46 @@ export function ProniteStage({ quality }: { quality: Quality }) {
       b.instanceColor.needsUpdate = true
       res.beamMat.uniforms.uTime.value = t
     }
+    // flame jets and CO2 plumes, on the beat
+    const fm = flameMesh.current
+    if (fm) {
+      const fa = fm.geometry.getAttribute('aFx') as THREE.InstancedBufferAttribute
+      for (let i = 0; i < rig.flames.length; i++) {
+        const e = calm ? 0 : flameEnv(i, beat)
+        const big = i >= 8
+        const h = (big ? 7.5 : 5.2) * (0.35 + 0.65 * e)
+        const w = (big ? 2.6 : 1.7) * (0.6 + 0.4 * e)
+        const p = rig.flames[i]
+        o.position.set(p.x, p.y, p.z)
+        o.rotation.set(0, 0, 0)
+        o.scale.set(e > 0.015 ? w : 0.0001, e > 0.015 ? h : 0.0001, e > 0.015 ? w : 0.0001)
+        o.updateMatrix()
+        fm.setMatrixAt(i, o.matrix)
+        fa.setX(i, e)
+      }
+      fm.instanceMatrix.needsUpdate = true
+      fa.needsUpdate = true
+    }
+    const mm = mistMesh.current
+    if (mm) {
+      const fa = mm.geometry.getAttribute('aFx') as THREE.InstancedBufferAttribute
+      for (let i = 0; i < rig.co2.length; i++) {
+        const e = calm ? 0 : co2Env(i, beat)
+        const p = rig.co2[i]
+        o.position.set(p.x, p.y, p.z)
+        o.rotation.set(0, 0, 0)
+        const on = e > 0.015
+        o.scale.set(on ? 3.4 * (0.5 + 0.5 * e) : 0.0001, on ? 9 * (0.4 + 0.6 * e) : 0.0001, on ? 3.4 * (0.5 + 0.5 * e) : 0.0001)
+        o.updateMatrix()
+        mm.setMatrixAt(i, o.matrix)
+        fa.setX(i, e)
+      }
+      mm.instanceMatrix.needsUpdate = true
+      fa.needsUpdate = true
+      jets.mistMat.uniforms.uTime.value = t
+      jets.mistMat.uniforms.uTint.value.copy(tmp.copy(ca).lerp(cb, 0.5).multiplyScalar(L))
+    }
+    jets.flameMat.uniforms.uTime.value = t
     // lasers from the deck: a fan that sweeps and stabs on alternate phrases, dark while the beams lead
     const lz = lasers.current
     if (lz?.instanceColor) {
@@ -760,7 +927,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
           rx = THREE.MathUtils.lerp(rx, -0.2, lured)
           rz = THREE.MathUtils.lerp(rz, 1.42, lured)
         }
-        o.position.set((u - 0.5) * 6, TOP + 0.4, 1.6)
+        o.position.set((u - 0.5) * 6, TOP + 0.74, -1.2)
         o.rotation.set(rx, 0, rz)
         o.scale.set(1, 44, 1)
         o.updateMatrix()
@@ -775,7 +942,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
   return (
     <group position={STAGE_POS} rotation={[0, STAGE_YAW, 0]}>
       <mesh geometry={res.auraGeo} material={res.auraMat} position={[0, TOP - 4, -9]} renderOrder={-1} />
-      <mesh geometry={res.rig} material={res.rigMat} />
+      <primitive object={rig.root} />
       <mesh geometry={res.screenGeo} material={res.screenMat} position={[0, SY, -4.2]} />
       <mesh geometry={res.stripGeo} material={res.stripMat} />
       <mesh geometry={res.bannerGeo} material={res.bannerMat} />
@@ -783,6 +950,8 @@ export function ProniteStage({ quality }: { quality: Quality }) {
       {quality !== 'low' && <mesh geometry={res.washGeo} material={res.washMat} position={[0, 0.05, 13]} renderOrder={1} />}
       {res.crowdDown.length > 0 && <instancedMesh ref={figs} args={[res.figGeo, res.figMat, res.crowdDown.length]} />}
       {res.crowdUp.length > 0 && <instancedMesh ref={figsUp} args={[res.figUpGeo, res.figMat, res.crowdUp.length]} />}
+      <instancedMesh ref={flameMesh} args={[jets.flameGeo, jets.flameMat, rig.flames.length]} frustumCulled={false} renderOrder={8} />
+      <instancedMesh ref={mistMesh} args={[jets.mistGeo, jets.mistMat, rig.co2.length]} frustumCulled={false} renderOrder={5} />
       <instancedMesh ref={beams} args={[res.beamGeo, res.beamMat, nBeams]} frustumCulled={false} renderOrder={6} />
       {nLasers > 0 && <instancedMesh ref={lasers} args={[res.laserGeo, res.laserMat, nLasers]} frustumCulled={false} renderOrder={6} />}
     </group>
@@ -791,12 +960,13 @@ export function ProniteStage({ quality }: { quality: Quality }) {
 
 /* ────────────────────────────── fireworks ────────────────────────────── */
 
-const BURSTS = 6
+const BURSTS = 9
 const SPARKS = 150
 
 /**
- * Fireworks over the stage when anyone clicks a Register button. All on the GPU: each spark's path is a
- * function of its burst's start time, so the CPU only writes a few uniforms per burst.
+ * Fireworks over the stage: a salvo from the roof's mortar racks every so often, and a volley when anyone clicks a
+ * Register button. All on the GPU: each spark's path is a function of its burst's start time, so the CPU only
+ * writes a few uniforms per burst.
  */
 export function Fireworks({ quality }: { quality: Quality }) {
   const n = quality === 'low' ? 90 : SPARKS
@@ -825,35 +995,38 @@ export function Fireworks({ quality }: { quality: Quality }) {
     const mat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         attribute vec3 aDir; attribute float aBurst; attribute float aSeed;
-        uniform float uTime; uniform float uStart[${BURSTS}]; uniform vec3 uOrigin[${BURSTS}]; uniform vec3 uColor[${BURSTS}];
+        uniform float uTime; uniform float uStart[${BURSTS}]; uniform vec3 uOrigin[${BURSTS}]; uniform vec3 uBase[${BURSTS}];
+        uniform vec3 uColor[${BURSTS}]; uniform vec3 uColor2[${BURSTS}];
         uniform float uScale;
         varying vec3 vC; varying float vA;
         void main() {
           int b = int(aBurst + 0.5);
-          float start = uStart[0]; vec3 origin = uOrigin[0]; vec3 c = uColor[0];
-          ${Array.from({ length: BURSTS - 1 }, (_, i) => `if (b == ${i + 1}) { start = uStart[${i + 1}]; origin = uOrigin[${i + 1}]; c = uColor[${i + 1}]; }`).join('\n          ')}
+          float start = uStart[b]; vec3 origin = uOrigin[b]; vec3 base = uBase[b];
+          // two colours per shell, split between the sparks
+          vec3 c = mix(uColor[b], uColor2[b], step(0.55, aSeed));
           float age = uTime - start;
-          float rise = 0.75;
-          vec3 base = origin - vec3(0.0, 26.0, 0.0);
+          float rise = 1.05;
           vec3 p;
           float a = 0.0;
           float size = 0.0;
           if (age > 0.0 && age < rise) {
-            // the rocket climbing: only one spark of the burst shows it
-            float k = age / rise;
+            // the shell climbing from its mortar tube: a bright head and a short tail of sparks behind it
+            float tail = aSeed < 0.07 ? aSeed / 0.07 : 0.0;
+            float k = clamp(age / rise - tail * 0.16, 0.0, 1.0);
             p = mix(base, origin, 1.0 - (1.0 - k) * (1.0 - k));
-            a = aSeed < 0.012 ? 1.0 : 0.0;
-            size = 1.2;
+            p += (tail > 0.0 ? vec3(sin(aSeed * 91.0), 0.0, cos(aSeed * 57.0)) * 0.25 * tail : vec3(0.0));
+            a = aSeed < 0.07 ? (1.0 - tail) : 0.0;
+            size = 1.3 - 0.7 * tail;
             c = vec3(1.0, 0.8, 0.5);
-          } else if (age >= rise && age < rise + 2.8) {
+          } else if (age >= rise && age < rise + 3.0) {
             float e = age - rise;
             float sp = 21.0 * (0.8 + 0.4 * aSeed);
             p = origin + aDir * sp * (1.0 - exp(-e * 2.2)) / 2.2 + vec3(0.0, -2.6 * e * e, 0.0);
-            a = (1.0 - e / 2.8);
+            a = (1.0 - e / 3.0);
             a *= a;
             // the tail end crackles
-            a *= e > 1.6 ? step(0.5, fract(aSeed * 31.0 + uTime * 9.0)) : 1.0;
-            size = 1.1 * (1.0 - 0.4 * e / 2.8);
+            a *= e > 1.7 ? step(0.5, fract(aSeed * 31.0 + uTime * 9.0)) : 1.0;
+            size = 1.1 * (1.0 - 0.4 * e / 3.0);
             c = mix(vec3(1.0, 0.95, 0.85), c, smoothstep(0.0, 0.3, e));
           } else {
             p = vec3(0.0, -9999.0, 0.0);
@@ -876,7 +1049,9 @@ export function Fireworks({ quality }: { quality: Quality }) {
         uTime: { value: 0 },
         uStart: { value: new Array(BURSTS).fill(-99) },
         uOrigin: { value: Array.from({ length: BURSTS }, () => new THREE.Vector3()) },
+        uBase: { value: Array.from({ length: BURSTS }, () => new THREE.Vector3()) },
         uColor: { value: Array.from({ length: BURSTS }, () => new THREE.Color()) },
+        uColor2: { value: Array.from({ length: BURSTS }, () => new THREE.Color()) },
         uScale: { value: 900 },
       },
       transparent: true,
@@ -887,9 +1062,10 @@ export function Fireworks({ quality }: { quality: Quality }) {
     })
     return { geo, mat }
   })
-  const queue = useRef<number[]>([])
+  const queue = useRef<{ at: number; sound: boolean }[]>([])
   const pts = useRef<THREE.Points>(null)
   const next = useRef(0)
+  const salvo = useRef(-1)
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest('a, button')
@@ -899,29 +1075,44 @@ export function Fireworks({ quality }: { quality: Quality }) {
       if (!label.includes('register') && !el.classList.contains('ticket-btn') && !/register|#tickets/i.test(href)) return
       const now = performance.now() / 1000
       // a short volley: five shells, staggered
-      for (let i = 0; i < 5; i++) queue.current.push(now + i * 0.38 + Math.random() * 0.15)
+      for (let i = 0; i < 5; i++) queue.current.push({ at: now + i * 0.38 + Math.random() * 0.15, sound: true })
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
   }, [])
-  const origin = useMemo(() => new THREE.Vector3(...STAGE_POS), [])
-  useFrame(({ clock, size, viewport }) => {
+  const fallback = useMemo(() => new THREE.Vector3(STAGE_POS[0], STAGE_POS[1] + TOP, STAGE_POS[2]), [])
+  useFrame(({ clock, size, viewport, camera }) => {
     const u = res.mat.uniforms
     const now = performance.now() / 1000
     const t = clock.elapsedTime
     u.uTime.value = t
     u.uScale.value = size.height * viewport.dpr
-    while (queue.current.length && queue.current[0] <= now) {
-      queue.current.shift()
+    // a salvo off the roof every 32 beats, once the first strobe has passed (only while the stage is in sight)
+    if (!calm && quality !== 'low' && seesOutside(camera)) {
+      const sal = Math.floor(((t * 124) / 60 - 2) / 32)
+      if (salvo.current < 0) salvo.current = sal
+      else if (sal !== salvo.current) {
+        salvo.current = sal
+        for (let i = 0; i < 7; i++) queue.current.push({ at: now + i * 0.34 + Math.random() * 0.12, sound: false })
+      }
+    }
+    while (queue.current.length && queue.current[0].at <= now) {
+      const shot = queue.current.shift()!
       const b = next.current++ % BURSTS
       u.uStart.value[b] = t
       const rnd = Math.random
-      u.uOrigin.value[b].set(origin.x - 14 + rnd() * 34, origin.y + 32 + rnd() * 12, origin.z + (rnd() - 0.5) * 12 - 8)
-      u.uColor.value[b].copy(COLORS[Math.floor(rnd() * COLORS.length)])
-      window.setTimeout(() => sound.firework(), 750)
+      const tubes = stageFx.launchers
+      const base = tubes.length ? tubes[Math.floor(rnd() * tubes.length)] : fallback
+      u.uBase.value[b].copy(base)
+      // up and a little outward, over the crowd and the midway
+      u.uOrigin.value[b].set(base.x + (rnd() - 0.5) * 22, base.y + 24 + rnd() * 20, base.z + (rnd() - 0.2) * 14)
+      const c1 = COLORS[Math.floor(rnd() * COLORS.length)]
+      u.uColor.value[b].copy(c1)
+      u.uColor2.value[b].copy(rnd() < 0.5 ? c1 : COLORS[Math.floor(rnd() * COLORS.length)]).lerp(new THREE.Color(1, 0.9, 0.7), 0.15)
+      if (shot.sound) window.setTimeout(() => sound.firework(), 1050)
     }
     // drawn only while a shell is in the air
-    if (pts.current) pts.current.visible = (u.uStart.value as number[]).some((s0) => t - s0 < 3.7)
+    if (pts.current) pts.current.visible = (u.uStart.value as number[]).some((s0) => t - s0 < 4.2)
   })
   return <points ref={pts} geometry={res.geo} material={res.mat} frustumCulled={false} renderOrder={7} visible={false} />
 }

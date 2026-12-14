@@ -281,6 +281,8 @@ function Player() {
       const mat = m.material as THREE.MeshStandardMaterial
       mat.envMapIntensity = 1.35
       // the midway is dark: lift the painted colour a little so he reads against the night
+      // sharper painting at the glancing angles a third-person camera sees
+      for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap]) if (t) t.anisotropy = 16
       if (mat.map) {
         mat.emissiveMap = mat.map
         mat.emissive.set('#ffffff')
