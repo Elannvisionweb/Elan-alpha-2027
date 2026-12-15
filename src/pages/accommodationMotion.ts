@@ -164,6 +164,7 @@ export function setupAccommodationMotion(root: HTMLElement) {
         .fromTo(one('.amap__trunk', map), { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'none' }, 0.45)
         .from(all('.amap__stop, .amap__hub', map), { autoAlpha: 0, scale: 0.4, transformOrigin: '50% 50%', ease: 'back.out(2)', stagger: 0.05 }, 0)
         .from(one('.amap__home', map), { autoAlpha: 0, scale: 0.5, transformOrigin: '50% 50%', ease: 'back.out(2)' }, 0.75)
+        .from(one('.amap__pulse', map), { autoAlpha: 0, ease: 'none' }, 0.75)
       gsap.from(all('.aroutes, .aroute__panel, .atips', sec), { y: 40, autoAlpha: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: one('.aroad__side', sec), start: 'top 85%', once: true } })
       gsap.from(all('.agate__steps li', sec), { y: 30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: one('.agate', sec), start: 'top 85%', once: true } })
       gsap.from(all('.ashuttle', sec), { y: 60, autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: one('.ashuttles', sec), start: 'top 85%', once: true } })

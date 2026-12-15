@@ -452,6 +452,7 @@ const TRUNK = 'M360 240 C 300 236, 250 222, 205 210 S 140 196, 110 192'
 
 function Road() {
   const [pick, setPick] = useState(routes[1].id)
+  const [mapOn, setMapOn] = useState(false)
   const route = routes.find((r) => r.id === pick)!
   return (
     <section className="aroad" id="getting-here" aria-labelledby="aroad-title">
@@ -460,13 +461,9 @@ function Road() {
 
         <div className="aroad__grid">
           <figure className="amap" data-route={pick}>
+            {/* the gate's glow is HTML, not SVG: a looping animation on an SVG shape forces a layout every frame */}
+            <span className="amap__pulse" aria-hidden />
             <svg viewBox="0 0 820 520" role="img" aria-label={`Route map: ${route.from} to Patancheru to the IIT Hyderabad main gate`}>
-              <defs>
-                <radialGradient id="amap-glow">
-                  <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
-                  <stop offset="1" stopColor="currentColor" stopOpacity="0" />
-                </radialGradient>
-              </defs>
               <g className="amap__grid" aria-hidden>
                 {Array.from({ length: 9 }, (_, i) => (
                   <line key={`v${i}`} x1={i * 100 + 10} y1="0" x2={i * 100 + 10} y2="520" />
@@ -497,7 +494,6 @@ function Road() {
                 </text>
               </g>
               <g className="amap__home" transform="translate(110 192)">
-                <circle className="amap__halo" r="60" fill="url(#amap-glow)" />
                 <circle r="13" />
                 <text y="-26" textAnchor="middle">
                   IITH Main Gate
@@ -565,8 +561,17 @@ function Road() {
         </div>
 
         <div className="aplaces">
+          {/* Google's embed loads a lot of script; it waits for a tap so scrolling past costs nothing */}
           <figure className="aplaces__map">
-            <iframe src={mapEmbed} title="Map of IIT Hyderabad" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+            {mapOn ? (
+              <iframe src={mapEmbed} title="Map of IIT Hyderabad" referrerPolicy="no-referrer-when-downgrade" />
+            ) : (
+              <button type="button" className="aplaces__load" onClick={() => setMapOn(true)}>
+                <span className="aplaces__pin" aria-hidden />
+                <strong>Show the campus map</strong>
+                <small>Loads Google Maps</small>
+              </button>
+            )}
           </figure>
           <div>
             <h3 className="aplaces__title">Find your way on campus</h3>
