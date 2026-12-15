@@ -1,235 +1,255 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
-import CategoryIcon from '../components/CategoryIcon'
-import DetailDialog from '../components/page/DetailDialog'
-import { SectionHead, Tba } from '../components/page/Ornament'
-import PageBody from '../components/page/PageBody'
-import BoothHero from '../components/page/BoothHero'
-import { hasRegistration } from '../data/fest'
-import { competitionCategories, competitions, competitionsIntro, participationSteps, type Competition, type CompetitionCategoryId } from '../data/pages/competitions'
-import { prefersReducedMotion } from '../lib/device'
-import { orTba } from '../lib/format'
-import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { competitions } from '../data/pages/competitions'
+import { getLenis, gsap, scrollToTarget, SplitText, useGSAP } from '../lib/motion'
+import CategoryCurtain, { type CurtainApi } from './competitions/CategoryCurtain'
+import CategoryHorizontalScroll, { type StagesApi } from './competitions/CategoryHorizontalScroll'
+import CompetitionClosing from './competitions/CompetitionClosing'
+import CompetitionDetailTransition from './competitions/CompetitionDetailTransition'
+import CompetitionFilters from './competitions/CompetitionFilters'
+import CompetitionGrid, { type GridApi } from './competitions/CompetitionGrid'
+import CompetitionHero from './competitions/CompetitionHero'
+import CompetitionStory from './competitions/CompetitionStory'
+import HeadlinerStack from './competitions/HeadlinerStack'
+import { getStage, matches, NO_FILTER, readUrl, writeUrl, type Filter, type Stage } from './competitions/model'
+import { magnetic, MQ, reducedMotion } from './competitions/motion'
+import '../components/page/page.css'
 import './competitions.css'
 
-type Filter = 'all' | CompetitionCategoryId
-type Category = (typeof competitionCategories)[number]
-const catById = Object.fromEntries(competitionCategories.map((c) => [c.id, c])) as Record<CompetitionCategoryId, Category>
-const countOf = (id: CompetitionCategoryId) => competitions.filter((c) => c.category === id).length
-const ROMAN = ['I', 'II', 'III', 'IV']
-
-const Value = ({ v }: { v?: string }) => (v ? <>{v}</> : <Tba label="TBA" />)
+/** jump the page (no glide) so the listing's top sits just under the nav */
+function jumpTo(el: HTMLElement | null) {
+  if (!el) return
+  const y = el.getBoundingClientRect().top + window.scrollY - 64
+  const lenis = getLenis()
+  if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
+  else window.scrollTo(0, y)
+}
 
 /**
- * Competitions is the entry board: three ring tokens that filter a board of
- * ticket stubs pinned to dark felt (prize, team, deadline on each stub), a
- * rulebook sheet per competition, and the steps to take part chalked beneath.
+ * COMPETITIONS. Hero → story and numbers → the categories (pinned horizontal
+ * covers) → the headline acts (stacked) → discovery (search, filters, the
+ * editorial grid) → sign-off. Choosing a category plays a chapter transition into
+ * the grid; a competition opens in a detail view. Category and competition live in
+ * the URL (?category=…&competition=…) so they can be shared and the back button
+ * steps out of them.
  */
 export default function Competitions() {
-  const [filter, setFilter] = useState<Filter>('all')
-  const [open, setOpen] = useState<Competition | null>(null)
-  const close = useCallback(() => setOpen(null), [])
-  const list = useMemo(() => (filter === 'all' ? competitions : competitions.filter((c) => c.category === filter)), [filter])
-  const board = useRef<HTMLDivElement>(null)
+  const root = useRef<HTMLDivElement>(null)
+  const initial = useMemo(() => readUrl(), [])
+  const [filter, setFilter] = useState<Filter>({ ...NO_FILTER, stage: initial.stage })
+  const [openId, setOpenId] = useState<string | null>(initial.competition)
+  const filterNow = useRef(filter)
+  const source = useRef<HTMLElement | null>(null)
+  const pushed = useRef(false)
+  const grid = useRef<GridApi>(null)
+  const curtain = useRef<CurtainApi>(null)
+  const stagesApi = useRef<StagesApi>(null)
+  const search = useRef<HTMLInputElement>(null)
+  const viaCurtain = useRef(false)
+  const firstStage = useRef(true)
 
-  // tickets deal in whenever the ring changes
+  useEffect(() => {
+    filterNow.current = filter
+  }, [filter])
+
+  const shownIds = useMemo(() => competitions.filter((c) => matches(c, filter)).map((c) => c.id), [filter])
+  const stage = getStage(filter.stage === 'all' ? null : filter.stage)
+
+  const changeFilter = useCallback((f: Filter) => {
+    grid.current?.capture()
+    setFilter(f)
+    writeUrl({ stage: f.stage, competition: null }, 'replace')
+    // deep in the list, a new filter would leave the reader below a shorter list: bring its top back
+    const top = document.getElementById('discover')!.getBoundingClientRect().top
+    if (top < -120) scrollToTarget('#discover', -64)
+  }, [])
+
+  const chooseStage = useCallback((s: Stage | null, from: HTMLElement) => {
+    const id = s?.id ?? 'all'
+    const commit = () => {
+      viaCurtain.current = true
+      flushSync(() => setFilter({ ...NO_FILTER, stage: id }))
+      writeUrl({ stage: id, competition: null }, 'push')
+      jumpTo(document.getElementById('discover'))
+      grid.current?.reveal()
+    }
+    if (reducedMotion() || !curtain.current) {
+      commit()
+      document.getElementById('discover-title')?.focus({ preventScroll: true })
+      return
+    }
+    curtain.current.play({
+      from,
+      title: s?.title ?? 'All competitions',
+      accent: s?.accent ?? 'var(--bone)',
+      commit,
+      target: () => document.getElementById('discover-title'),
+      done: () => document.getElementById('discover-title')?.focus({ preventScroll: true }),
+    })
+  }, [])
+
+  const openDetail = useCallback((id: string, from: HTMLElement) => {
+    source.current = from
+    setOpenId(id)
+    writeUrl({ stage: filterNow.current.stage, competition: id }, 'push')
+    pushed.current = true
+  }, [])
+
+  const closeDetail = useCallback(() => {
+    if (pushed.current) {
+      pushed.current = false
+      history.back() // popstate closes it
+      return
+    }
+    setOpenId(null)
+    writeUrl({ stage: filterNow.current.stage, competition: null }, 'replace')
+  }, [])
+
+  const goDetail = useCallback((id: string) => {
+    source.current = document.querySelector<HTMLElement>(`.ccard[data-id="${id}"]:not([hidden])`)
+    setOpenId(id)
+    writeUrl({ stage: filterNow.current.stage, competition: id }, 'replace')
+  }, [])
+
+  const onJump = useCallback((id: 'stages' | 'discover', e: MouseEvent) => {
+    e.preventDefault()
+    scrollToTarget(`#${id}`, id === 'discover' ? -64 : 0)
+    if (id === 'discover') window.setTimeout(() => search.current?.focus({ preventScroll: true }), 1300)
+  }, [])
+
+  // the browser's back / forward: follow the URL
+  useEffect(() => {
+    const onPop = () => {
+      if (!window.location.pathname.startsWith('/competitions')) return
+      const u = readUrl()
+      setOpenId(u.competition)
+      if (!u.competition) pushed.current = false
+      const was = filterNow.current.stage
+      if (u.stage !== was) {
+        grid.current?.capture()
+        setFilter({ ...NO_FILTER, stage: u.stage })
+        // stepping back out of a chapter returns to the cover it was opened from
+        if (u.stage === 'all' && !u.competition) stagesApi.current?.reveal(was)
+      }
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  // arriving with ?category=… goes straight to that category's listing; with
+  // ?competition=… the listing waits behind its details, so closing lands there
+  useEffect(() => {
+    if (initial.stage === 'all' && !initial.competition) return
+    const t = window.setTimeout(() => {
+      jumpTo(document.getElementById('discover'))
+      if (initial.competition) source.current = document.querySelector<HTMLElement>(`.ccard[data-id="${initial.competition}"]`)
+    }, 450)
+    return () => window.clearTimeout(t)
+  }, [initial])
+
   useGSAP(
     () => {
-      if (prefersReducedMotion() || !board.current) return
-      gsap.from(board.current.querySelectorAll('.cticket'), {
-        y: 40,
-        autoAlpha: 0,
-        duration: 0.8,
-        ease: 'expo.out',
-        stagger: 0.05,
-        scrollTrigger: { trigger: board.current, start: 'top 85%', once: true },
+      const mm = gsap.matchMedia()
+      mm.add(MQ, (ctx) => {
+        const { fine, reduce } = ctx.conditions as { fine: boolean; reduce: boolean }
+        if (fine && !reduce) return magnetic(root.current!)
       })
+      return () => mm.revert()
     },
-    { scope: board, dependencies: [filter], revertOnUpdate: true },
+    { scope: root },
   )
 
-  const pick = (f: Filter) => {
-    setFilter(f)
-    const el = board.current
-    if (el && el.getBoundingClientRect().top > window.innerHeight * 0.6) scrollToTarget(el, -110)
-  }
+  // the sticky bar's marker slides to the category being read (only while showing everything)
+  const onHere = useCallback((id: string | null) => {
+    const bar = document.querySelector<HTMLElement>('.cfilters__chips')
+    const mark = bar?.querySelector<HTMLElement>('.cfilters__here')
+    if (!bar || !mark) return
+    const chip = id ? bar.querySelector<HTMLElement>(`.cchip[data-stage="${id}"]`) : null
+    bar.querySelectorAll('.cchip.is-here').forEach((c) => c.classList.remove('is-here'))
+    if (!chip) {
+      gsap.to(mark, { opacity: 0, duration: 0.3 })
+      return
+    }
+    chip.classList.add('is-here')
+    const instant = reducedMotion() || gsap.getProperty(mark, 'opacity') === 0
+    mark.style.setProperty('--a', chip.style.getPropertyValue('--a') || 'var(--candy-lit)')
+    gsap.to(mark, { x: chip.offsetLeft, width: chip.offsetWidth, opacity: 1, duration: instant ? 0 : 0.55, ease: 'power3.out', overwrite: 'auto' })
+    // a narrow bar scrolls itself so the marked chip stays in sight
+    if (bar.scrollWidth > bar.clientWidth) {
+      const left = chip.offsetLeft - (bar.clientWidth - chip.offsetWidth) / 2
+      bar.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    }
+  }, [])
 
-  const cat = open ? catById[open.category] : null
+  // switching category from the bar: the new title rises letter by letter through a mask
+  useLayoutEffect(() => {
+    if (firstStage.current) {
+      firstStage.current = false
+      return
+    }
+    if (viaCurtain.current) {
+      viaCurtain.current = false
+      return
+    }
+    const title = document.getElementById('discover-title')
+    if (!title || reducedMotion()) return
+    const split = SplitText.create(title, { type: 'lines,chars', mask: 'lines' })
+    const tl = gsap.timeline({ onComplete: () => split.revert() })
+    tl.from(split.chars, { yPercent: 110, duration: 0.8, ease: 'expo.out', stagger: 0.018 }, 0).from(
+      title.parentElement!.querySelectorAll('.eyebrow, .cfind__headline, .cfind__text'),
+      { y: 16, opacity: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06, clearProps: 'transform,opacity' },
+      0.1,
+    )
+    return () => {
+      tl.kill()
+      split.revert()
+    }
+  }, [filter.stage])
+
+  const soon = stage?.soon
   return (
-    <div className="page page--competitions">
-      <BoothHero intro={competitionsIntro} banner={{ art: { src: '/assets/booths/clown.webp', w: 450, h: 900 }, top: 'Challengers', foot: 'Step up · if you dare', tone: 'night' }}>
-        <ul className="phero__chips" aria-label="Competition categories">
-          {competitionCategories.map((c) => (
-            <li key={c.id}>
-              {c.label} · {countOf(c.id)}
-            </li>
-          ))}
-        </ul>
-      </BoothHero>
-      <PageBody>
-        {/* the three rings double as the filter */}
-        <section className="ringside" aria-labelledby="rings-title">
-          <div className="wrap">
-            <SectionHead id="rings-title" eyebrow="Choose Your Ring" title="Three Rings, One Crown" lede="Pick a category to see its competitions. Titles, rules and prizes will be announced for each one." />
-            <div className="rings" role="group" aria-label="Filter competitions by category" data-reveal="stagger">
-              {competitionCategories.map((c, i) => {
-                const n = countOf(c.id)
-                return (
-                  <button key={c.id} className={`ring tone-${c.tone}`} aria-pressed={filter === c.id} onClick={() => pick(filter === c.id ? 'all' : c.id)}>
-                    <span className="ring__no">Ring {ROMAN[i]}</span>
-                    <CategoryIcon id={c.icon} className="ring__icon" />
-                    <span className="ring__label display">{c.label}</span>
-                    <span className="ring__blurb">{c.blurb}</span>
-                    <span className="ring__count">
-                      {n} {n === 1 ? 'slot' : 'slots'}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        </section>
+    <>
+      <div className="page page--competitions" ref={root}>
+        <CompetitionHero onJump={onJump} />
+        <CompetitionStory />
+        <CategoryHorizontalScroll onChoose={chooseStage} api={stagesApi} />
+        <HeadlinerStack onOpen={openDetail} />
 
-        {/* the board: one entry ticket per competition */}
-        <section className="entry" aria-labelledby="board-title">
-          <div className="wrap" ref={board}>
-            <div className="board__head">
-              <h2 id="board-title" className="board__title display">
-                {filter === 'all' ? 'All Competitions' : `${catById[filter].label} Competitions`}
-              </h2>
-              <div className="board__filters" role="group" aria-label="Filter by category">
-                {(['all', ...competitionCategories.map((c) => c.id)] as Filter[]).map((f) => (
-                  <button key={f} aria-pressed={filter === f} onClick={() => pick(f)}>
-                    {f === 'all' ? 'All' : catById[f].label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <ul className="board" aria-live="polite">
-              {list.map((c) => {
-                const k = catById[c.category]
-                const serial = String(competitions.indexOf(c) + 1).padStart(4, '0')
-                return (
-                  <li key={c.id} className={`cticket cat-${c.category}`}>
-                    <div className="cticket__stub" aria-hidden>
-                      <span className="cticket__admit">Admit one</span>
-                      <CategoryIcon id={k.icon} className="cticket__icon" />
-                      <span className="cticket__cat">{k.label}</span>
-                      <span className="cticket__serial">No. {serial}</span>
-                    </div>
-                    <div className="cticket__main">
-                      <h3 className="cticket__title">{c.title}</h3>
-                      <p className="cticket__summary">{c.summary}</p>
-                      <dl className="cticket__meta">
-                        <div>
-                          <dt>Prize pool</dt>
-                          <dd>
-                            <Value v={c.prizePool} />
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Team</dt>
-                          <dd>
-                            <Value v={c.teamSize} />
-                          </dd>
-                        </div>
-                        <div>
-                          <dt>Deadline</dt>
-                          <dd>
-                            <Value v={c.deadline} />
-                          </dd>
-                        </div>
-                      </dl>
-                    </div>
-                    <div className="cticket__actions">
-                      <button className="btn btn--ghost" onClick={() => setOpen(c)} aria-haspopup="dialog">
-                        Rules &amp; details<span className="sr-only"> for {c.title}</span>
-                      </button>
-                      {hasRegistration(c.registerUrl) ? (
-                        <a className="btn" href={c.registerUrl} target="_blank" rel="noreferrer">
-                          Register<span className="sr-only"> for {c.title}</span>
-                        </a>
-                      ) : (
-                        <Tba label="Registration TBA" />
-                      )}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          </div>
-        </section>
+        <section className="cfind" id="discover" aria-labelledby="discover-title" data-stage={stage?.id ?? 'all'} style={{ '--a': stage?.accent ?? 'var(--candy-lit)' } as CSSProperties}>
+          {/* the mood light: follows the reader and takes the colour of the arena on screen */}
+          <span className="cfind__mood" aria-hidden />
+          <header className="wrap cfind__head">
+            <p className="eyebrow">{stage ? `${stage.arena.label} · ${stage.soon ? 'Line-up soon' : `${stage.items.length} competitions`}` : 'All competitions'}</p>
+            <h2 id="discover-title" className="cfind__title" tabIndex={-1}>
+              {stage?.title ?? 'Find your competition'}
+            </h2>
+            <p className="cfind__headline">{stage ? stage.headline : `Three arenas, every category, every competition of Elan & nVision 2027.`}</p>
+            {stage && !soon && <p className="cfind__text">{stage.text}</p>}
+          </header>
 
-        {/* how to take part */}
-        <section className="chalk" aria-labelledby="steps-title">
-          <div className="wrap">
-            <SectionHead id="steps-title" eyebrow="How to Take Part" title="From the Stands to the Ring" />
-            <ol className="steps" data-reveal="stagger">
-              {participationSteps.map((s, i) => (
-                <li key={s.title} className="step">
-                  <span className="step__no display">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="step__title">{s.title}</h3>
-                  <p className="step__text">{s.text}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </section>
-      </PageBody>
+          <CompetitionFilters filter={filter} shown={shownIds.length} onChange={changeFilter} searchRef={search} />
 
-      <DetailDialog open={!!open} onClose={close} labelledBy="comp-sheet-title" tone={cat?.tone}>
-        {open && cat && (
-          <>
-            <p className="playbill__cat">
-              <CategoryIcon id={cat.icon} className="playbill__icon" /> {cat.label} competition
-            </p>
-            <h3 id="comp-sheet-title" className="playbill__title">
-              {open.title}
-            </h3>
-            <p className="playbill__desc">{open.description}</p>
-            <dl className="playbill__meta playbill__meta--wide">
-              <div>
-                <dt>Prize pool</dt>
-                <dd>{orTba(open.prizePool)}</dd>
-              </div>
-              <div>
-                <dt>Team size</dt>
-                <dd>{orTba(open.teamSize)}</dd>
-              </div>
-              <div>
-                <dt>Deadline</dt>
-                <dd>{orTba(open.deadline)}</dd>
-              </div>
-              <div>
-                <dt>Rounds</dt>
-                <dd>{orTba(open.rounds)}</dd>
-              </div>
-              <div>
-                <dt>Venue</dt>
-                <dd>{orTba(open.venue)}</dd>
-              </div>
-              <div>
-                <dt>Point of contact</dt>
-                <dd>{open.contact ? [open.contact.name, open.contact.phone].filter(Boolean).join(' · ') : orTba()}</dd>
-              </div>
-            </dl>
-            {open.placeholder && <p className="playbill__prov">Placeholder — details to be confirmed by the organising team.</p>}
-            {(hasRegistration(open.rulebookUrl) || hasRegistration(open.registerUrl)) && (
-              <div className="playbill__actions">
-                {hasRegistration(open.rulebookUrl) && (
-                  <a className="btn btn--ghost" href={open.rulebookUrl} target="_blank" rel="noreferrer">
-                    Rulebook
-                  </a>
-                )}
-                {hasRegistration(open.registerUrl) && (
-                  <a className="btn" href={open.registerUrl} target="_blank" rel="noreferrer">
-                    Register
-                  </a>
-                )}
+          <div className="wrap cfind__body">
+            <CompetitionGrid filter={filter} onOpen={openDetail} onHere={onHere} api={grid} />
+            {shownIds.length === 0 && !(soon && !filter.q && filter.status === 'all') && (
+              <div className="cfind__empty">
+                <p className="cfind__emptytitle">
+                  {filter.q ? `Nothing matches “${filter.q}”` : 'Nothing here yet'}
+                  {stage ? ` in ${stage.short}` : ''}.
+                </p>
+                <p>Try another word, or look across every category.</p>
+                <button type="button" className="clink" onClick={() => changeFilter(NO_FILTER)}>
+                  Clear filters
+                </button>
               </div>
             )}
-          </>
-        )}
-      </DetailDialog>
-    </div>
+          </div>
+        </section>
+
+        <CompetitionClosing onJump={onJump} />
+      </div>
+      <CategoryCurtain api={curtain} />
+      <CompetitionDetailTransition id={openId} source={source} list={shownIds.includes(openId ?? '') ? shownIds : competitions.map((c) => c.id)} onClose={closeDetail} onGo={goDetail} />
+    </>
   )
 }

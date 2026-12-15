@@ -17,17 +17,23 @@ export default function Haunt({ active }: { active: boolean }) {
     let x = 0
     let y = 0
     let raf = 0
+    // scroll position is taken in the scroll event, where it is free; read inside the frame it can force a layout
+    let sy = window.scrollY
     const paint = () => {
       raf = 0
       for (const el of [wall.current, lamp.current]) {
         if (!el) continue
         el.style.setProperty('--mx', `${x}px`)
         el.style.setProperty('--my', `${y}px`)
-        el.style.setProperty('--py', `${y + window.scrollY}px`)
+        el.style.setProperty('--py', `${y + sy}px`)
       }
     }
     const queue = () => {
       if (!raf) raf = requestAnimationFrame(paint)
+    }
+    const onScroll = () => {
+      sy = window.scrollY
+      queue()
     }
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return
@@ -38,12 +44,12 @@ export default function Haunt({ active }: { active: boolean }) {
     }
     const leave = () => root.classList.remove('has-spot')
     window.addEventListener('pointermove', move, { passive: true })
-    window.addEventListener('scroll', queue, { passive: true })
+    window.addEventListener('scroll', onScroll, { passive: true })
     document.addEventListener('mouseleave', leave)
     return () => {
       cancelAnimationFrame(raf)
       window.removeEventListener('pointermove', move)
-      window.removeEventListener('scroll', queue)
+      window.removeEventListener('scroll', onScroll)
       document.removeEventListener('mouseleave', leave)
       root.classList.remove('has-spot')
     }
