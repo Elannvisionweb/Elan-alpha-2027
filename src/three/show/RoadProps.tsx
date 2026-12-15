@@ -106,6 +106,7 @@ const propFrag = /* glsl */ `
 `
 
 const bulbVert = /* glsl */ `
+  uniform float uPx; // one render pixel's size in metres, one metre from the lens
   varying vec3 vW;
   varying vec3 vL;
   varying vec3 vN;
@@ -113,8 +114,11 @@ const bulbVert = /* glsl */ `
   void main() {
     vL = position;
     vec4 w = modelMatrix * vec4(position, 1.0);
-    vW = w.xyz;
     vN = normalize(mat3(modelMatrix) * normal);
+    // the neon wound up the poles is a tube far thinner than a pixel from the road, so it broke into a crawling
+    // dashed line: every tube and bulb grows by half a pixel, which keeps it whole and is nothing up close
+    w.xyz += vN * (0.5 * uPx * max(-(viewMatrix * w).z, 0.0));
+    vW = w.xyz;
     vec4 mvPosition = viewMatrix * w;
     gl_Position = projectionMatrix * mvPosition;
     #include <fog_vertex>
@@ -147,6 +151,7 @@ const bulbFrag = /* glsl */ `
 `
 
 type Spinner = { node: THREE.Object3D; speed: number }
+const pxSize = new THREE.Vector2()
 
 export function RoadProps({ quality }: { quality: Quality }) {
   const { scene } = useGLTF(URL)
@@ -156,6 +161,7 @@ export function RoadProps({ quality }: { quality: Quality }) {
     const core = new THREE.Color(PAL.lightCore)
     const halo = new THREE.Color(mix(PAL.lightCore, PAL.lightHalo, 0.7))
     const bulbs: THREE.ShaderMaterial[] = []
+    const px = { value: 0.002 }
     const props: THREE.ShaderMaterial[] = []
     const cache = new Map<string, THREE.ShaderMaterial>()
     // the warm pools: where the bulbs crowd together (found from the bulbs' own vertices)
@@ -201,7 +207,7 @@ export function RoadProps({ quality }: { quality: Quality }) {
           mat = new THREE.ShaderMaterial({
             vertexShader: bulbVert,
             fragmentShader: bulbFrag,
-            uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCore: { value: core }, uHalo: { value: halo }, uTime: { value: 0 }, uLight: { value: 1 }, uSpin: { value: spin ? 1 : 0 } }]),
+            uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCore: { value: core }, uHalo: { value: halo }, uTime: { value: 0 }, uLight: { value: 1 }, uSpin: { value: spin ? 1 : 0 } }]), uPx: px },
             fog: true,
           })
           bulbs.push(mat)
@@ -254,7 +260,7 @@ export function RoadProps({ quality }: { quality: Quality }) {
     add('carousel', 0.32)
     add('swing', -0.55)
     add('teacups', 0.7)
-    return { root, bulbs, props, shared, spinners }
+    return { root, bulbs, props, shared, spinners, px }
   }, [scene])
 
   useLayoutEffect(() => {
@@ -271,8 +277,10 @@ export function RoadProps({ quality }: { quality: Quality }) {
     [res],
   )
 
-  useFrame(({ clock, camera }, dt) => {
+  useFrame(({ clock, camera, gl }, dt) => {
     if (!seesOutside(camera)) return
+    const cam = camera as THREE.PerspectiveCamera
+    res.px.value = (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)) / Math.max(gl.getDrawingBufferSize(pxSize).y, 1)
     const t = calm ? 0 : clock.elapsedTime
     const o = show.beat.outro
     const lamp = (0.2 + 0.8 * stage.lights) * (0.4 + 0.6 * stage.flicker) * (1 - 0.5 * o)

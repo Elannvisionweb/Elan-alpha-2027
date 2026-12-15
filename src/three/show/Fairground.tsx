@@ -10,8 +10,8 @@ import { stage } from '../../lib/store'
 import { bulb } from '../dread'
 import { useDisposable } from '../useDisposable'
 import { weathered } from '../weathered'
-import { NO_MIRROR, reflFrag, reflVert } from './Outside'
-import { seesOutside } from './Zone'
+import { NO_MIRROR, reflFrag, reflVert, STREAK_FADE } from './Outside'
+import { OUTSIDE_LIGHT, seesOutside } from './Zone'
 import { lure, lureAt, lureNow, PUDDLE_GLSL } from './puddles'
 import { mulberry } from './ringArt'
 import { GROUND_Y, OUT_Z, TENT_R } from './state'
@@ -331,7 +331,7 @@ export function LampPosts({ quality }: { quality: Quality }) {
     const reflMat = new THREE.ShaderMaterial({
       vertexShader: reflVert,
       fragmentShader: reflFrag,
-      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.05 }, uWater: { value: 0.8 } },
+      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.05 }, uWater: { value: 0.8 }, uFade: STREAK_FADE },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -812,13 +812,13 @@ export function FerrisWheel({ quality }: { quality: Quality }) {
         */}
       {quality !== 'low' && (
         <>
-          <pointLight ref={boothLamp} position={[7.0, 2.85, 4]} color={PAL.lightHalo} distance={27} decay={2} />
+          <pointLight ref={boothLamp} layers={OUTSIDE_LIGHT} position={[7.0, 2.85, 4]} color={PAL.lightHalo} distance={27} decay={2} />
           <mesh geometry={res.bulbGeo} material={res.glowMat} position={[7.0, 2.85, 4]} />
         </>
       )}
       {quality === 'high' && (
         <>
-          <pointLight ref={deckLamp} position={[0, 5.2, 0]} color={PAL.lightHalo} distance={21} decay={2} />
+          <pointLight ref={deckLamp} layers={OUTSIDE_LIGHT} position={[0, 5.2, 0]} color={PAL.lightHalo} distance={21} decay={2} />
           <mesh geometry={res.bulbGeo} material={res.glowMat} position={[0, 5.2, 0]} />
         </>
       )}

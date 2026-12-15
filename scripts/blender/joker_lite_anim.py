@@ -344,14 +344,21 @@ class Look:
         self.__dict__.update(kw)
 
 
+# The rig's arms rest in an A-pose, about 30 degrees out from the side; walked like that he reads as a wind-up
+# toy. `arm_in` brings them down to hang by the body (arms are held a little out by the sleeves, never pinned),
+# `arm_cross` carries the forward swing in towards the middle and `arm_flare` lets the back swing open a touch, as
+# a real arm swings on a slant. The forearm and hand follow the upper arm a beat late (`fore_lag`, `hand_lag`, as
+# fractions of the cycle): it is that follow-through, the arm as a loose chain, that stops the swing looking keyed.
 WALK_LOOK = Look(
     lean=3.2, sway=0.034 * LEG, pelvis_yaw=6.0, pelvis_roll=4.2, chest_yaw=9.0, chest_roll=-2.6,
-    arm_back=27.0, arm_fwd=31.0, elbow=14.0, elbow_swing=17.0, arm_out=6.0, shoulder_rise=2.8,
-    head_yaw=0.55, head_bob=1.6, hand=7.0,
+    arm_back=27.0, arm_fwd=29.0, elbow=15.0, elbow_swing=19.0, arm_in=18.0, arm_cross=4.0, arm_flare=3.0,
+    fore_lag=0.06, hand_lag=0.11, shoulder_rise=2.8, shoulder_swing=3.5,
+    head_yaw=0.55, head_bob=1.6, hand=8.0,
 )
 RUN_LOOK = Look(
     lean=13.0, sway=0.026 * LEG, pelvis_yaw=8.5, pelvis_roll=5.0, chest_yaw=13.0, chest_roll=-3.4,
-    arm_back=38.0, arm_fwd=40.0, elbow=76.0, elbow_swing=26.0, arm_out=8.0, shoulder_rise=4.4,
+    arm_back=38.0, arm_fwd=40.0, elbow=76.0, elbow_swing=26.0, arm_in=12.0, arm_cross=9.0, arm_flare=3.0,
+    fore_lag=0.05, hand_lag=0.09, shoulder_rise=4.4, shoulder_swing=5.0,
     head_yaw=0.45, head_bob=2.4, hand=10.0,
 )
 
@@ -414,12 +421,18 @@ def pose_gait(f, n, g, L):
         rz=rad(L.chest_yaw * L.head_yaw) * yaw)
 
     for side, sg in (("L", 1.0), ("R", -1.0)):
-        a = ARM(t if side == "L" else (t + 0.5) % 1.0)   # -1 = the arm is back, +1 = forward
+        ta = t if side == "L" else (t + 0.5) % 1.0
+        a = ARM(ta)                                       # -1 = the arm is back, +1 = forward
+        a_fore = ARM(ta - L.fore_lag)
+        a_hand = ARM(ta - L.hand_lag)
         fwd = rad(L.arm_fwd) * max(a, 0.0) + rad(L.arm_back) * min(a, 0.0)
-        rot(f"shoulder.{side}", ry=-sg * rad(L.shoulder_rise) * a)
-        rot(f"upper_arm.{side}", rx=-fwd, ry=-sg * rad(L.arm_out))
-        rot(f"forearm.{side}", rx=-(rad(L.elbow) + rad(L.elbow_swing) * max(a, 0.0)))
-        rot(f"hand.{side}", rx=-rad(L.hand) * (0.5 + 0.5 * a))
+        # the shoulder rides up with the forward swing and rolls with it (the clavicle leads the arm)
+        rot(f"shoulder.{side}", ry=-sg * rad(L.shoulder_rise) * a, rx=-rad(L.shoulder_swing) * a)
+        # ry = +sg*x brings the arm in towards the body (armature y is back, so this is adduction)
+        inward = rad(L.arm_in) + rad(L.arm_cross) * max(a, 0.0) - rad(L.arm_flare) * max(-a, 0.0)
+        rot(f"upper_arm.{side}", rx=-fwd, ry=sg * inward)
+        rot(f"forearm.{side}", rx=-(rad(L.elbow) + rad(L.elbow_swing) * max(a_fore, 0.0)))
+        rot(f"hand.{side}", rx=-rad(L.hand) * (0.5 + 0.5 * a_hand))
 
 
 # ───────────────────────── idle: both feet planted, the weight rocking between them ─────────────────────────
@@ -457,7 +470,8 @@ def pose_idle(f, n):
     for side, sg in (("L", 1.0), ("R", -1.0)):
         d = DRIFT((t + (0.0 if side == "L" else 0.18)) % 1.0)
         rot(f"shoulder.{side}", ry=-sg * rad(1.3) * (0.4 * d + 0.6 * br))
-        rot(f"upper_arm.{side}", rx=-rad(2.0) * d - rad(1.4) * br, ry=-sg * rad(4.5) - sg * rad(1.2) * sway)
+        # hanging by his sides (the rig rests in an A-pose), a little looser on the side the weight is off
+        rot(f"upper_arm.{side}", rx=-rad(2.0) * d - rad(1.4) * br, ry=sg * rad(19.0) - sg * rad(1.2) * sway)
         rot(f"forearm.{side}", rx=-(rad(11.0) + rad(2.6) * d))
         rot(f"hand.{side}", rx=-rad(5.0) - rad(2.0) * d)
 
@@ -613,6 +627,12 @@ if PREV:
     shot("run_q", math.radians(32), round(RUN_N * 0.2), "Run")
     shot("idle_a", math.radians(20), 0, "Idle")
     shot("idle_b", math.radians(20), IDLE_N // 3, "Idle")
+    # from behind and in front, where a third-person camera sees the arms' spread
+    for i in range(4):
+        shot(f"walk_back_{i}", math.radians(180), round(i * WALK_N / 4), "Walk")
+        shot(f"run_back_{i}", math.radians(180), round(i * RUN_N / 4), "Run")
+    shot("walk_front", 0.0, round(WALK_N * 0.25), "Walk")
+    shot("idle_back", math.radians(180), 0, "Idle")
     rig.animation_data.action = bpy.data.actions["Walk"]
     bpy.data.objects.remove(cam, do_unlink=True)
     bpy.data.objects.remove(ground, do_unlink=True)

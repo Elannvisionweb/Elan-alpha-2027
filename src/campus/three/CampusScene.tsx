@@ -634,7 +634,9 @@ export default function CampusScene({
       frameloop="demand"
       shadows={shadows}
       dpr={tier.dpr}
-      gl={{ antialias: !lowPower, powerPreference: 'high-performance' }}
+      // MSAA on every tier: the map is all long straight edges (blocks, roads, walls), which stair-step without it,
+      // and it is cheap here (measured on an integrated GPU at the low tier: ~10 ms a frame while panning, vs ~8)
+      gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ fov: 45, near: 1, far: 20000, position: [home.position.x, home.position.y, home.position.z] }}
       onPointerMissed={(e) => e.type === 'click' && onSelect(null)}
       style={{ position: 'absolute', inset: 0 }}

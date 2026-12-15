@@ -13,6 +13,7 @@ import { PAL } from '../../lib/palette'
 import { CONE_NOISE } from './Atmosphere'
 import { LANDING_R } from './layout'
 import { CAM_START_Z, DECK_Y, GROUND_Y, markPoint, OUT_Z, rakeY, show, TENT_R } from './state'
+import { OUTSIDE_LIGHT } from './Zone'
 
 const { lerp, damp, smoothstep, degToRad } = THREE.MathUtils
 
@@ -516,7 +517,8 @@ export function ShowLights({ shadows }: { shadows: boolean }) {
       <spotLight ref={washL} position={[-14, 19, -12]} angle={0.42} penumbra={0.8} decay={2} color={restyled ? LOOK.rim[0] : '#ff7a30'} />
       <spotLight ref={washR} position={[16, 21, 2]} angle={0.5} penumbra={0.8} decay={2} color={LOOK.washR} />
       <pointLight ref={under} position={[0, DECK_Y + 3.6, 0]} color={LOOK.under[0]} distance={22} decay={2} />
-      <spotLight ref={seam} position={[0, 20, CAM_START_Z - 1]} angle={0.3} penumbra={0.5} decay={2} color={restyled ? PAL.lightCore : '#f2e8d8'} />
+      {/* the intro's spot on the midway curtain: dark for the rest of the show, so the inside never pays for it */}
+      <spotLight ref={seam} layers={OUTSIDE_LIGHT} position={[0, 20, CAM_START_Z - 1]} angle={0.3} penumbra={0.5} decay={2} color={restyled ? PAL.lightCore : '#f2e8d8'} />
       <Beams />
       {restyled && <mesh ref={cone} geometry={coneRes.geo} material={coneRes.mat} renderOrder={5} frustumCulled={false} />}
       {restyled && <FlapDip />}

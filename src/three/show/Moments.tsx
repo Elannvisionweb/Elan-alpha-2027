@@ -7,6 +7,7 @@ import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { useDisposable } from '../useDisposable'
 import { LANDING_R } from './layout'
 import { CAM_START_Z, GROUND_Y, rakeY, show } from './state'
+import { OUTSIDE_LIGHT } from './Zone'
 
 /**
  * One balloon (the palette's hot accent) on a string, drifting *up* the aisle towards the visitor, against the draught,
@@ -145,8 +146,8 @@ export function GasLamps() {
   const z = LANDING_R + 63
   return (
     <>
-      <pointLight position={[-9, y, z]} color={PAL.lightHalo} intensity={45} distance={16} decay={2} />
-      <pointLight position={[12, y, z]} color={PAL.lightHalo} intensity={45} distance={16} decay={2} />
+      <pointLight layers={OUTSIDE_LIGHT} position={[-9, y, z]} color={PAL.lightHalo} intensity={45} distance={16} decay={2} />
+      <pointLight layers={OUTSIDE_LIGHT} position={[12, y, z]} color={PAL.lightHalo} intensity={45} distance={16} decay={2} />
     </>
   )
 }

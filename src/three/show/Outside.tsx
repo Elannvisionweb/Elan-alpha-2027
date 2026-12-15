@@ -14,7 +14,10 @@ import { flapCanvas, valanceCanvas } from './tentArt'
 import { GROUND_Y, OUT_Z, show, TENT_R } from './state'
 import { lure, lureAt, lureNow, PUDDLE_GLSL } from './puddles'
 import { windy } from './wind'
-import { seesOutside } from './Zone'
+import { OUTSIDE_LIGHT, outsideFade, seesOutside } from './Zone'
+import { walk } from '../../explore/store'
+
+const lerp = THREE.MathUtils.lerp
 
 /*
  * Outside, at midnight. The tent is sunk into the ground (its seating rake is dug in), so the midway runs
@@ -294,10 +297,12 @@ export function TentExterior() {
   const calm = useMemo(() => prefersReducedMotion(), [])
   const flagRef = useRef<THREE.Mesh>(null)
   const figure = useRef<THREE.Mesh>(null)
+  const doorLamp = useRef<THREE.PointLight>(null)
   const figAspect = (maps[0].image as HTMLImageElement | undefined) ? (maps[0].image as HTMLImageElement).width / (maps[0].image as HTMLImageElement).height : 0.5
-  useFrame(({ clock }) => {
+  useFrame(({ clock, camera }) => {
     const t = calm ? 0 : clock.elapsedTime
     const u = res.uniforms
+    if (doorLamp.current) doorLamp.current.intensity = 90 * outsideFade(camera)
     // the end: the house lights go down, so the canvas falls dark and cold while the door still burns
     const end = THREE.MathUtils.smoothstep(show.beat.outro, 0.6, 0.92)
     // the flag streams off the peak, turning a little with the gusts
@@ -352,7 +357,8 @@ export function TentExterior() {
       <mesh ref={flagRef} geometry={res.flag} material={res.flagMat} position={[0, PEAK + 5.8, 0]} />
       <mesh geometry={res.spill} material={res.spillMat} position={[0, GROUND_Y + 0.04, z + 26]} renderOrder={2} userData={NO_MIRROR} />
       <mesh ref={figure} geometry={res.fig} material={res.figMat} position={[0.25, GROUND_Y - 0.05, z - 0.25]} scale={[2.7 * figAspect, 2.7, 1]} renderOrder={4} visible={false} />
-      <pointLight position={[0, GROUND_Y + 3.4, z - 1.5]} color={PAL.lightHalo} intensity={90} distance={22} decay={2} />
+      {/* reaches a little way in through the door, so it fades as the camera goes through (Zone: outsideFade) */}
+      <pointLight ref={doorLamp} layers={OUTSIDE_LIGHT} position={[0, GROUND_Y + 3.4, z - 1.5]} color={PAL.lightHalo} intensity={90} distance={22} decay={2} />
     </group>
   )
 }
@@ -479,9 +485,17 @@ export const reflVert = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * vec4(xz.x, uGround + 0.05, xz.y, 1.0);
   }
 `
+/**
+ * Where the streaks fade in (distance from the camera, metres). Shared by every streak material and set each frame:
+ * the show's camera rides high and far, where they read as reflections; the explore camera walks low among the
+ * bulbs, where a near streak is a long glowing bar lying on the stone, so there only the far ones are kept.
+ */
+export const STREAK_FADE = { value: new THREE.Vector2(8, 22) }
+
 export const reflFrag = /* glsl */ `
   uniform float uK;
   uniform float uWater;
+  uniform vec2 uFade;
   varying vec3 vCol;
   varying vec2 vQ;
   varying vec2 vUv;
@@ -493,7 +507,7 @@ export const reflFrag = /* glsl */ `
     // only the water holds it: bright and whole in a puddle, a smear on the damp rim, nothing on dry mud
     vec2 pz = puddle(vQ);
     a *= (0.02 + uWater * pz.x + 0.2 * pz.y) * (0.8 + 0.2 * sin(vUv.y * 9.0 + vQ.x * 3.0));
-    a *= exp(-vDist * 0.012) * smoothstep(8.0, 22.0, vDist);
+    a *= exp(-vDist * 0.012) * smoothstep(uFade.x, uFade.y, vDist);
     gl_FragColor = vec4(vCol * a * uK, 1.0);
   }
 `
@@ -913,6 +927,8 @@ export const MEDALLIONS = [new THREE.Vector4(0, 140, 5.9, 12), new THREE.Vector4
  * The festoons' warm light on the plaza's brass: the bulb lines down both sides of the walk as two line lights.
  * The diffuse part comes from the nearest point of each line; the glint comes from the point of the line the
  * view reflects to, so the brass flashes in a streak towards the camera as a wet street does under lamps.
+ * A line light is a fake of a row of bulbs, though, and seen from a walker's height the streak tightens into one
+ * unbroken glowing bar laid on the stone: from a low eye the glint is roughened and dimmed, so it stays a sheen.
  * Needs FEST_SPEC(N, L, V, roughness) defined before it, and uFestC / uFestH (colour x strength, bulb height).
  */
 export const FESTOON_GLSL = /* glsl */ `
@@ -921,6 +937,9 @@ export const FESTOON_GLSL = /* glsl */ `
   void festoon(vec3 P, vec3 N, vec3 V, float r, inout vec3 E, inout vec3 S) {
     float hc = max(cameraPosition.y - P.y, 0.3);
     float hl = uFestH - P.y;
+    float low = 1.0 - smoothstep(3.5, 9.0, hc);
+    float rs = mix(r, max(r, 0.62), low);
+    float ks = 3.0 * (1.0 - 0.7 * low);
     for (int k = 0; k < 2; k++) {
       float lx = k == 0 ? -${POLE_X.toFixed(1)} : ${POLE_X.toFixed(1)};
       vec3 Ld = vec3(lx - P.x, hl, 0.0);
@@ -929,7 +948,7 @@ export const FESTOON_GLSL = /* glsl */ `
       float zl = clamp(P.z + (P.z - cameraPosition.z) * hl / hc, ${(POLE_Z[0] - 4).toFixed(1)}, ${(POLE_Z[POLE_Z.length - 1] + 4).toFixed(1)});
       vec3 Ls = vec3(lx, uFestH, zl) - P;
       float ds = length(Ls);
-      S += uFestC * FEST_SPEC(N, Ls / ds, V, r) * 3.0 / max(ds, 1.0);
+      S += uFestC * FEST_SPEC(N, Ls / ds, V, rs) * ks / max(ds, 1.0);
     }
   }
 `
@@ -1097,7 +1116,7 @@ export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boole
     const reflMat = new THREE.ShaderMaterial({
       vertexShader: reflVert,
       fragmentShader: reflFrag,
-      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.017 }, uWater: { value: mirror ? 0.25 : 0.8 } },
+      uniforms: { uGround: { value: GROUND_Y }, uK: { value: 0.017 }, uWater: { value: mirror ? 0.25 : 0.8 }, uFade: STREAK_FADE },
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
@@ -1151,6 +1170,8 @@ export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boole
   const last = useRef(-1)
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
+    // the explore camera keeps only the far streaks (STREAK_FADE)
+    STREAK_FADE.value.set(lerp(8, 26, walk.blend), lerp(22, 50, walk.blend))
     if (t - last.current < 1 / 30) return
     last.current = t
     const m = ref.current
@@ -1198,7 +1219,7 @@ export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boole
       <instancedMesh ref={refl} args={[res.reflGeo, res.reflMat, res.bulbs.length]} frustumCulled={false} renderOrder={1} userData={NO_MIRROR} />
       {/* one real light stands for all the bulbs (the GPU budget is a hard light count): high over the middle of
           the avenue, where it pools on the dirt and catches the banners and the props either side */}
-      <pointLight position={[0, GROUND_Y + POLE_H + 3, POLE_Z[4]]} color={PAL.lightHalo} intensity={260} distance={44} decay={2} />
+      <pointLight layers={OUTSIDE_LIGHT} position={[0, GROUND_Y + POLE_H + 3, POLE_Z[4]]} color={PAL.lightHalo} intensity={260} distance={44} decay={2} />
     </group>
   )
 }
@@ -1391,7 +1412,11 @@ const skyFrag = /* glsl */ `
 /** The sky: a low moon behind the tent and a handful of cold stars over a faint horizon glow. */
 export function NightSky() {
   const sky = useRef<THREE.Mesh>(null)
-  useFrame(({ camera }) => sky.current?.position.copy(camera.position))
+  const moonLight = useRef<THREE.DirectionalLight>(null)
+  useFrame(({ camera }) => {
+    sky.current?.position.copy(camera.position)
+    if (moonLight.current) moonLight.current.intensity = 0.16 * outsideFade(camera)
+  })
   const res = useDisposable(() => {
     const skyGeo = new THREE.SphereGeometry(560, 32, 16)
     const skyMat = new THREE.ShaderMaterial({
@@ -1429,7 +1454,7 @@ export function NightSky() {
       <mesh geometry={res.plane} material={res.moon} position={MOON_POS} rotation={[0, -0.55, 0]} scale={0.85} renderOrder={-1} />
       <points geometry={res.stars} material={res.starMat} />
       {/* the moon's light on the outside of the tent and the midway: the only fill */}
-      <directionalLight position={MOON_POS} color={PAL.fill} intensity={0.16} />
+      <directionalLight ref={moonLight} layers={OUTSIDE_LIGHT} position={MOON_POS} color={PAL.fill} intensity={0.16} />
     </group>
   )
 }

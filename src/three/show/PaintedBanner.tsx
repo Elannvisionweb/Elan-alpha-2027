@@ -58,6 +58,25 @@ export const FIGURE = { height: ART_H, titleTop: TITLE_Y + RH / 2 }
 
 const ORDER: Record<string, number> = { far: 10, body: 11, farArm: 12, head: 14, upper: 16, fore: 17, hand: 18 }
 
+/** the projection's scanline pitch in render pixels: a fixed size on screen (SCAN_CSS css px), so it doesn't turn
+ * into a moire when the frame governor drops the resolution. ScanPitch keeps it in step with the renderer. */
+const SCAN_CSS = 2.25
+export const SCAN = { value: 3 }
+export function ScanPitch() {
+  useFrame(({ gl }) => {
+    SCAN.value = SCAN_CSS * gl.getPixelRatio()
+  })
+  return null
+}
+/** fine scanlines that fade out once they'd be under ~3 render pixels apart (they'd only alias) */
+const SCAN_GLSL = /* glsl */ `
+  uniform float uScan;
+  float scanline() {
+    float amp = 0.12 * smoothstep(2.3, 3.1, uScan);
+    return 1.0 - amp + amp * sin(gl_FragCoord.y * 6.2832 / max(uScan, 1.0));
+  }
+`
+
 /** a projected layer: premultiplied sRGB in the file, decoded here, shown as light on haze */
 export const layerVert = /* glsl */ `
   uniform float uTime;
@@ -94,6 +113,7 @@ export const layerFrag = /* glsl */ `
   uniform float uCut; // 0 projection, 1 cut-out (castLook.ts)
   varying vec2 vUv;
   varying vec3 vWorld;
+  ${SCAN_GLSL}
   vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
   vec2 lid(vec2 uv, vec4 e) {
     if (e.z <= 0.0) return uv;
@@ -121,7 +141,7 @@ export const layerFrag = /* glsl */ `
     float aU = texture2D(uMap, uv + vec2(0.0, uTexel.y * o)).a;
     float edge = clamp(1.0 - min(min(aL, aR), aU), 0.0, 1.0) * outer;
     // projected light: the paint's own colours, a little over unity, in fine scanlines
-    float scan = mix(0.88 + 0.12 * sin(gl_FragCoord.y * 2.0944), 1.0, uCut);
+    float scan = mix(scanline(), 1.0, uCut);
     vec3 c = col * mix(uGain, 1.0, uCut) * scan;
     // a faint chromatic fringe where the picture ends, and the act's colour bright along the edge
     c += outer * (vec3(0.55, 0.04, 0.0) * (1.0 - aL) + vec3(0.0, 0.12, 0.6) * (1.0 - aR)) * 0.45 * uGain * (1.0 - uCut);
@@ -214,10 +234,11 @@ export const titleFrag = /* glsl */ `
   uniform sampler2D uMap;
   uniform float uOpacity;
   varying vec2 vUv;
+  ${SCAN_GLSL}
   void main() {
     vec4 t = texture2D(uMap, vUv);
     if (t.a < 0.01) discard;
-    float scan = 0.88 + 0.12 * sin(gl_FragCoord.y * 2.0944);
+    float scan = scanline();
     float a = t.a * uOpacity;
     gl_FragColor = vec4(t.rgb * 1.1 * scan * a, a * 0.88);
     #include <tonemapping_fragment>
@@ -348,7 +369,8 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
         uBlink: l.name === 'head' ? blink : { value: 0 },
         uLayerW: { value: w },
         uBand: band,
-          uCut: CUT,
+        uCut: CUT,
+        uScan: SCAN,
       })
       layer.set(l.name, { meta: l, geo, mat, centre: at((r0 + r2) / 2, (r1 + r3) / 2) })
     })
@@ -499,7 +521,7 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     const titleMat = new THREE.ShaderMaterial({
       vertexShader: uvVert,
       fragmentShader: titleFrag,
-      uniforms: { uMap: { value: paintRibbon(id, RW, RH) }, uOpacity: titleOpacity },
+      uniforms: { uMap: { value: paintRibbon(id, RW, RH) }, uOpacity: titleOpacity, uScan: SCAN },
       transparent: true,
       premultipliedAlpha: true,
       depthWrite: false,

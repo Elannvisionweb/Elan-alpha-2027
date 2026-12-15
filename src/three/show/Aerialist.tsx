@@ -10,7 +10,7 @@ import { useDisposable } from '../useDisposable'
 import { paintRibbon } from './bannerArt'
 import castLayers from './castLayers.json'
 import { CUT, isCutout, makeShadow, ropeLook } from './castLook'
-import { BEAM_AIM, BEAM_R, LAMP, RH, RW, beamFrag, beamVert, hash, layerFrag, layerVert, poolFrag, projectionLevel, titleFrag, uvVert } from './PaintedBanner'
+import { BEAM_AIM, BEAM_R, LAMP, RH, RW, beamFrag, beamVert, hash, layerFrag, layerVert, poolFrag, projectionLevel, SCAN, titleFrag, uvVert } from './PaintedBanner'
 import { PERFORMER_R, show } from './state'
 
 /*
@@ -117,6 +117,7 @@ export function Aerialist({ id, index, angle, fine = true, hiRes = true }: Props
           uLayerW: { value: w },
           uBand: band,
           uCut: CUT,
+          uScan: SCAN,
           ...(free ? { uDrag: drag, uWave: wave, uStretch: stretch } : {}),
         },
         transparent: true,
@@ -187,7 +188,7 @@ export function Aerialist({ id, index, angle, fine = true, hiRes = true }: Props
     pool.renderOrder = 8
     const titleGeo = new THREE.PlaneGeometry(RW, RH)
     const titleOpacity = { value: 0 }
-    const titleMat = new THREE.ShaderMaterial({ vertexShader: uvVert, fragmentShader: titleFrag, uniforms: { uMap: { value: paintRibbon(id, RW, RH) }, uOpacity: titleOpacity }, transparent: true, premultipliedAlpha: true, depthWrite: false })
+    const titleMat = new THREE.ShaderMaterial({ vertexShader: uvVert, fragmentShader: titleFrag, uniforms: { uMap: { value: paintRibbon(id, RW, RH) }, uOpacity: titleOpacity, uScan: SCAN }, transparent: true, premultipliedAlpha: true, depthWrite: false })
     const title = new THREE.Mesh(titleGeo, titleMat)
     title.position.set(0, TITLE_Y, 0.3)
     title.renderOrder = 19

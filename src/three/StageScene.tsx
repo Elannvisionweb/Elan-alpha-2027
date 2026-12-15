@@ -1,6 +1,6 @@
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
-import { Canvas, createPortal, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
@@ -25,7 +25,7 @@ import { LANDING_R } from './show/layout'
 import { DOOR_H, PLAZA_GROUND } from './show/Outside'
 import { PlazaInlays } from './show/PlazaInlays'
 import { ThrownCard } from './show/ThrownCard'
-import { LAYER, Zone } from './show/Zone'
+import { INSIDE_VIEW, LAYER, Zone } from './show/Zone'
 import { ActWorld, MoonShafts } from './show/Atmosphere'
 import { Midway } from './show/Midway'
 import { ComeBackBoard, MidwayAvenue, MidwayFog, NightSky, SideshowBanners, TentExterior } from './show/Outside'
@@ -43,6 +43,7 @@ const BLEND_ROAD = true
 import { SideshowProps } from './show/Sideshow'
 import { RedBalloon, UvPaint } from './show/Moments'
 import { Turntable } from './show/Turntable'
+import { ScanPitch } from './show/PaintedBanner'
 import { InsideShow } from './inside/InsideShow'
 import { useDisposable } from './useDisposable'
 import { LOOK, restyleScene, restyled } from './look'
@@ -76,20 +77,22 @@ useEnvironment.preload({ files: '/hdri/circus_arena_1k.hdr' })
  */
 function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: boolean }) {
   const st = useRef<{
-    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'done'
+    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'done'
     textures: THREE.Texture[]
     objects: THREE.Object3D[]
+    /** lit objects the inside can show, drawn again with the inside light set (Zone: OUTSIDE_LIGHT) */
+    inside: THREE.Object3D[]
     lights: THREE.Object3D[]
     rt: THREE.WebGLRenderTarget | null
     restore: (() => void) | null
-  }>({ step: 'start', textures: [], objects: [], lights: [], rt: null, restore: null })
+  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null })
   useEffect(() => () => {
     st.current.restore?.()
     st.current.rt?.dispose()
   }, [])
   useFrame(({ gl, scene, camera }) => {
     const s = st.current
-    if (s.step === 'done' || s.step === 'compiling') return
+    if (s.step === 'done' || s.step === 'compiling' || s.step === 'inside-compiling') return
     const t0 = performance.now()
     if (s.step === 'start') {
       scene.visible = false
@@ -131,9 +134,22 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
         rt?.dispose()
         s.lights.length = 0
         s.objects.length = 0
+        s.inside.length = 0
+        const zoned = hasZonedLights(scene)
+        // the inside set needs one first draw per shader, not per object: one object for each lit material
+        const insideKinds = new Set<string>()
         scene.traverse((o) => {
           if ((o as THREE.Light).isLight) s.lights.push(o)
-          else if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) s.objects.push(o)
+          else if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) {
+            s.objects.push(o)
+            if (!zoned || !drawsLit(o) || !(o.layers.mask & INSIDE_VIEW)) return
+            const m = o as THREE.Mesh
+            const mats = Array.isArray(m.material) ? m.material : [m.material]
+            const kind = `${mats.map((x) => x.uuid).join('.')}|${(m as unknown as THREE.InstancedMesh).isInstancedMesh}|${(m as unknown as THREE.SkinnedMesh).isSkinnedMesh}|${Object.keys(m.geometry?.attributes ?? {}).sort().join(',')}`
+            if (insideKinds.has(kind)) return
+            insideKinds.add(kind)
+            s.inside.push(o)
+          }
         })
         // Prepare visibility/culling state once for the entire drawing pass instead of traversing on every batch
         const hidden: THREE.Object3D[] = []
@@ -170,20 +186,78 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       })
       return
     }
-    // drawing: 2 objects per batch so no single batch stalls ANGLE/Direct3D
-    while (s.objects.length && performance.now() - t0 < WARM_BUDGET) {
-      drawBatch(gl, scene, camera, s.objects.splice(0, 2), s.rt)
+    if (s.step === 'drawing') {
+      // drawing: 2 objects per batch so no single batch stalls ANGLE/Direct3D
+      while (s.objects.length && performance.now() - t0 < WARM_BUDGET) {
+        drawBatch(gl, scene, camera, s.objects.splice(0, 2), s.rt)
+      }
+      if (s.objects.length) return
+      s.restore?.()
+      s.restore = null
+      s.step = s.inside.length ? 'inside' : 'done'
+      if (s.step === 'done') {
+        s.rt?.dispose()
+        s.rt = null
+      }
+      scene.visible = true
+      requestAnimationFrame(onReady)
+      return
     }
-    if (s.objects.length) return
-    s.restore?.()
-    s.restore = null
+    // The inside light set (Zone: OUTSIDE_LIGHT) is warmed after the reveal, under the intro, where a dropped frame
+    // goes unseen and the frame governor is not yet watching: compiled off the main thread, then one first draw per
+    // lit shader. It costs the loader nothing, and is long done before the camera can reach the door.
+    if (s.step === 'inside') {
+      const prev = gl.getRenderTarget()
+      gl.setRenderTarget(s.rt)
+      s.step = 'inside-compiling'
+      void warmInside(gl, scene, camera).finally(() => (s.step = 'inside-drawing'))
+      gl.setRenderTarget(prev)
+      return
+    }
+    // a small budget: the intro is playing
+    while (s.inside.length && performance.now() - t0 < 3) drawLive(gl, scene, camera, s.inside.splice(0, 2), s.rt)
+    if (s.inside.length) return
     s.rt?.dispose()
     s.rt = null
     s.step = 'done'
-    scene.visible = true
-    requestAnimationFrame(onReady)
   })
   return null
+}
+
+/**
+ * drawBatch on the live scene, lit by the inside light set: the objects (and whatever hides them) shown and unculled
+ * for the one draw, the inside's lights on the warm layer, the midway's own lights left off it.
+ */
+function drawLive(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], rt: THREE.WebGLRenderTarget | null) {
+  // the lights as the show has them now (before anything hidden is shown)
+  const lights: THREE.Object3D[] = []
+  scene.traverseVisible((o) => {
+    if ((o as THREE.Light).isLight && !outsideOnly(o)) lights.push(o)
+  })
+  const shown: THREE.Object3D[] = []
+  const unculled: THREE.Object3D[] = []
+  const show = (o: THREE.Object3D) => {
+    if (!o.visible) {
+      o.visible = true
+      shown.push(o)
+    }
+  }
+  for (const o of objects) {
+    show(o)
+    o.traverseAncestors(show)
+    if (o.frustumCulled) {
+      o.frustumCulled = false
+      unculled.push(o)
+    }
+  }
+  lights.forEach((l) => l.layers.enable(WARM_LAYER))
+  try {
+    drawBatch(gl, scene, camera, objects, rt)
+  } finally {
+    lights.forEach((l) => l.layers.disable(WARM_LAYER))
+    shown.forEach((o) => (o.visible = false))
+    unculled.forEach((o) => (o.frustumCulled = true))
+  }
 }
 
 /** Draws only `objects` (everything else skipped through the camera's layers) into a one-pixel target. */
@@ -218,6 +292,52 @@ function drawBatch(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Ca
 /** Compiles every material in `scene`, hidden or on another layer, then puts visibility back. */
 export function warmAll(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera) {
   return everything(scene, camera, () => gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera)))
+}
+
+/** whether three.js shades `m` with the scene's lights: only those shaders have a variant per light set */
+function isLit(m: THREE.Material) {
+  const any = m as THREE.MeshStandardMaterial & THREE.MeshLambertMaterial & THREE.MeshPhongMaterial & THREE.MeshToonMaterial & THREE.ShadowMaterial & THREE.ShaderMaterial
+  return !!(any.isMeshStandardMaterial || any.isMeshLambertMaterial || any.isMeshPhongMaterial || any.isMeshToonMaterial || any.isShadowMaterial || (any.isShaderMaterial && any.lights))
+}
+function drawsLit(o: THREE.Object3D) {
+  const mats = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+  return !!mats && (Array.isArray(mats) ? mats : [mats]).some(isLit)
+}
+/** a light the inside light set leaves out (Zone: OUTSIDE_LIGHT) */
+const outsideOnly = (o: THREE.Object3D) => !!(o as THREE.Light).isLight && (o.layers.mask & INSIDE_VIEW) === 0
+function hasZonedLights(scene: THREE.Object3D) {
+  let any = false
+  scene.traverse((o) => void (any ||= outsideOnly(o)))
+  return any
+}
+
+/**
+ * Compiles the inside light set's variant (the midway's own lights left out, Zone: OUTSIDE_LIGHT) of the materials
+ * the inside can show; everything else is parked for the call, so nothing compiles that is never drawn. `unlit` too
+ * for materials that have not been drawn yet: three.js keys every shader by the light counts, lit or not, so one
+ * first drawn inside the tent builds its inside variant there (the first warm-up draws all it has, lit by all).
+ */
+export function warmInside(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera, unlit = false) {
+  if (!hasZonedLights(scene)) return Promise.resolve()
+  return everything(scene, camera, () => {
+    const parked: [THREE.Mesh, THREE.Mesh['material']][] = []
+    const dropped: THREE.Object3D[] = []
+    scene.traverse((o) => {
+      const m = o as THREE.Mesh
+      if (outsideOnly(o)) {
+        if (o.visible) dropped.push(o)
+      } else if (m.material && ((!unlit && !drawsLit(m)) || !(m.layers.mask & INSIDE_VIEW))) parked.push([m, m.material])
+    })
+    dropped.forEach((l) => (l.visible = false))
+    // three.js compiles only objects that have a material
+    parked.forEach(([m]) => ((m as { material: unknown }).material = undefined))
+    try {
+      return gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera))
+    } finally {
+      parked.forEach(([m, mat]) => (m.material = mat))
+      dropped.forEach((l) => (l.visible = true))
+    }
+  })
 }
 
 /** Runs `fn` with every object visible, unculled and on the camera's layers, then puts it all back. */
@@ -309,7 +429,8 @@ function Warmup({ offscreen }: { offscreen: boolean }) {
     const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
     const prev = gl.getRenderTarget()
     gl.setRenderTarget(rt)
-    const pending = warmAll(gl, scene, camera)
+    // what mounted after the first warm-up: compiled for both light sets, as it may first be drawn in either
+    const pending = Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)])
     gl.setRenderTarget(prev)
     void pending.finally(() => rt?.dispose())
   })
@@ -560,28 +681,87 @@ function FullPost({ quality }: { quality: Quality }) {
 }
 
 /**
- * The card is drawn after grading, directly to the screen: it stays razor sharp, and depth of field and
- * bloom never touch the text. It is lit by its own rig inside ThrownCard, not left flat.
+ * The card is the point of every act, so it gets its own canvas laid over the stage, drawn at the screen's full
+ * pixel density whatever resolution the frame governor has the world at (on a weak GPU the world may run at
+ * 0.85x a 1.5x screen; the card's lettering never does). Depth of field and bloom never touch it either. It is
+ * lit by its own rig inside ThrownCard. The main canvas shares its camera through `cardLink`; R3F runs every
+ * root from one loop, main first, so the card always draws with this frame's camera.
  */
-function CardPass({ quality, post }: { quality: Quality; post: boolean }) {
-  const cardScene = useMemo(() => new THREE.Scene(), [])
-  const warmed = useRef(0)
-  useFrame(({ gl, camera }) => {
-    // the card's materials, compiled a few frames in (once its textures exist), not on the throw
-    if (warmed.current++ === 20) void warmAll(gl, cardScene, camera).finally(() => prerender(gl, cardScene, camera, false))
+const cardLink: { camera: THREE.PerspectiveCamera | null } = { camera: null }
+
+function ShareCamera() {
+  // only the reference is shared (the card root copies it later in the same frame, after every camera move here),
+  // so the default priority: a positive one would switch off R3F's own render when the post stack is off
+  useFrame(({ camera }) => {
+    cardLink.camera = camera as THREE.PerspectiveCamera
   })
+  return null
+}
+
+function anyDrawable(o: THREE.Object3D): boolean {
+  for (const c of o.children) {
+    if (!c.visible) continue
+    if ((c as THREE.Mesh).isMesh || (c as THREE.Points).isPoints || anyDrawable(c)) return true
+  }
+  return false
+}
+
+function CardRoot({ quality }: { quality: Quality }) {
+  const warmed = useRef(0)
+  useFrame(({ camera, gl, scene }) => {
+    const src = cardLink.camera
+    const cam = camera as THREE.PerspectiveCamera
+    if (src) {
+      cam.position.copy(src.position)
+      cam.quaternion.copy(src.quaternion)
+      if (cam.fov !== src.fov || cam.near !== src.near || cam.far !== src.far) {
+        cam.fov = src.fov
+        cam.near = src.near
+        cam.far = src.far
+        cam.updateProjectionMatrix()
+      }
+      cam.updateMatrixWorld()
+    }
+    // the card's materials, compiled a few frames in (once its textures exist), not on the throw
+    if (warmed.current++ === 20) void warmAll(gl, scene, camera).finally(() => prerender(gl, scene, camera, false))
+  }, -100)
+  // R3F's own render is off (a positive priority): the overlay draws only while some of the card is showing, and
+  // otherwise leaves the compositor (hidden), so the landing and the acts between throws pay nothing for it
+  const shown = useRef(true)
   useFrame(({ gl, scene, camera }) => {
-    if (!post) gl.render(scene, camera)
-    const auto = gl.autoClear
-    gl.autoClear = false
-    gl.clearDepth()
-    gl.render(cardScene, camera)
-    gl.autoClear = auto
-  }, 2)
-  return createPortal(
-    // the card brings its own small light rig (a cold key, the act's rim, a low fill), placed round it each frame
-    <ThrownCard fine={quality !== 'low'} />,
-    cardScene,
+    const any = anyDrawable(scene)
+    if (any) gl.render(scene, camera)
+    if (any !== shown.current) {
+      shown.current = any
+      gl.domElement.style.visibility = any ? '' : 'hidden'
+    }
+  }, 1)
+  // the card brings its own small light rig (a cold key, the act's rim, a low fill), placed round it each frame
+  return <ThrownCard fine={quality !== 'low'} />
+}
+
+function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) {
+  // the screen's own density (supersampled a little on high), never the governor's
+  const dpr = Math.min(2, (window.devicePixelRatio || 1) * (quality === 'high' ? 1.25 : 1))
+  return (
+    <Canvas
+      className="stage-canvas stage-canvas--card"
+      style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+      frameloop={active ? 'always' : 'never'}
+      dpr={dpr}
+      camera={{ fov: 40, near: 0.15, far: 900, position: [0, 12, 66] }}
+      // MSAA here is cheap (the card is the only thing drawn) and keeps its rim and corners clean on every tier
+      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: LOOK.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping, toneMappingExposure: LOOK.exposure, stencil: false }}
+      onCreated={({ gl }) => {
+        gl.debug.checkShaderErrors = import.meta.env.DEV
+        gl.setClearColor(0x000000, 0)
+      }}
+      aria-hidden
+    >
+      <Suspense fallback={null}>
+        <CardRoot quality={quality} />
+      </Suspense>
+    </Canvas>
   )
 }
 
@@ -600,29 +780,77 @@ export interface StageSceneProps {
  * see-saw between "just fast enough" and "just too slow" is the stutter people feel as lag). After every
  * change it waits out the resize hitch before judging again.
  */
-function FrameGovernor({ onDecline, onIncline, level }: { onDecline: () => boolean; onIncline: () => boolean; level: () => number }) {
-  const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, ceiling: Infinity, cleanWindows: 0 })
-  useFrame(() => {
-    const now = performance.now()
+/** the current animation frame's timestamp (the one rAF callbacks get), where the browser has it */
+const frameTime = () => {
+  const t = typeof document !== 'undefined' ? document.timeline?.currentTime : null
+  return typeof t === 'number' ? t : performance.now()
+}
+
+type GovZone = 'out' | 'in' | 'mixed'
+/** what the camera is drawing: the midway, the tent, or both at once (the flight through the door) */
+const govZone = (c: THREE.Camera): GovZone => {
+  const i = c.layers.isEnabled(LAYER.inside)
+  const o = c.layers.isEnabled(LAYER.outside)
+  return i && o ? 'mixed' : i ? 'in' : 'out'
+}
+
+/**
+ * Resolution follows the frame rate, separately outside and inside the tent: they cost very different amounts,
+ * so a level the ring missed at must not cap the midway, and coming back out restores the level the midway last
+ * held cleanly instead of climbing back a step every ten seconds. The flight through the door draws both and
+ * passes quickly, so there it reacts in one second and leaves both memories alone; so does a zone the first time
+ * in (the ring is reached at the midway's resolution, and the drops were piling up while it took two-second looks).
+ */
+function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () => boolean; onIncline: () => boolean; onSet: (dpr: number) => boolean; level: () => number }) {
+  const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 } })
+  useFrame(({ camera }) => {
+    // the frame's own timestamp (vsync-aligned, as rAF gets it), not the clock now: a frame that costs a little
+    // over the budget runs every callback ~1ms late, so performance.now() steps a steady 17.5ms while the display
+    // quietly skips one refresh in fourteen (a judder at 56fps) and the governor never saw a miss
+    const now = frameTime()
     const st = s.current
     const d = st.last ? now - st.last : 0
     st.last = now
+    const zone = govZone(camera)
+    if (zone !== st.zone) {
+      const first = st.zone === null
+      st.zone = zone
+      st.deltas.length = 0
+      st.cleanWindows = 0
+      if (!first && zone !== 'mixed' && st.held[zone]) {
+        const to = Math.min(st.held[zone], st.ceiling[zone])
+        if (Math.abs(to - level()) > 0.02 && onSet(to)) st.quiet = now + 1500
+      }
+    }
     // tab switches and long stalls (asset uploads) are not the render rate
     if (!d || d > 250) return
     if (st.quiet > now) return
     st.deltas.push(d)
-    if (st.deltas.length < 120) return
+    // quick, one-second looks while there's nothing to go on: the flight, and a zone until it has run three clean
+    // seconds in a row (the first time in, and after each step down)
+    const quick = zone === 'mixed' || st.settled[zone] < 3
+    if (st.deltas.length < (quick ? 60 : 120)) return
     const missed = st.deltas.filter((x) => x > 25).length / st.deltas.length
     // frames that missed 60Hz without falling to 40fps: a steady 45fps is still a dropped-frame look
     const slow = st.deltas.filter((x) => x > 20).length / st.deltas.length
     st.deltas.length = 0
     if (missed > 0.03 || slow > 0.25) {
-      st.ceiling = Math.min(st.ceiling, level() - 0.01)
+      // only a long look caps a zone for good: a quick one can be fooled by a couple of upload hitches
+      if (zone !== 'mixed') {
+        if (!quick) st.ceiling[zone] = Math.min(st.ceiling[zone], level() - 0.01)
+        st.settled[zone] = 0
+      }
       st.cleanWindows = 0
-      if (onDecline()) st.quiet = now + 2500
+      if (onDecline()) st.quiet = now + (quick ? 1000 : 2500)
     } else if (missed === 0 && slow < 0.02) {
+      if (zone === 'mixed') return
+      st.held[zone] = level()
+      if (quick) {
+        st.settled[zone]++
+        return
+      }
       // about ten clean seconds before trying for more
-      if (++st.cleanWindows >= 5 && level() + 0.08 < st.ceiling) {
+      if (++st.cleanWindows >= 5 && level() + 0.08 < st.ceiling[zone]) {
         st.cleanWindows = 0
         if (onIncline()) st.quiet = now + 2500
       }
@@ -662,60 +890,68 @@ export default function StageScene({ quality, images, active, onReady, onContext
   }, [])
 
   return (
-    <Canvas
-      className="stage-canvas"
-      frameloop={active ? 'always' : 'never'}
-      dpr={dpr}
-      shadows={q.shadows ? 'percentage' : false}
-      camera={{ fov: 40, near: 0.15, far: 900, position: [0, 12, 66] }}
-      // MSAA on the canvas is only worth it on strong GPUs: weak ones spend most of a frame resolving it
-      gl={{ antialias: FORCED_AA !== null ? FORCED_AA === '1' : quality === 'high', powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: LOOK.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping, toneMappingExposure: LOOK.exposure, stencil: false }}
-      onCreated={(state) => {
-        const { gl } = state
-        // in production, don't ask the driver for every shader's log: that call blocks until the compile is done
-        gl.debug.checkShaderErrors = import.meta.env.DEV
-        // clicks (the signpost) must reach both halves of the scene, whatever the camera is drawing
-        state.raycaster.layers.enableAll()
-        if (import.meta.env.DEV) Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
-        gl.domElement.addEventListener('webglcontextlost', (e) => {
-          e.preventDefault()
-          if (mounted.current) onContextLost()
-        })
-      }}
-      aria-hidden
-    >
-      {/* Smoothness comes first: give up resolution (then the post stack) the moment frames miss the display's
-          refresh, and only take it back after long stretches with no misses, never past a level that missed */}
-      {tuning && !FORCED_DPR && (
-        <FrameGovernor
-          onDecline={() => {
-            // resolution only: switching the post stack off mid-show recompiles every material for the
-            // direct-to-canvas path, a multi-second freeze on weak GPUs (the tier already chose post or not)
-            const d = live.current.dpr
-            if (d > floor + 0.04) {
-              setDpr(Math.max(floor, +(d - 0.15).toFixed(2)))
+    <>
+      <Canvas
+        className="stage-canvas"
+        frameloop={active ? 'always' : 'never'}
+        dpr={dpr}
+        shadows={q.shadows ? 'percentage' : false}
+        camera={{ fov: 40, near: 0.15, far: 900, position: [0, 12, 66] }}
+        // MSAA on the canvas is only worth it on strong GPUs: weak ones spend most of a frame resolving it
+        gl={{ antialias: FORCED_AA !== null ? FORCED_AA === '1' : quality === 'high', powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: LOOK.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping, toneMappingExposure: LOOK.exposure, stencil: false }}
+        onCreated={(state) => {
+          const { gl } = state
+          // in production, don't ask the driver for every shader's log: that call blocks until the compile is done
+          gl.debug.checkShaderErrors = import.meta.env.DEV
+          // clicks (the signpost) must reach both halves of the scene, whatever the camera is drawing
+          state.raycaster.layers.enableAll()
+          if (import.meta.env.DEV) Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
+          gl.domElement.addEventListener('webglcontextlost', (e) => {
+            e.preventDefault()
+            if (mounted.current) onContextLost()
+          })
+        }}
+        aria-hidden
+      >
+        {/* Smoothness comes first: give up resolution (then the post stack) the moment frames miss the display's
+            refresh, and only take it back after long stretches with no misses, never past a level that missed */}
+        {tuning && !FORCED_DPR && (
+          <FrameGovernor
+            onDecline={() => {
+              // resolution only: switching the post stack off mid-show recompiles every material for the
+              // direct-to-canvas path, a multi-second freeze on weak GPUs (the tier already chose post or not)
+              const d = live.current.dpr
+              if (d > floor + 0.04) {
+                setDpr(Math.max(floor, +(d - 0.15).toFixed(2)))
+                return true
+              }
+              return false
+            }}
+            onIncline={() => {
+              const d = live.current.dpr
+              if (d >= native - 0.01) return false
+              setDpr(Math.min(native, +(d + 0.08).toFixed(2)))
               return true
-            }
-            return false
-          }}
-          onIncline={() => {
-            const d = live.current.dpr
-            if (d >= native - 0.01) return false
-            setDpr(Math.min(native, +(d + 0.08).toFixed(2)))
-            return true
-          }}
-          level={() => live.current.dpr}
-        />
-      )}
-      <Suspense fallback={null}>
-        <World quality={quality} textures={textures} images={images} />
-        <FirstFrame onReady={onReady} offscreen={post} />
-        <Warmup offscreen={post} />
-      </Suspense>
-      {post && <Post quality={quality} />}
-      <Suspense fallback={null}>
-        <CardPass quality={quality} post={post} />
-      </Suspense>
-    </Canvas>
+            }}
+            onSet={(to) => {
+              const d = +Math.min(native, Math.max(floor, to)).toFixed(2)
+              if (Math.abs(d - live.current.dpr) < 0.01) return false
+              setDpr(d)
+              return true
+            }}
+            level={() => live.current.dpr}
+          />
+        )}
+        <Suspense fallback={null}>
+          <World quality={quality} textures={textures} images={images} />
+          <FirstFrame onReady={onReady} offscreen={post} />
+          <Warmup offscreen={post} />
+        </Suspense>
+        {post && <Post quality={quality} />}
+        <ShareCamera />
+        <ScanPitch />
+      </Canvas>
+      <CardCanvas quality={quality} active={active} />
+    </>
   )
 }

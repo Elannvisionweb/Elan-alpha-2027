@@ -24,6 +24,8 @@ const { damp, lerp, clamp } = THREE.MathUtils
 const CAM_DIST = 7.4
 const CAM_FOV = 52
 const TARGET_H = 2.35
+/** the follow camera's near plane (it never comes closer than 1.6 m to him, see the collision probe) */
+const NEAR_FOLLOW = 0.9
 
 export default function ExploreMode() {
   const mode = useExplore((s) => s.mode)
@@ -357,8 +359,13 @@ function Rig() {
     camera.quaternion.slerp(v.q, b)
     // the view opens a little at a run: speed you feel rather than read off a number
     const fov = lerp(camera.fov, CAM_FOV + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 5.5, b)
-    if (Math.abs(camera.fov - fov) > 0.01) {
+    // the follow camera sits ~5 m behind him, among festoon bulbs, lamp posts and awnings: a lens that sees from
+    // 0.15 m filled the frame with a giant white bulb or a black slab whenever one swung past. Push the near plane
+    // out (the ground under the frame starts ~3.5 m away, so nothing wanted is lost), and depth gets sharper too
+    const nearPlane = lerp(0.15, NEAR_FOLLOW, b)
+    if (Math.abs(camera.fov - fov) > 0.01 || Math.abs(camera.near - nearPlane) > 0.002) {
       camera.fov = fov
+      camera.near = nearPlane
       camera.updateProjectionMatrix()
     }
     camera.layers.enable(2) // the midway's layer
@@ -382,6 +389,23 @@ function spring<T extends Record<string, number>>(o: T, key: keyof T, vel: keyof
 
 /* ───────────────────────── the player ───────────────────────── */
 
+/**
+ * A bone and its parent-space equivalent of the world's up, taken in the rest pose: what a turn of the head or
+ * chest is made about, on top of whatever the clip is doing.
+ */
+function twistBone(scene: THREE.Object3D, name: string) {
+  let found: { bone: THREE.Bone; up: THREE.Vector3 } | null = null
+  const inv = new THREE.Quaternion()
+  scene.traverse((o) => {
+    const bone = o as THREE.Bone
+    if (!bone.isBone || bone.name !== name || !bone.parent || found) return
+    bone.parent.updateWorldMatrix(true, false)
+    bone.parent.getWorldQuaternion(inv).invert()
+    found = { bone, up: new THREE.Vector3(0, 1, 0).applyQuaternion(inv).normalize() }
+  })
+  return found as { bone: THREE.Bone; up: THREE.Vector3 } | null
+}
+
 function Player() {
   const group = useRef<THREE.Group>(null)
   const gltf = useGLTF(URL)
@@ -392,6 +416,8 @@ function Player() {
   const lean = useRef({ x: 0, z: 0 })
   const spring = useRef({ x: 0, z: 0, vx: 0, vz: 0 })
   const look = useRef(0)
+  const lead = useRef(0)
+  const gait = useRef({ moving: false, foot: 0 })
   const q = useMemo(() => ({ a: new THREE.Quaternion(), b: new THREE.Quaternion(), inv: new THREE.Quaternion() }), [])
 
   /*
@@ -418,17 +444,8 @@ function Player() {
     return out
   }, [gltf, q])
 
-  const head = useMemo(() => {
-    let found: { bone: THREE.Bone; up: THREE.Vector3 } | null = null
-    gltf.scene.traverse((o) => {
-      const bone = o as THREE.Bone
-      if (!bone.isBone || bone.name !== 'head' || !bone.parent || found) return
-      bone.parent.updateWorldMatrix(true, false)
-      bone.parent.getWorldQuaternion(q.inv).invert()
-      found = { bone, up: new THREE.Vector3(0, 1, 0).applyQuaternion(q.inv).normalize() }
-    })
-    return found as { bone: THREE.Bone; up: THREE.Vector3 } | null
-  }, [gltf, q])
+  const head = useMemo(() => twistBone(gltf.scene, 'head'), [gltf])
+  const chest = useMemo(() => twistBone(gltf.scene, 'chest'), [gltf])
 
   useEffect(() => {
     gltf.scene.traverse((o) => {
@@ -509,7 +526,20 @@ function Player() {
     const k = clamp((sp - WALK_SPEED * 1.05) / (RUN_SPEED * 0.9 - WALK_SPEED * 1.05), 0, 1)
     const rw = k * k * (3 - 2 * k)
     const moving = clamp(sp / 0.75, 0, 1)
-    idleW.current = damp(idleW.current, 1 - moving, 14, dt)
+    // turning on the spot (a reversal plants him and pivots) takes a few shuffled steps, not a turntable spin
+    const spin = walk.grounded ? clamp((Math.abs(walk.turnRate) - 1.5) / 5, 0, 1) * (1 - moving) : 0
+    const gt = gait.current
+    const going = sp > 0.05
+    // a start from a stand begins at the passing pose (feet under him, one about to swing), so the first stride
+    // opens out of the idle stance instead of snapping to a heel strike; the leading foot alternates
+    if (going && !gt.moving && idleW.current > 0.7) {
+      gt.foot ^= 1
+      phase.current = 0.18 + 0.5 * gt.foot
+    }
+    gt.moving = going
+    // quick into a walk, slower back to the idle: the stop below needs that time to finish its step
+    const settle = 1 - Math.max(moving, spin * 0.5)
+    idleW.current = damp(idleW.current, settle, settle > idleW.current ? 6 : 12, dt)
     /*
      * One shared phase, advanced at the cadence this speed demands over the stride being blended towards, and
      * both clips read at that phase. Their contact frames then line up whatever the blend is, and no amount of
@@ -517,7 +547,16 @@ function Player() {
      */
     const stride = lerp(WALK_STRIDE, RUN_STRIDE, rw)
     // in the air the legs hold their stride (a leap), instead of running on nothing
-    phase.current = (phase.current + (sp / stride) * dt * (walk.grounded ? 1 : 0.12)) % 1
+    let cadence = Math.max((sp / stride) * (walk.grounded ? 1 : 0.12), spin * 1.25)
+    let step = cadence * dt
+    // A stop finishes its step: rather than freezing mid-stride (legs apart) and being dragged into the idle, the
+    // legs walk on to the next passing pose (0.25 / 0.75, the feet together) as the idle fades in, then hold.
+    if (!going && spin < 0.01 && idleW.current < 0.97) {
+      const ahead = (0.25 - (phase.current % 0.5) + 0.5) % 0.5
+      cadence = Math.max(cadence, 1.25)
+      step = ahead > 0.004 ? Math.min(ahead, cadence * dt) : 0
+    }
+    phase.current = (phase.current + step) % 1
     idle.setEffectiveWeight(idleW.current)
     wlk.setEffectiveWeight((1 - idleW.current) * (1 - rw))
     run.setEffectiveWeight((1 - idleW.current) * rw)
@@ -541,7 +580,13 @@ function Player() {
         want = clamp(Math.atan2(dx * ch - dz * sh, f), -0.7, 0.7)
       }
       look.current = damp(look.current, want, 4.5, dt)
-      if (Math.abs(look.current) > 1e-3) head.bone.quaternion.premultiply(q.a.setFromAxisAngle(head.up, look.current))
+    }
+    // the head and chest lead a turn: they look round into it a moment before the hips follow
+    lead.current = damp(lead.current, clamp(walk.turnRate * 0.055, -0.32, 0.32), 9, dt)
+    if (chest && Math.abs(lead.current) > 1e-3) chest.bone.quaternion.premultiply(q.a.setFromAxisAngle(chest.up, lead.current * 0.45))
+    if (head) {
+      const turn = look.current + lead.current * 0.6
+      if (Math.abs(turn) > 1e-3) head.bone.quaternion.premultiply(q.a.setFromAxisAngle(head.up, turn))
     }
 
     // the hat answers to what the body just did: it lags the acceleration and swings wide out of a turn
