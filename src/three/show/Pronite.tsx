@@ -543,9 +543,11 @@ function co2Env(i: number, beat: number) {
   return Math.min(1, t / 0.12) * Math.pow(1 - t / dur, 0.7)
 }
 
+export const PRONITE_LOGO = '/assets/design/logo.webp'
+
 /** The pro-nite stage. */
 export function ProniteStage({ quality }: { quality: Quality }) {
-  const logo = useLoader(THREE.TextureLoader, '/assets/design/logo.webp')
+  const logo = useLoader(THREE.TextureLoader, PRONITE_LOGO)
   const nBeams = quality === 'low' ? 4 : quality === 'medium' ? 8 : 10
   const nLasers = quality === 'low' ? 0 : quality === 'medium' ? 6 : 8
   const gltf = useGLTF(RIG_URL)

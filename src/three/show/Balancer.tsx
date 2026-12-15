@@ -36,10 +36,13 @@ const clamp01 = (x: number) => clamp(x, 0, 1)
 
 type Props = { id: PerformerId; index: number; angle: number; fine?: boolean; hiRes?: boolean }
 
+/** the silhouette and the cut layers, in the order the component reads them (the stage preloads the same list) */
+export const balancerTextures = (hiRes: boolean) => ['/assets/cast/layers/balancer/silhouette.webp', ...META.layers.map((l) => `/assets/cast/layers/balancer/${l.name}-${hiRes ? 2048 : 1024}.webp`)]
+
 export function Balancer({ id, index, angle, fine = true, hiRes = true }: Props) {
   const meta = META
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, ['/assets/cast/layers/balancer/silhouette.webp', ...meta.layers.map((l) => `/assets/cast/layers/balancer/${l.name}-${size}.webp`)])
+  const [sil, ...maps] = useLoader(THREE.TextureLoader, balancerTextures(hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
 

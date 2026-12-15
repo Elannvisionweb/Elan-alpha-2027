@@ -1,12 +1,12 @@
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
-import { prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
+import { detectQuality, prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
 import { Curtains, createVelvet } from './Curtains'
 import { MidwayCurtain } from './show/MidwayCurtain'
 import { GroundFog } from './GroundFog'
@@ -48,6 +48,18 @@ import { ScanPitch } from './show/PaintedBanner'
 import { InsideShow } from './inside/InsideShow'
 import { useDisposable } from './useDisposable'
 import { LOOK, restyleScene, restyled } from './look'
+import { showCards } from '../data/pages/show'
+import { VELVET_TEXTURES } from './show/BigTop'
+import { TURNTABLE_AO } from './show/Turntable'
+import { CAROUSEL_AO } from './show/CarouselCore'
+import { balancerTextures } from './show/Balancer'
+import { aerialistTextures } from './show/Aerialist'
+import { trapezeTextures } from './show/Trapeze'
+import { bannerTextures } from './show/PaintedBanner'
+import { CURTAINS_URL } from './inside/PrintedCurtains'
+import { GHOST_TEXTURES, plazaTextures } from './show/Outside'
+import { PRONITE_LOGO } from './show/Pronite'
+import { BRASS_TEXTURES } from './show/PlazaInlays'
 
 /** `?capture` keeps the drawing buffer so automated screenshots include the canvas */
 const CAPTURE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture')
@@ -67,6 +79,28 @@ const WARM_LAYER = 31
 const WARM_BUDGET = 6
 
 useEnvironment.preload({ files: '/hdri/circus_arena_1k.hdr' })
+
+/**
+ * Every texture the stage suspends on, requested the moment this chunk loads, beside the models' useGLTF.preload.
+ * React renders a suspended tree one component per pass, so each texture used to be asked for only once the one
+ * before it had arrived: nine round trips in a row, ~3.5 s on a fast line before the warm-up could even start, and
+ * far more on a phone network. Each list is the component's own (same keys), so every useLoader reads the cache.
+ * Only what this look and road set mount: SKIP / BLEND_ROAD / restyled decide as World does.
+ */
+function preloadStageTextures() {
+  if (typeof window === 'undefined' || !restyled) return
+  const hiRes = detectQuality() === 'high'
+  const lists: (string | string[])[] = [VELVET_TEXTURES, TURNTABLE_AO, CAROUSEL_AO]
+  for (const { performer } of showCards)
+    lists.push(performer === 'clown' ? balancerTextures(hiRes) : performer === 'jester' ? aerialistTextures(hiRes) : performer === 'magician' ? trapezeTextures(hiRes) : bannerTextures(performer, hiRes))
+  if (!SKIP.has('inside')) lists.push(CURTAINS_URL)
+  if (!SKIP.has('tent')) lists.push(GHOST_TEXTURES)
+  if (!SKIP.has('stage')) lists.push(PRONITE_LOGO)
+  if (!SKIP.has('avenue') && PLAZA_GROUND) lists.push(plazaTextures())
+  if (!SKIP.has('inlays') && PLAZA_GROUND) lists.push(BRASS_TEXTURES)
+  for (const l of lists) if (l.length) useLoader.preload(THREE.TextureLoader, l)
+}
+preloadStageTextures()
 
 /**
  * Gets every shader and texture ready before the show is revealed, spread over many frames.

@@ -623,11 +623,12 @@ function Atmosphere({ envMap }) {
   return null
 }
 
-// ?qa=1 only: lets scripts and the browser check read renderer stats
+// dev server with ?qa=1 only: lets scripts and the browser check read renderer stats (never in a production build,
+// where it would hand any visitor's console the live renderer, scene and camera)
 function QAProbe() {
   const { gl, scene, camera } = useThree()
   useEffect(() => {
-    if (!new URLSearchParams(window.location.search).has('qa')) return
+    if (!import.meta.env.DEV || !new URLSearchParams(window.location.search).has('qa')) return
     window.__campusQA = { ...(window.__campusQA ?? {}), gl, scene, camera }
     return () => {
       delete window.__campusQA

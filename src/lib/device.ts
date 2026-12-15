@@ -10,8 +10,14 @@ export function prefersReducedMotion(): boolean {
 
 let gpuName = ''
 let probed = false
+let webglOk = false
 
+/**
+ * Whether WebGL works here (and the GPU's name, for the tiers). Probed once per visit: each probe creates a
+ * throwaway context, ~200 ms of main thread on a desktop and more on a phone, and both the tier and the home page ask.
+ */
 export function hasWebGL(): boolean {
+  if (probed) return webglOk
   probed = true
   try {
     const canvas = document.createElement('canvas')
@@ -20,6 +26,7 @@ export function hasWebGL(): boolean {
     const info = gl.getExtension('WEBGL_debug_renderer_info')
     gpuName = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''
     gl.getExtension('WEBGL_lose_context')?.loseContext()
+    webglOk = true
     return true
   } catch {
     return false
@@ -37,6 +44,14 @@ function isWeakGpu() {
 
 export function isCoarsePointer(): boolean {
   return window.matchMedia('(pointer: coarse)').matches
+}
+
+/**
+ * Phones and tablets: their screens never show a 2048² ground map's detail, and their GPUs share a small memory
+ * budget with the whole browser (iOS reloads a tab that takes too much), so they get the 1k cut of the big maps.
+ */
+export function compactTextures(): boolean {
+  return window.innerWidth < 768 || isCoarsePointer()
 }
 
 /** Pick an initial rendering tier; PerformanceMonitor can still lower it at runtime. */

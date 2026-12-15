@@ -15,7 +15,8 @@ import { show } from '../show/state'
  * nothing recompiles at the door.
  */
 
-const URL = '/assets/inside/curtains.webp'
+export const CURTAINS_URL = '/assets/inside/curtains.webp'
+const URL = CURTAINS_URL
 const COLS = 3
 const ROWS = 2
 const W = 9.5
