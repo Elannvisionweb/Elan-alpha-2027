@@ -242,7 +242,8 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     const lenis = getLenis()
     let releasingUntil = 0
     // the hero is engaged while it fills the screen and has not handed the page back
-    const engaged = () => !useApp.getState().ticket && window.scrollY < 8 && !useScenes.getState().released
+    // not while walking the midway: there the arrows, Space, the wheel and swipes belong to the walk
+    const engaged = () => !useApp.getState().ticket && window.scrollY < 8 && !useScenes.getState().released && !document.documentElement.dataset.explore
     const hold = () => lenis?.stop()
     const releasePage = () => {
       releasingUntil = performance.now() + 500

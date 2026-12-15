@@ -260,3 +260,8 @@
     display: none;
   }
 }
+
+/* phones and weak GPUs: no full-screen blur over the live stage behind the ticket */
+html[data-quality='low'] .tkt::backdrop {
+  backdrop-filter: none;
+}

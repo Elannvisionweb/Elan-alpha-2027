@@ -65,6 +65,12 @@ export function scrollToTarget(target: string | HTMLElement, offset = 0) {
   else el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
+/** straight to the top of the page, no glide (also while the smooth scroller is stopped) */
+export function jumpToTop() {
+  if (lenis) lenis.scrollTo(0, { immediate: true, force: true })
+  else window.scrollTo(0, 0)
+}
+
 export function lockScroll(locked: boolean) {
   document.documentElement.classList.toggle('is-locked', locked)
   if (locked) lenis?.stop()

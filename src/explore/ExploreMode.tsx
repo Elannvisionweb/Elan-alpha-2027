@@ -1,11 +1,14 @@
 import { useAnimations, useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { BOARDS, REACH } from './boards'
 import { ExploreWorld } from './ExploreWorld'
 import { Kiosk, KIOSK_HALF } from './Kiosk'
-import { useExplore, walk } from './store'
+import { STICK, useExplore, walk } from './store'
+import { useApp } from '../lib/store'
+import { holdFrames } from '../three/frameHold'
+import { LAYER } from '../three/show/Zone'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
@@ -17,7 +20,10 @@ import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T,
  * starts from the landing pose and blends towards the follow camera (and back when the visitor leaves).
  */
 const URL = '/assets/cast/joker-player.glb'
-export const preloadPlayer = () => useGLTF.preload(URL)
+export const preloadPlayer = () => {
+  useGLTF.preload(URL)
+  useExplore.getState().prewarm()
+}
 
 const { damp, lerp, clamp } = THREE.MathUtils
 
@@ -29,17 +35,23 @@ const NEAR_FOLLOW = 0.9
 
 export default function ExploreMode() {
   const mode = useExplore((s) => s.mode)
+  const warm = useExplore((s) => s.warm)
+  const live = mode !== 'off'
+  useEffect(() => {
+    // in before the warm-up finished: the first second builds, uploads and compiles, which is not the render rate
+    if (mode === 'on' && !warmed) holdFrames(1500)
+  }, [mode])
   return (
     <>
       <Rig />
-      {mode !== 'off' && (
+      {live && (
         <Suspense fallback={<Loading />}>
           <Player />
         </Suspense>
       )}
       <Solids />
-      {mode !== 'off' && <ExploreWorld />}
-      {mode !== 'off' && BOARDS.map((b) => <Kiosk key={b.id} board={b} />)}
+      {/* once warmed (ExploreWarm) the yard and the kiosks stay built, hidden, so entering only shows them */}
+      {(live || warm) && <Props live={live} />}
       {mode !== 'off' && import.meta.env.DEV && new URLSearchParams(location.search).has('explore-debug') && <DebugShapes />}
     </>
   )
@@ -114,14 +126,44 @@ function Rig() {
       }
     }
     const up = (e: KeyboardEvent) => walk.keys.delete(e.code)
-    const blur = () => walk.keys.clear()
+    const blur = () => {
+      walk.keys.clear()
+      walk.stick.x = walk.stick.y = 0
+    }
+    // one finger (or the mouse) turns the camera; a second finger on the view makes it a pinch, which zooms
     let drag: { id: number; x: number; y: number } | null = null
+    const touches = new Map<number, { x: number; y: number }>()
+    let pinchD = 0
+    const spread = () => {
+      const [a, b] = [...touches.values()]
+      return Math.hypot(a.x - b.x, a.y - b.y)
+    }
     const pdown = (e: PointerEvent) => {
       if (e.button !== 0 && e.button !== 2) return
       if ((e.target as HTMLElement).closest('button, a, input, [data-no-drag], .explore-panel')) return
+      if (e.pointerType === 'touch') {
+        touches.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (touches.size === 2) {
+          drag = null
+          pinchD = spread()
+          return
+        }
+        if (touches.size > 2) return
+      }
       drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
     }
     const pmove = (e: PointerEvent) => {
+      const t = touches.get(e.pointerId)
+      if (t) {
+        t.x = e.clientX
+        t.y = e.clientY
+        if (touches.size === 2 && !st().panel) {
+          const d = spread()
+          walk.pinch += (pinchD - d) / 38
+          pinchD = d
+          return
+        }
+      }
       if (!drag || e.pointerId !== drag.id || st().panel) return
       walk.yaw -= (e.clientX - drag.x) * 0.0062
       walk.pitch = clamp(walk.pitch + (e.clientY - drag.y) * 0.0048, 0.04, 1.2)
@@ -130,6 +172,7 @@ function Rig() {
       walk.lookIdle = 0
     }
     const pup = (e: PointerEvent) => {
+      touches.delete(e.pointerId)
       if (drag && e.pointerId === drag.id) drag = null
     }
     const wheel = (e: WheelEvent) => {
@@ -156,6 +199,7 @@ function Rig() {
       window.removeEventListener('pointercancel', pup)
       window.removeEventListener('wheel', wheel)
       walk.keys.clear()
+      walk.stick.x = walk.stick.y = 0
     }
   }, [mode, dom, v])
 
@@ -208,15 +252,20 @@ function Rig() {
      * backwards moonwalk through zero. Velocity then follows the body with a little slip, which is the drift
      * you feel when you cut a corner at a run.
      */
-    const ix = live ? (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) : 0
-    const iy = live ? (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) : 0
+    const kx = live ? (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) : 0
+    const ky = live ? (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) : 0
+    // the touch thumbstick, when no key is held: analog, so a light push strolls and the rim runs
+    const stick = live && !kx && !ky && (walk.stick.x !== 0 || walk.stick.y !== 0)
+    const ix = stick ? walk.stick.x : kx
+    const iy = stick ? walk.stick.y : ky
+    const push = stick ? Math.min(1, Math.hypot(ix, iy)) : 1
     const fx = -Math.sin(walk.yaw)
     const fz = -Math.cos(walk.yaw)
     const mx = fx * iy + -fz * ix
     const mz = fz * iy + fx * ix
     const len = Math.hypot(mx, mz)
-    const running = k.has('ShiftLeft') || k.has('ShiftRight')
-    const top = running ? RUN_SPEED : WALK_SPEED
+    const running = k.has('ShiftLeft') || k.has('ShiftRight') || (stick && push > STICK.run)
+    const top = running ? RUN_SPEED : WALK_SPEED * (stick ? lerp(0.4, 1, clamp(push / 0.7, 0, 1)) : 1)
     const grip = walk.grounded ? 1 : AIR_CONTROL
     const runK = clamp(v.fwd / RUN_SPEED, 0, 1)
     let target = 0
@@ -333,8 +382,16 @@ function Rig() {
     v.target.set(v.cam.x, GROUND + TARGET_H + walk.y * 0.55 - walk.land * 0.22, v.cam.z)
     const cp = Math.cos(walk.pitch)
     v.dir.set(Math.sin(walk.yaw) * cp, Math.sin(walk.pitch), Math.cos(walk.yaw) * cp)
+    // a pinch on a touch screen zooms like the wheel
+    if (walk.pinch) {
+      v.zoom = clamp(v.zoom + walk.pinch, -3.4, 5)
+      walk.pinch = 0
+    }
+    // a phone held upright sees a narrow slice of the world: the camera stands further back with a taller lens,
+    // so he isn't a giant filling the screen and the midway still shows either side of him
+    const tall = clamp((1.15 - camera.aspect) / 0.65, 0, 1)
     // a little further back at a run, plus whatever the wheel asked for
-    const reach = CAM_DIST + v.zoom + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 0.9
+    const reach = CAM_DIST * (1 + 0.28 * tall) + v.zoom + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 0.9
     let free = reach
     for (let i = 1; i <= 24; i++) {
       const t = (i / 24) * reach
@@ -358,7 +415,7 @@ function Rig() {
     camera.position.lerp(v.want, b)
     camera.quaternion.slerp(v.q, b)
     // the view opens a little at a run: speed you feel rather than read off a number
-    const fov = lerp(camera.fov, CAM_FOV + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 5.5, b)
+    const fov = lerp(camera.fov, CAM_FOV + 18 * tall + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 5.5, b)
     // the follow camera sits ~5 m behind him, among festoon bulbs, lamp posts and awnings: a lens that sees from
     // 0.15 m filled the frame with a giant white bulb or a black slab whenever one swung past. Push the near plane
     // out (the ground under the frame starts ~3.5 m away, so nothing wanted is lost), and depth gets sharper too
@@ -406,6 +463,260 @@ function twistBone(scene: THREE.Object3D, name: string) {
   return found as { bone: THREE.Bone; up: THREE.Vector3 } | null
 }
 
+/** his materials as the walk shows them; once only (the warm-up may have dressed him already) */
+function dressPlayer(scene: THREE.Object3D) {
+  if (scene.userData.dressed) return
+  scene.userData.dressed = true
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh) return
+    m.frustumCulled = false // skinned bounds are the rest pose's; the hat and arms swing outside them
+    const mat = m.material as THREE.MeshStandardMaterial
+    mat.envMapIntensity = 1.35
+    // the midway is dark: lift the painted colour a little so he reads against the night
+    // sharper painting at the glancing angles a third-person camera sees
+    for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap]) if (t) t.anisotropy = 16
+    // the costume now carries its own roughness and occlusion, so silk, leather and braid no longer all
+    // shade as one plastic: the flat emissive lift that used to stand in for that can come back down
+    mat.aoMapIntensity = 0.85
+    if (mat.map) {
+      mat.emissiveMap = mat.map
+      mat.emissive.set('#ffffff')
+      mat.emissiveIntensity = 0.2
+    }
+    mat.needsUpdate = true
+  })
+}
+
+/* ───────────────────────── warm-up: entering the walk costs no frames ───────────────────────── */
+
+/** the hidden yard and kiosks (ExploreMode mounts them once warmed), and whether all of them are built yet */
+let heldProps: THREE.Group | null = null
+let propsBuilt = false
+/** set once the warm-up has finished: entering then has nothing left to prepare */
+let warmed = false
+
+/**
+ * The walk's yard and kiosks. Entering cold builds them all at once, as it always did; built ahead of the walk they
+ * come one a frame (each is a few ms of geometry and canvas painting), so the idle landing never drops a frame for it.
+ */
+function Props({ live }: { live: boolean }) {
+  // 1 the yard, 2 the fence, then a kiosk a frame
+  const all = BOARDS.length + 2
+  const [n, setN] = useState(() => (live ? all : 1))
+  const asked = useRef(n)
+  useFrame(() => {
+    const want = live ? all : Math.min(all, asked.current + 1)
+    if (want === asked.current) return
+    asked.current = want
+    holdFrames(250)
+    setN(want)
+  })
+  useEffect(() => {
+    propsBuilt = n >= all
+  }, [n, all])
+  useEffect(
+    () => () => {
+      propsBuilt = false
+    },
+    [],
+  )
+  return (
+    <group
+      ref={(g) => {
+        heldProps = g
+      }}
+      visible={live}
+    >
+      <ExploreWorld fence={n >= 2} />
+      {BOARDS.slice(0, n - 2).map((b) => (
+        <Kiosk key={b.id} board={b} />
+      ))}
+    </group>
+  )
+}
+/** a layer nothing else uses (the landing's own warm-up has 31) */
+const WARM = 30
+const WARM_MS = 4
+const tinyView = new THREE.Vector4(0, 0, 1, 1)
+const keepView = new THREE.Vector4()
+const keepScissor = new THREE.Vector4()
+
+/**
+ * Readies the walk while the landing idles: the player is fetched, his textures and the props' are uploaded a few
+ * at a time, every shader is compiled off the main thread, then each object is drawn once into a one-pixel target
+ * (ANGLE/Direct3D only finishes a shader on its first real draw). Before this, the first second of the walk froze
+ * three times, 200-300 ms each, just as the camera swung in behind him. Asked for when the landing has been idle a
+ * few seconds (or the pointer reaches the button); skipped on Save-Data. Mounted next to the stage's Warmup.
+ */
+export function ExploreWarm({ offscreen }: { offscreen: boolean }) {
+  const warm = useExplore((s) => s.warm)
+  const phase = useApp((s) => s.phase)
+  const getThree = useThree((s) => s.get)
+  useEffect(() => {
+    // only where the landing offers the walk (not on the still fallback stage)
+    if (warm || phase !== 'ready' || !document.querySelector('.explore-btn')) return
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (conn?.saveData || /2g$/.test(conn?.effectiveType ?? '')) return
+    let idle = 0
+    let t = 0
+    const ask = () => {
+      // only while the stage is on screen: scrolled down to the page, a build would land in the middle of a scroll
+      if (getThree().frameloop !== 'always') t = window.setTimeout(later, 2000)
+      else useExplore.getState().prewarm()
+    }
+    const later = () => {
+      // Safari has no requestIdleCallback: a plain timeout there
+      if (typeof window.requestIdleCallback === 'function') idle = window.requestIdleCallback(ask, { timeout: 4000 })
+      else idle = -window.setTimeout(ask, 1)
+    }
+    t = window.setTimeout(later, 3500)
+    return () => {
+      window.clearTimeout(t)
+      if (idle > 0) window.cancelIdleCallback(idle)
+      else if (idle < 0) window.clearTimeout(-idle)
+    }
+  }, [warm, phase, getThree])
+  return warm ? (
+    <Suspense fallback={null}>
+      <WarmRun offscreen={offscreen} />
+    </Suspense>
+  ) : null
+}
+
+function WarmRun({ offscreen }: { offscreen: boolean }) {
+  const gltf = useGLTF(URL)
+  const st = useRef({ step: 'start' as 'start' | 'textures' | 'compiling' | 'drawing' | 'done', textures: [] as THREE.Texture[], objects: [] as THREE.Object3D[], rt: null as THREE.WebGLRenderTarget | null })
+  useEffect(
+    () => () => {
+      st.current.rt?.dispose()
+      st.current.rt = null
+    },
+    [],
+  )
+  useFrame(({ gl, scene, camera }) => {
+    const s = st.current
+    if (s.step === 'done' || s.step === 'compiling') return
+    // the visitor got there first: what is ready is ready, the rest happens as it used to
+    if (useExplore.getState().mode !== 'off') {
+      s.step = 'done'
+      s.rt?.dispose()
+      s.rt = null
+      return
+    }
+    const props = heldProps
+    if (!props || !propsBuilt || !scene.visible) return
+    const t0 = performance.now()
+    // every step below can stall a frame once (an upload, a first draw): not a reason to drop the resolution
+    holdFrames(300)
+    if (s.step === 'start') {
+      dressPlayer(gltf.scene)
+      const tex = new Set<THREE.Texture>()
+      for (const root of [props, gltf.scene])
+        root.traverse((o) => {
+          const mats = (o as THREE.Mesh).material
+          if (mats) for (const m of Array.isArray(mats) ? mats : [mats]) for (const v of Object.values(m)) if (v instanceof THREE.Texture) tex.add(v)
+        })
+      s.textures = [...tex]
+      s.step = 'textures'
+    }
+    if (s.step === 'textures') {
+      while (s.textures.length && performance.now() - t0 < WARM_MS) gl.initTexture(s.textures.pop()!)
+      if (s.textures.length) return
+      // the walk camera's layers (Rig adds the midway's) pick the light set every lit shader is built for; with
+      // post-processing the scene is drawn off screen, which three.js builds its own variants for
+      const cam = camera.clone()
+      cam.layers.enable(LAYER.outside)
+      s.rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
+      const prev = gl.getRenderTarget()
+      gl.setRenderTarget(s.rt)
+      const pending = Promise.all([gl.compileAsync(props, cam, scene), gl.compileAsync(gltf.scene, cam, scene)])
+      gl.setRenderTarget(prev)
+      s.step = 'compiling'
+      void pending
+        .catch(() => {})
+        .finally(() => {
+          const objs: THREE.Object3D[] = []
+          for (const root of [props, gltf.scene]) root.traverse((o) => (o as THREE.Mesh).material && objs.push(o))
+          s.objects = objs
+          s.step = 'drawing'
+        })
+      return
+    }
+    // one first draw per object, two at a time and within a few ms a frame, the landing still running
+    while (s.objects.length && performance.now() - t0 < WARM_MS) drawFirst(gl, scene, camera, s.objects.splice(0, 2), gltf.scene, s.rt)
+    if (s.objects.length) return
+    s.rt?.dispose()
+    s.rt = null
+    s.step = 'done'
+    warmed = true
+  })
+  return null
+}
+
+/**
+ * Draws only `objects` into a one-pixel target, in the live scene and its light set as the walk camera sees it:
+ * everything else is skipped through the camera's layers, and the objects (and whatever hides them) are shown and
+ * unculled for this one draw. The player, not in the scene yet, is put in for the draw and taken out again.
+ */
+function drawFirst(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], player: THREE.Object3D, rt: THREE.WebGLRenderTarget | null) {
+  const walkMask = camera.layers.mask | (1 << LAYER.outside)
+  const lights: THREE.Object3D[] = []
+  scene.traverseVisible((o) => {
+    if ((o as THREE.Light).isLight && (o.layers.mask & walkMask) !== 0) lights.push(o)
+  })
+  const staged = !player.parent
+  if (staged) scene.add(player)
+  const shown: THREE.Object3D[] = []
+  const unculled: THREE.Object3D[] = []
+  const show = (o: THREE.Object3D) => {
+    if (!o.visible) {
+      o.visible = true
+      shown.push(o)
+    }
+  }
+  const masks = objects.map((o) => o.layers.mask)
+  for (const o of objects) {
+    show(o)
+    o.traverseAncestors(show)
+    if (o.frustumCulled) {
+      o.frustumCulled = false
+      unculled.push(o)
+    }
+    o.layers.enable(WARM)
+  }
+  lights.forEach((l) => l.layers.enable(WARM))
+  const camMask = camera.layers.mask
+  camera.layers.set(WARM)
+  const prev = gl.getRenderTarget()
+  try {
+    if (rt) {
+      gl.setRenderTarget(rt)
+      gl.render(scene, camera)
+    } else {
+      gl.setRenderTarget(null)
+      gl.getViewport(keepView)
+      gl.getScissor(keepScissor)
+      const scissorOn = gl.getScissorTest()
+      gl.setViewport(tinyView)
+      gl.setScissor(tinyView)
+      gl.setScissorTest(true)
+      gl.render(scene, camera)
+      gl.setViewport(keepView)
+      gl.setScissor(keepScissor)
+      gl.setScissorTest(scissorOn)
+    }
+  } finally {
+    gl.setRenderTarget(prev)
+    camera.layers.mask = camMask
+    lights.forEach((l) => l.layers.disable(WARM))
+    objects.forEach((o, i) => (o.layers.mask = masks[i]))
+    shown.forEach((o) => (o.visible = false))
+    unculled.forEach((o) => (o.frustumCulled = true))
+    if (staged) scene.remove(player)
+  }
+}
+
 function Player() {
   const group = useRef<THREE.Group>(null)
   const gltf = useGLTF(URL)
@@ -448,25 +759,7 @@ function Player() {
   const chest = useMemo(() => twistBone(gltf.scene, 'chest'), [gltf])
 
   useEffect(() => {
-    gltf.scene.traverse((o) => {
-      const m = o as THREE.Mesh
-      if (!m.isMesh) return
-      m.frustumCulled = false // skinned bounds are the rest pose's; the hat and arms swing outside them
-      const mat = m.material as THREE.MeshStandardMaterial
-      mat.envMapIntensity = 1.35
-      // the midway is dark: lift the painted colour a little so he reads against the night
-      // sharper painting at the glancing angles a third-person camera sees
-      for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap]) if (t) t.anisotropy = 16
-      // the costume now carries its own roughness and occlusion, so silk, leather and braid no longer all
-      // shade as one plastic: the flat emissive lift that used to stand in for that can come back down
-      mat.aoMapIntensity = 0.85
-      if (mat.map) {
-        mat.emissiveMap = mat.map
-        mat.emissive.set('#ffffff')
-        mat.emissiveIntensity = 0.2
-      }
-      mat.needsUpdate = true
-    })
+    dressPlayer(gltf.scene)
     for (const name of ['Idle', 'Walk', 'Run'] as const) actions[name]?.reset().play()
     actions.Walk?.setEffectiveWeight(0)
     actions.Run?.setEffectiveWeight(0)

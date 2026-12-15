@@ -506,15 +506,46 @@ function RouteLayer({ route }) {
 
 /* ------------------------------------------------------------------ labels (DOM overlay, no React re-render per frame) */
 
+// the map's own UI: a label under any of these is hidden rather than drawn through the panel (phones especially,
+// where the controls, the landmark rail and the details sheet cover much of the screen)
+const KEEP_OUT = '.cmap__head, .cmap__actions, .cmap__controls, .cmap__rail, .cmap__side.is-open, .cmap__details, .cmap__nav, .cmap__chip, .cmap__gps'
+const hits = (a, b) => !(a.x1 < b.x0 || a.x0 > b.x1 || a.y1 < b.y0 || a.y0 > b.y1)
+
 function LabelProjector({ labels, overlayRef }) {
   const { camera, size, invalidate } = useThree()
   const last = useRef(-1)
+  const sizes = useRef([]) // each label's real box, measured once per label set (text length guesses ran short)
+  const keep = useRef({ at: -1, rects: [] })
   const v = useMemo(() => new THREE.Vector3(), [])
   // new labels (selection, data) need one projection even if the camera is still
   useEffect(() => {
     last.current = -1
+    sizes.current = []
+    keep.current.at = -1
     invalidate()
   }, [labels, size, invalidate])
+  // a panel opening or closing while the camera rests: re-place the labels once around it
+  useEffect(() => {
+    const root = overlayRef.current?.closest('.cmap')
+    if (!root || typeof MutationObserver === 'undefined') return
+    let settle = 0
+    const again = () => {
+      keep.current.at = -1
+      last.current = -1
+      invalidate()
+    }
+    const mo = new MutationObserver(() => {
+      again()
+      // and once more after the search panel's 0.5 s slide has landed
+      clearTimeout(settle)
+      settle = window.setTimeout(again, 560)
+    })
+    mo.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    return () => {
+      mo.disconnect()
+      clearTimeout(settle)
+    }
+  }, [overlayRef, invalidate])
   useFrame((state) => {
     const t = state.clock.elapsedTime
     if (t - last.current < 0.06) {
@@ -525,7 +556,18 @@ function LabelProjector({ labels, overlayRef }) {
     const el = overlayRef.current
     if (!el) return
     const nodes = el.children
+    // all reads before any writes: one layout at most, never a read-write ping-pong
+    if (sizes.current.length !== nodes.length) sizes.current = Array.from(nodes, (n) => [n.offsetWidth || 120, n.offsetHeight || 24])
+    if (t - keep.current.at > 0.25) {
+      keep.current.at = t
+      const o = el.getBoundingClientRect()
+      const root = el.closest('.cmap') ?? document
+      keep.current.rects = Array.from(root.querySelectorAll(KEEP_OUT), (n) => n.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.height > 0)
+        .map((r) => ({ x0: r.left - o.left - 4, x1: r.right - o.left + 4, y0: r.top - o.top - 4, y1: r.bottom - o.top + 4 }))
+    }
     const placed = []
+    const blocked = keep.current.rects
     for (let i = 0; i < labels.length && i < nodes.length; i++) {
       const l = labels[i]
       const node = nodes[i]
@@ -537,9 +579,11 @@ function LabelProjector({ labels, overlayRef }) {
       const sy = (-v.y * 0.5 + 0.5) * size.height
       let show = v.z < 1 && sx > -50 && sx < size.width + 50 && sy > -20 && sy < size.height + 20 && visibleByZoom
       if (show) {
-        const w = l.width
-        const box = { x0: sx - w / 2, x1: sx + w / 2, y0: sy - 12, y1: sy + 12 }
-        if (l.priority < 4 && placed.some((b) => !(box.x1 < b.x0 || box.x0 > b.x1 || box.y1 < b.y0 || box.y0 > b.y1))) show = false
+        // the label hangs above its point (translate -100%), with a little air around it
+        const [w, h] = sizes.current[i] ?? [l.width, 24]
+        const box = { x0: sx - w / 2 - 3, x1: sx + w / 2 + 3, y0: sy - h - 2, y1: sy + 2 }
+        if (blocked.some((b) => hits(box, b))) show = false
+        else if (l.priority < 4 && placed.some((b) => hits(box, b))) show = false
         else placed.push(box)
       }
       node.style.transform = `translate(-50%, -100%) translate(${sx}px, ${sy}px)`

@@ -1,7 +1,8 @@
 .hero {
   position: relative;
   height: 100svh;
-  min-height: 560px;
+  /* never taller than the screen: a phone on its side is ~390px tall, and the date and buttons sat below the fold */
+  min-height: min(560px, 100svh);
   overflow: hidden;
   background: var(--p-bg);
   touch-action: pan-y; /* vertical swipes scroll the page; horizontal ones look around */
@@ -1026,4 +1027,11 @@ html:has(.hero__stage) .grain {
 .hero__act-count {
   font-size: 0.8rem;
   color: color-mix(in srgb, var(--p-text) 70%, transparent);
+}
+
+/* a phone on its side: the buttons already sit where the scroll cue would, so it steps aside */
+@media (max-height: 500px) {
+  .hero__cue {
+    display: none;
+  }
 }

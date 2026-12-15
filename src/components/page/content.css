@@ -168,6 +168,15 @@
 .pcard:hover .pcard__glare {
   opacity: 0.38;
 }
+/* touch screens: no pointer to chase, and a tap leaves :hover stuck on, so the sheen would freeze mid-card */
+@media (hover: none) {
+  .pcard__glare {
+    display: none;
+  }
+  .pcard__tilt {
+    will-change: auto;
+  }
+}
 /* the card back: lacquered red with a brass frame and a monogram */
 .pcard__back {
   transform: rotateY(180deg) translateZ(0.1px);

@@ -31,7 +31,8 @@ import { Midway } from './show/Midway'
 import { ComeBackBoard, MidwayAvenue, MidwayFog, NightSky, SideshowBanners, TentExterior } from './show/Outside'
 import { FarField, FerrisWheel, Footprints, LampPosts, Lure, Skyline } from './show/Fairground'
 import { Fireworks, ProniteStage } from './show/Pronite'
-import ExploreMode from '../explore/ExploreMode'
+import ExploreMode, { ExploreWarm } from '../explore/ExploreMode'
+import { framesHeld } from './frameHold'
 import { RoadProps } from './show/RoadProps'
 
 /**
@@ -741,8 +742,9 @@ function CardRoot({ quality }: { quality: Quality }) {
 }
 
 function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) {
-  // the screen's own density (supersampled a little on high), never the governor's
-  const dpr = Math.min(2, (window.devicePixelRatio || 1) * (quality === 'high' ? 1.25 : 1))
+  // the screen's own density (supersampled a little on high), never the governor's. Low tier (phones, weak
+  // GPUs) tops out at 1.75: on a 3x phone that is still razor sharp, at two thirds of the pixels of 2x
+  const dpr = Math.min(quality === 'low' ? 1.75 : 2, (window.devicePixelRatio || 1) * (quality === 'high' ? 1.25 : 1))
   return (
     <Canvas
       className="stage-canvas stage-canvas--card"
@@ -822,9 +824,9 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
         if (Math.abs(to - level()) > 0.02 && onSet(to)) st.quiet = now + 1500
       }
     }
-    // tab switches and long stalls (asset uploads) are not the render rate
+    // tab switches and long stalls (asset uploads) are not the render rate; nor is one-off work that said so
     if (!d || d > 250) return
-    if (st.quiet > now) return
+    if (st.quiet > now || framesHeld(now)) return
     st.deltas.push(d)
     // quick, one-second looks while there's nothing to go on: the flight, and a zone until it has run three clean
     // seconds in a row (the first time in, and after each step down)
@@ -946,6 +948,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
           <World quality={quality} textures={textures} images={images} />
           <FirstFrame onReady={onReady} offscreen={post} />
           <Warmup offscreen={post} />
+          <ExploreWarm offscreen={post} />
         </Suspense>
         {post && <Post quality={quality} />}
         <ShareCamera />

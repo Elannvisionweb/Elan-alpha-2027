@@ -213,3 +213,10 @@ html.menu-open {
 .nav .sound {
   white-space: nowrap;
 }
+
+/* phones and weak GPUs: a blur over the live stage re-renders every frame; a near-solid bar reads the same */
+html[data-quality='low'] .nav.is-scrolled {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--p-bg) 95%, transparent);
+}

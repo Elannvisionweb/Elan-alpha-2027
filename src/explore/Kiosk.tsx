@@ -347,6 +347,8 @@ export function Kiosk({ board }: { board: Board }) {
   }, [board, screen])
 
   useFrame(({ clock }, rawDt) => {
+    // built ahead of the walk and hidden (ExploreWarm): paint the first slide once, then rest until the walk starts
+    if (screen.slide >= 0 && useExplore.getState().mode === 'off') return
     const dt = Math.min(rawDt, 1 / 20)
     const t = clock.elapsedTime
     const near = useExplore.getState().near === board.id

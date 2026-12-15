@@ -556,3 +556,9 @@
 @media (prefers-reduced-motion: reduce) {
   .table__card .pcard { animation: none; }
 }
+
+/* phones and weak GPUs: the sticky menu re-blurs on every scroll frame; a deeper tint instead */
+html[data-quality='low'] .roster__menu {
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--p-bg) 94%, transparent);
+}

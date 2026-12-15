@@ -59,7 +59,20 @@ function yardTexture() {
   return t
 }
 
-export function ExploreWorld() {
+/**
+ * The yard and the fence, under the ground line. `fence={false}` builds only the yard: built ahead of the walk
+ * (ExploreMode's Props) the two come in separate frames, ~25 ms of geometry and canvas painting each.
+ */
+export function ExploreWorld({ fence = true }: { fence?: boolean }) {
+  return (
+    <group position={[0, GROUND, 0]} userData={{ noSolid: true }}>
+      <Yard />
+      {fence && <Fence />}
+    </group>
+  )
+}
+
+function Yard() {
   const res = useMemo(() => {
     // the yard: a huge square with the big top's footprint cut out of it
     const R = 700
@@ -102,7 +115,21 @@ export function ExploreWorld() {
     const tex = yardTexture()
     // far from the avenue's bulbs nothing lights the yard, so it carries a faint light of its own: dim pavers, never black
     const yardMat = new THREE.MeshStandardMaterial({ map: tex, color: '#6a6475', emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 1.7, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    return { yard, yardMat, tex }
+  }, [])
+  useEffect(
+    () => () => {
+      res.yard.dispose()
+      res.yardMat.dispose()
+      res.tex.dispose()
+    },
+    [res],
+  )
+  return <mesh geometry={res.yard} material={res.yardMat} position={[0, -0.02, 0]} receiveShadow />
+}
 
+function Fence() {
+  const res = useMemo(() => {
     // the fence: x = left / right of the walkable area, z = the far end; the left side stops where the big top's wall meets it
     const x0 = BOUNDS.x0 - FENCE_PAD
     const x1 = BOUNDS.x1 + FENCE_PAD
@@ -147,13 +174,10 @@ export function ExploreWorld() {
     const lampGeo = mergeGeometries(lamps)!
     const iron = new THREE.MeshStandardMaterial({ color: '#2b2233', roughness: 0.5, metalness: 0.6, emissive: '#5a4670', emissiveIntensity: 0.7 })
     const lampMat = new THREE.MeshBasicMaterial({ color: '#ffcf86', toneMapped: false })
-    return { yard, yardMat, tex, ironGeo, lampGeo, iron, lampMat }
+    return { ironGeo, lampGeo, iron, lampMat }
   }, [])
   useEffect(
     () => () => {
-      res.yard.dispose()
-      res.yardMat.dispose()
-      res.tex.dispose()
       res.ironGeo.dispose()
       res.lampGeo.dispose()
       res.iron.dispose()
@@ -162,10 +186,9 @@ export function ExploreWorld() {
     [res],
   )
   return (
-    <group position={[0, GROUND, 0]} userData={{ noSolid: true }}>
-      <mesh geometry={res.yard} material={res.yardMat} position={[0, -0.02, 0]} receiveShadow />
+    <>
       <mesh geometry={res.ironGeo} material={res.iron} />
       <mesh geometry={res.lampGeo} material={res.lampMat} />
-    </group>
+    </>
   )
 }

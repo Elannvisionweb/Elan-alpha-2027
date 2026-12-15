@@ -178,7 +178,9 @@ html[data-explore='1'] .hero__stage {
   gap: clamp(14px, 2vw, 24px);
   background:
     radial-gradient(ellipse 70% 40% at 50% 0%, color-mix(in srgb, #ffb35c 9%, transparent), transparent 70%),
-    var(--tex-grain),
+    /* the grain is only defined on the inner pages (.page): without the fallback the whole background was dropped
+       and the panel went see-through over the game */
+    var(--tex-grain, none),
     linear-gradient(180deg, color-mix(in srgb, var(--p-surface, #1b1118) 80%, #3a0f1a), color-mix(in srgb, var(--p-surface, #1b1118) 92%, black));
   border-radius: 14px;
   box-shadow: inset 0 0 0 2px #c9a24a, inset 0 0 0 6px color-mix(in srgb, var(--p-bg, #0b0710) 80%, transparent), inset 0 0 0 7px color-mix(in srgb, #c9a24a 55%, transparent), 0 40px 90px rgb(0 0 0 / 0.85);
@@ -319,4 +321,193 @@ html[data-explore='1'] .hero__stage {
   color: var(--text-dim);
   font-size: var(--t-sm, 0.9rem);
   line-height: 1.55;
+}
+
+/* ── touch screens ─────────────────────────────────────────────────────────────────────────────────────── */
+
+/* while walking, the browser keeps its hands off: no page pan, pinch-zoom, pull-to-refresh or text selection */
+html[data-explore='1'],
+html[data-explore='1'] body,
+html[data-explore='1'] .hero,
+html[data-explore='1'] .hero__stage,
+html[data-explore='1'] canvas {
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* ...except inside the information panel, which scrolls */
+.explore__veil,
+.explore-panel {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
+.explore.is-touch kbd {
+  display: none;
+}
+.explore__back,
+.explore__prompt,
+.explore-touch__jump {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* the thumbstick's catch area: the lower left of the screen, under everything else in the layer */
+.explore-touch__zone {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 50%;
+  height: 68%;
+  pointer-events: auto;
+  touch-action: none;
+}
+.explore-touch__stick {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  transition: opacity 0.25s ease;
+}
+.explore-touch__stick::before {
+  content: '';
+  position: absolute;
+  left: -62px;
+  top: -62px;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--p-bg, #0b0710) 30%, transparent) 55%, color-mix(in srgb, var(--p-bg, #0b0710) 62%, transparent));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p-metal, #c9a24a) 70%, white), 0 6px 24px rgb(0 0 0 / 0.45);
+  transition: box-shadow 0.2s ease;
+}
+.explore-touch__stick.is-on {
+  opacity: 1;
+  transition: none;
+}
+.explore-touch__stick.is-run::before {
+  box-shadow: inset 0 0 0 2.5px #e9c874, 0 0 26px color-mix(in srgb, #ffb35c 55%, transparent);
+}
+.explore-touch__knob {
+  position: absolute;
+  left: -27px;
+  top: -27px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #f4e2a8, #b98c36 70%, #6a4a14);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.55), inset 0 0 0 2px #6a4a14;
+  will-change: transform;
+}
+.explore-touch__jump {
+  position: absolute;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: max(44px, calc(env(safe-area-inset-bottom) + 28px), 11vh);
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  font-family: var(--f-display);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a1a0b;
+  background: radial-gradient(circle at 40% 30%, #f4e2a8, #d3a64a 60%, #8a6420);
+  box-shadow: inset 0 0 0 2px #6a4a14, inset 0 0 0 5px #e9c874, 0 8px 26px rgb(0 0 0 / 0.6);
+  opacity: 0.92;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.explore-touch__jump:active {
+  transform: scale(0.92);
+  filter: brightness(1.15);
+}
+
+/* the touch hint: shown on arrival, gone once the visitor has had time to read it */
+.explore__hint {
+  position: absolute;
+  left: 50%;
+  top: max(76px, calc(env(safe-area-inset-top) + 64px));
+  translate: -50% 0;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 18px;
+  text-align: center;
+  font-size: var(--t-sm);
+  letter-spacing: 0.04em;
+  color: var(--bone);
+  background: color-mix(in srgb, var(--p-bg, #0b0710) 82%, transparent);
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal, #c9a24a) 40%, transparent);
+  pointer-events: none;
+  animation: ex-hint 7s ease 0.8s both;
+}
+@keyframes ex-hint {
+  0% { opacity: 0; transform: translateY(-8px); }
+  8%, 82% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* the way back and the board prompt keep clear of notches and rounded corners */
+.explore__back {
+  left: max(clamp(14px, 2.4vw, 32px), env(safe-area-inset-left));
+  top: max(clamp(14px, 2.4vw, 28px), env(safe-area-inset-top));
+}
+
+@media (max-width: 700px), (max-height: 500px) {
+  .explore__back {
+    padding: 8px 14px;
+    font-size: var(--t-sm);
+  }
+  .explore__prompt {
+    bottom: max(150px, 24vh);
+    max-width: calc(100% - 28px);
+    padding: 12px 18px;
+    font-size: var(--t-base);
+    white-space: nowrap;
+  }
+  .explore__veil {
+    padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  }
+  .explore-panel {
+    padding: 20px 16px;
+    border-radius: 10px;
+  }
+  .explore-panel__foot {
+    position: sticky;
+    bottom: -20px;
+    margin: 0 -16px -20px;
+    padding: 12px 16px 16px;
+    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--p-surface, #1b1118) 94%, black) 30%);
+  }
+  .explore-panel__close {
+    flex: 1;
+  }
+}
+/* a phone on its side: the prompt sits between the thumbs, not over them */
+@media (max-height: 500px) {
+  .explore__prompt {
+    bottom: 20px;
+  }
+  .explore-touch__jump {
+    bottom: 26px;
+    width: 72px;
+    height: 72px;
+  }
+}
+
+/* over a canvas that redraws every frame, a backdrop blur is re-run every frame too: on touch devices (weak GPUs,
+   high pixel density) the heads-up layer uses flat, slightly darker glass instead */
+@media (pointer: coarse) {
+  .explore__back,
+  .explore__keys {
+    backdrop-filter: none;
+    background: color-mix(in srgb, var(--p-bg, #0b0710) 88%, transparent);
+  }
 }

@@ -739,3 +739,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* phones and weak GPUs: skip the full-screen blur behind the playbill, deepen the tint instead */
+html[data-quality='low'] .playbill::backdrop {
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--p-bg) 90%, transparent);
+}
