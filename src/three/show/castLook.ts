@@ -2,17 +2,19 @@ import * as THREE from 'three'
 
 /*
  * How the ring's performers are drawn, switchable live so the two can be compared on the same scene:
+ *   1  cut-out (the default, the user's pick): the painting itself, solid and clean, lit from above by the
+ *      follow-spot, with a thin rim in the act's colour, a shadow on the tub and no beam (a paper theatre in the
+ *      tent's light)
  *   0  projection: scanlines, flicker, tear, chromatic fringe, a haze towards the outline, riding a beam of light
- *   1  cut-out: the painting itself, solid and clean, lit from above by the follow-spot, with a thin rim in the act's
- *      colour, a shadow on the tub and no beam (a paper theatre in the tent's light)
  * Every performer's layer material shares this one uniform, so flipping it flips the whole cast.
  *
  * The switch: ?look=cutout or ?look=projection in the URL (remembered), and in dev a small button bottom left.
+ * The storage key is new since cut-out became the default, so a projection picked while comparing is forgotten.
  */
-const KEY = 'elan-cast-look'
+const KEY = 'elan-cast-look-2'
 
 function initial() {
-  if (typeof window === 'undefined') return 0
+  if (typeof window === 'undefined') return 1
   const q = new URLSearchParams(window.location.search).get('look')
   if (q === 'cutout' || q === 'projection') {
     try {
@@ -23,9 +25,9 @@ function initial() {
     return q === 'cutout' ? 1 : 0
   }
   try {
-    return localStorage.getItem(KEY) === 'cutout' ? 1 : 0
+    return localStorage.getItem(KEY) === 'projection' ? 0 : 1
   } catch {
-    return 0
+    return 1
   }
 }
 

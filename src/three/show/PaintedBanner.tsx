@@ -652,8 +652,9 @@ function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props
     sc.arm.s.rotation.z = side * pose[0] + 0.012 * Math.sin(t * 0.9 + index) * live
     sc.arm.e.rotation.z = side * pose[1]
     sc.arm.w.rotation.z = side * pose[2]
-    // the smear: two fainter copies a moment behind, only through the snap
-    const sm = clamp01(bump((c - 0.88) / 0.24) * 1.4) * live
+    // the smear: two fainter copies a moment behind, only through the snap (projection only: on a solid cut-out
+    // they read as see-through ghost arms)
+    const sm = isCutout() ? 0 : clamp01(bump((c - 0.88) / 0.24) * 1.4) * live
     sc.smears.forEach((g, i) => {
       g.s.visible = sm > 0.02
       if (!g.s.visible) return
