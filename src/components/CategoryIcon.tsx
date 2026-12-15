@@ -68,6 +68,14 @@ const PATHS: Record<IconId, React.ReactNode> = {
       <path d="M50 28v52" />
     </>
   ),
+  camera: (
+    <>
+      <path d="M16 32h16l6-10h24l6 10h16v40H16z" />
+      <circle cx="50" cy="52" r="13" />
+      <circle cx="50" cy="52" r="5" />
+      <path d="M72 41h5" />
+    </>
+  ),
 }
 
 export default function CategoryIcon({ id, className }: { id: IconId; className?: string }) {

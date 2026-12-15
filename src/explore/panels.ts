@@ -60,13 +60,12 @@ const builders: Record<StationId, () => PanelContent> = {
     title: competitionsIntro.title,
     script: competitionsIntro.script,
     lede: competitionsIntro.intro,
-    cards: competitionCategories.map((c) => ({
-      title: c.label,
-      sub: c.blurb,
-      items: competitions
+    cards: competitionCategories.map((c) => {
+      const items = competitions
         .filter((x) => x.category === c.id)
-        .map((x) => ({ text: x.placeholder ? 'To be announced' : x.title, href: x.registerUrl || undefined, hrefLabel: 'Register ↗', note: 'Soon' })),
-    })),
+        .map((x) => ({ text: x.placeholder ? 'To be announced' : x.title, href: x.registerUrl || undefined, hrefLabel: 'Register ↗', note: 'Soon' }))
+      return { title: c.label, sub: c.blurb, items: items.length ? items : [{ text: 'Line-up to be announced', note: 'Soon' }] }
+    }),
     page: { to: '/competitions', label: 'Open the full competitions page' },
   }),
   workshops: () => ({

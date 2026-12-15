@@ -68,7 +68,7 @@ const LABELS: Record<string, string> = {
   '/zonals': 'Spin the wheel',
   '/competitions': 'Enter the ring',
   '/workshops': 'The apprentice hall',
-  '/accommodation': 'Rest among us',
+  '/accommodation': 'Stay the night',
   '/sponsors': 'Our patrons',
   '/contact': 'Find us after dark',
   '/campus-map': 'Finding your way',

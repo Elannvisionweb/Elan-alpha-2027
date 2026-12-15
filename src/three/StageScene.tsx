@@ -907,7 +907,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
           gl.debug.checkShaderErrors = import.meta.env.DEV
           // clicks (the signpost) must reach both halves of the scene, whatever the camera is drawing
           state.raycaster.layers.enableAll()
-          if (import.meta.env.DEV) Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
+          if (import.meta.env.DEV) {
+            Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
+            // dev: __elan.exportScene() writes the 3D world out for Blender (scripts/blender/environment)
+            void import('../dev/sceneExport')
+          }
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault()
             if (mounted.current) onContextLost()
