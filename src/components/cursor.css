@@ -6,6 +6,7 @@
   z-index: 950;
   pointer-events: none;
   display: none;
+  will-change: transform;
 }
 html.has-cursor .cursor-dot {
   display: block;
@@ -29,13 +30,14 @@ html.has-cursor * {
   opacity: 0;
 }
 .cursor-ring {
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+  scale: 0.5135;
   border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--p-text) 45%, transparent);
+  border: 2px solid color-mix(in srgb, var(--p-text) 45%, transparent);
   place-items: center;
-  transition: width 0.45s var(--ease-out), height 0.45s var(--ease-out), margin 0.45s var(--ease-out), background 0.45s, border-color 0.45s;
+  transition: scale 0.28s var(--ease-out), background 0.25s, border-color 0.25s, opacity 0.2s;
 }
 .cursor-ring span {
   font-family: var(--f-body);
@@ -48,20 +50,16 @@ html.has-cursor * {
   text-transform: uppercase;
   color: var(--ink);
   opacity: 0;
-  transition: opacity 0.3s;
+  transition: opacity 0.25s;
 }
 .cursor-ring.is-hover {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
+  scale: 0.865;
   border-color: var(--absinthe);
   background: color-mix(in srgb, var(--p-interact) 8%, transparent);
   box-shadow: 0 0 14px color-mix(in srgb, var(--p-interact) 35%, transparent);
 }
 .cursor-ring.is-drag {
-  width: 74px;
-  height: 74px;
-  margin: -37px 0 0 -37px;
+  scale: 1;
   border-color: transparent;
   background: color-mix(in srgb, var(--p-text) 88%, transparent);
 }
@@ -72,9 +70,7 @@ html.has-cursor * {
   border-color: transparent;
 }
 .cursor-ring.is-down {
-  width: 30px;
-  height: 30px;
-  margin: -15px 0 0 -15px;
+  scale: 0.405;
 }
 
 /*

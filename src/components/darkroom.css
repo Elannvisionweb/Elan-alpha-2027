@@ -10,9 +10,6 @@
   overflow: hidden;
 }
 .dark__room {
-  --x: 720; /* unitless px — GSAP tweens these and the masks multiply by 1px */
-  --y: 400;
-  --r: 200px;
   position: absolute;
   inset: 0;
   touch-action: pan-y;
@@ -29,16 +26,35 @@
     radial-gradient(ellipse at 30% 40%, color-mix(in srgb, var(--p-surface) 80%, var(--p-curtain)), color-mix(in srgb, var(--p-surface) 60%, var(--p-bg)) 70%);
   opacity: 0.045; /* almost nothing without the torch */
 }
+/* the torch: DarkRoom.tsx sizes these to the light's radius and moves / breathes them with transforms only (the lit
+   wall inside is sized to the room and counter-moved), so the masks and gradients are drawn once */
+.dark__torch {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  will-change: transform;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(circle closest-side at center, #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
+  mask-image: radial-gradient(circle closest-side at center, #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
+}
 .dark__wall.is-lit {
+  inset: auto;
+  left: 0;
+  top: 0;
   opacity: 1;
-  -webkit-mask-image: radial-gradient(circle var(--r) at calc(var(--x) * 1px) calc(var(--y) * 1px), #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
-  mask-image: radial-gradient(circle var(--r) at calc(var(--x) * 1px) calc(var(--y) * 1px), #000 0%, rgb(0 0 0 / 0.85) 40%, transparent 100%);
+  transform-origin: 0 0;
+  will-change: transform;
 }
 .dark__beam {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
   pointer-events: none;
-  background: radial-gradient(circle calc(var(--r) * 1.4) at calc(var(--x) * 1px) calc(var(--y) * 1px), color-mix(in srgb, var(--p-light-core) 12%, transparent), transparent 70%);
+  background: radial-gradient(circle closest-side at center, color-mix(in srgb, var(--p-light-core) 12%, transparent), transparent 70%);
   mix-blend-mode: screen;
 }
 .dark__pinned {

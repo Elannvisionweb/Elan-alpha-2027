@@ -23,11 +23,15 @@
   gap: 2px;
   height: 14px;
 }
+/* the bars are full height and squashed with scaleY (on the compositor), never resized: animating height laid the
+   nav out again on every frame the sound was on */
 .sound__bars i {
   width: 2px;
-  height: 3px;
+  height: 14px;
   background: currentColor;
-  transition: height 0.4s var(--ease-out);
+  transform: scaleY(0.2143); /* 3px of 14 */
+  transform-origin: bottom;
+  transition: transform 0.4s var(--ease-out);
 }
 .sound.is-on .sound__bars i {
   animation: sound-bar 1.1s ease-in-out infinite;
@@ -37,8 +41,8 @@
 .sound.is-on .sound__bars i:nth-child(3) { animation-delay: -0.75s; }
 .sound.is-on .sound__bars i:nth-child(4) { animation-delay: -0.2s; }
 @keyframes sound-bar {
-  0%, 100% { height: 3px; }
-  50% { height: 14px; }
+  0%, 100% { transform: scaleY(0.2143); }
+  50% { transform: scaleY(1); }
 }
 .sound.is-hint .sound__label {
   animation: sound-hint 1.6s ease-in-out 3;

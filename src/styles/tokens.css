@@ -200,11 +200,6 @@
   --d-micro: 0.35s;
   --d-base: 0.8s;
 
-  /* cursor spotlight (updated by lib/spotlight.ts on fine pointers only) */
-  --mx: 50vw;
-  --my: 30vh;
-  --py: 30vh;
-
   /* breakpoints (reference — used literally in media queries)
      sm 640 · md 1024 · lg 1440 */
 }

@@ -610,10 +610,24 @@
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: radial-gradient(340px circle at var(--gx, 50%) var(--gy, -30%), color-mix(in srgb, var(--a) 20%, transparent), transparent 70%);
+  overflow: hidden;
   opacity: 0;
   transition: opacity 0.45s;
   pointer-events: none;
+}
+/* a pre-drawn glow, anchored where it rests (centre, 30% above the card) and slid under the pointer with a
+   transform (competitionsMotion.ts sets --tx / --ty), so following the mouse never repaints the card */
+.comp__glow::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -30%;
+  width: 680px;
+  height: 680px;
+  margin: -340px 0 0 -340px;
+  background: radial-gradient(340px circle at center, color-mix(in srgb, var(--a) 20%, transparent), transparent 70%);
+  transform: translate3d(var(--tx, 0px), var(--ty, 0px), 0);
+  will-change: transform;
 }
 .comp__in:hover .comp__glow {
   opacity: 1;

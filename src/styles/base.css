@@ -385,11 +385,27 @@ html.has-spot .haunt {
   display: block;
   overflow: hidden;
 }
-.haunt__graffiti {
+/* Haunt.tsx slides the window (and counter-slides the graffiti inside it) and the glow with transforms only: the
+   mask and the gradients are drawn once and never repaint as the mouse moves */
+.haunt__win {
   position: absolute;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 460px; /* 2 × WIN in Haunt.tsx */
+  height: 460px;
+  overflow: hidden;
   opacity: 0.24;
   mix-blend-mode: screen;
+  -webkit-mask: radial-gradient(circle 230px at center, #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
+  mask: radial-gradient(circle 230px at center, #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
+  transform: translate3d(-9999px, 0, 0);
+  will-change: transform;
+}
+.haunt__graffiti {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
   background:
     url('/assets/haunt/smile.svg') 6% 420px / min(44vw, 520px) auto no-repeat,
     url('/assets/haunt/hands.svg') 90% 1150px / min(28vw, 300px) auto no-repeat,
@@ -400,16 +416,19 @@ html.has-spot .haunt {
     url('/assets/haunt/hands.svg') 86% 5350px / min(26vw, 260px) auto no-repeat,
     url('/assets/haunt/smile.svg') 16% 6250px / min(40vw, 440px) auto no-repeat,
     url('/assets/haunt/hands.svg') 80% 7150px / min(24vw, 240px) auto no-repeat;
-  -webkit-mask: radial-gradient(circle 230px at var(--mx) var(--py), #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
-  mask: radial-gradient(circle 230px at var(--mx) var(--py), #000, rgb(0 0 0 / 0.45) 45%, transparent 100%);
 }
 html.has-spot .haunt__spot {
   position: fixed;
-  inset: 0;
+  left: 0;
+  top: 0;
+  width: 720px; /* 2 × GLOW in Haunt.tsx; the gradient is clear well inside this */
+  height: 720px;
   z-index: 49;
   display: block;
   mix-blend-mode: soft-light;
-  background: radial-gradient(circle 360px at var(--mx) var(--my), color-mix(in srgb, var(--p-fill) 55%, transparent), color-mix(in srgb, var(--p-fill) 14%, transparent) 50%, transparent 72%);
+  transform: translate3d(-9999px, 0, 0);
+  will-change: transform;
+  background: radial-gradient(circle 360px at center, color-mix(in srgb, var(--p-fill) 55%, transparent), color-mix(in srgb, var(--p-fill) 14%, transparent) 50%, transparent 72%);
 }
 
 @media (prefers-reduced-motion: reduce) {

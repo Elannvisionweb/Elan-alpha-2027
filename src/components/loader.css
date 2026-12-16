@@ -335,10 +335,13 @@
   gap: 2px;
   height: 12px;
 }
+/* full height, squashed with scaleY on the compositor: animating height laid the loader out every frame of the warm-up */
 .lsound__bars i {
   width: 2px;
-  height: 3px;
+  height: 12px;
   background: currentColor;
+  transform: scaleY(0.25); /* 3px of 12 */
+  transform-origin: bottom;
 }
 .lsound.is-on .lsound__bars i {
   background: var(--candy);
@@ -347,8 +350,8 @@
 .lsound.is-on .lsound__bars i:nth-child(2) { animation-delay: -0.4s; }
 .lsound.is-on .lsound__bars i:nth-child(3) { animation-delay: -0.75s; }
 @keyframes lbar {
-  0%, 100% { height: 3px; }
-  50% { height: 12px; }
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -323,12 +323,20 @@ export function setupCompetitionsMotion(root: HTMLElement) {
 
     /* ───────────── a soft light follows the pointer over a card ───────────── */
     function cardGlow() {
+      // the card under the pointer only changes when the target does; the glow slides relative to where it rests
+      let lastTarget: EventTarget | null = null
+      let card: HTMLElement | null = null
+      let glow: HTMLElement | null = null
       const onMove = (e: PointerEvent) => {
-        const card = (e.target as Element).closest('.comp__in') as HTMLElement | null
-        if (!card) return
+        if (e.target !== lastTarget) {
+          lastTarget = e.target
+          card = (e.target as Element).closest('.comp__in')
+          glow = card?.querySelector<HTMLElement>('.comp__glow') ?? null
+        }
+        if (!card || !glow) return
         const r = card.getBoundingClientRect()
-        card.style.setProperty('--gx', `${e.clientX - r.left}px`)
-        card.style.setProperty('--gy', `${e.clientY - r.top}px`)
+        glow.style.setProperty('--tx', `${(e.clientX - r.left - r.width * 0.5).toFixed(1)}px`)
+        glow.style.setProperty('--ty', `${(e.clientY - r.top + r.height * 0.3).toFixed(1)}px`)
       }
       root.addEventListener('pointermove', onMove, { passive: true })
       cleanups.push(() => root.removeEventListener('pointermove', onMove))

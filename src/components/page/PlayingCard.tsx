@@ -27,18 +27,21 @@ export default function PlayingCard({ name, role, suit = 0 }: { name: string; ro
   const s = SUITS[suit % SUITS.length]
   const red = s === '♥' || s === '♦'
   const tilt = useRef<HTMLDivElement>(null)
+  const glare = useRef<HTMLSpanElement>(null)
 
   const move = (e: PointerEvent<HTMLElement>) => {
     if (e.pointerType === 'touch') return
     const el = tilt.current
-    if (!el) return
+    const gl = glare.current
+    if (!el || !gl) return
     const r = e.currentTarget.getBoundingClientRect()
     const px = (e.clientX - r.left) / r.width
     const py = (e.clientY - r.top) / r.height
     el.style.setProperty('--rx', `${((0.5 - py) * 14).toFixed(2)}deg`)
     el.style.setProperty('--ry', `${((px - 0.5) * 18).toFixed(2)}deg`)
-    el.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
-    el.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
+    // the sheen's own properties go on the sheen, so a move restyles one span and not the whole card face
+    gl.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`)
+    gl.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`)
   }
   const leave = () => {
     const el = tilt.current
@@ -69,7 +72,7 @@ export default function PlayingCard({ name, role, suit = 0 }: { name: string; ro
               {initials(name)}
               <i>{s}</i>
             </span>
-            <span className="pcard__glare" aria-hidden />
+            <span className="pcard__glare" aria-hidden ref={glare} />
           </div>
           <div className="pcard__back" aria-hidden>
             <span>E</span>
