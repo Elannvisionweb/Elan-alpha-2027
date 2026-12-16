@@ -129,10 +129,16 @@ const beamFrag = /* glsl */ `
   uniform float uTime; uniform float uGain;
   varying float vAlong; varying float vFace; varying vec3 vC; varying vec3 vW;
   void main() {
-    float edge = pow(vFace, 2.0);
-    float fall = pow(1.0 - clamp(vAlong, 0.0, 1.0), 1.5) + exp(-vAlong * 60.0) * 5.0;
-    float haze = 0.7 + 0.3 * sin(vW.x * 0.11 + vW.y * 0.09 + uTime * 0.8) * sin(vW.z * 0.1 - uTime * 0.5);
-    gl_FragColor = vec4(vC * edge * fall * haze * uGain, 1.0);
+    float t = clamp(vAlong, 0.0, 1.0);
+    // crisp bright inner beam core wrapped in softer atmospheric scatter
+    float core = pow(vFace, 3.6);
+    float scatter = pow(vFace, 1.35) * 0.34;
+    // hot fixture lens flare at the top + smooth fade into the night sky (no hard cut)
+    float lens = exp(-t * 95.0) * 9.0;
+    float along = pow(1.0 - t, 1.35) * smoothstep(1.0, 0.68, t) + lens;
+    float haze = 0.78 + 0.22 * sin(vW.x * 0.14 + vW.y * 0.11 - uTime * 1.4) * sin(vW.z * 0.12 - uTime * 0.7);
+    vec3 col = mix(vC, vC * 0.65 + vec3(0.45, 0.42, 0.38), core * 0.55 + clamp(lens * 0.12, 0.0, 0.7));
+    gl_FragColor = vec4(col * (core + scatter) * along * haze * uGain, 1.0);
   }`
 // bulbs, phones and lamps: one point each, never smaller than a couple of pixels so they read from far off
 const bulbVert = /* glsl */ `
@@ -258,7 +264,13 @@ const laserVert = /* glsl */ `
   }`
 const laserFrag = /* glsl */ `
   varying float vAlong; varying float vAcross; varying vec3 vC;
-  void main() { gl_FragColor = vec4(vC * exp(-vAcross * vAcross * 18.0) * (1.0 - smoothstep(0.55, 1.0, vAlong)), 1.0); }`
+  void main() {
+    float core = exp(-vAcross * vAcross * 28.0);
+    float glow = exp(-vAcross * vAcross * 5.0) * 0.35;
+    float fall = (1.0 - smoothstep(0.45, 1.0, vAlong)) * (0.4 + 0.6 * smoothstep(0.0, 0.04, vAlong));
+    vec3 col = mix(vC, vec3(1.0, 0.98, 0.95), core * 0.45);
+    gl_FragColor = vec4(col * (core + glow) * fall, 1.0);
+  }`
 
 function stripGeometry() {
   const parts = []
@@ -328,7 +340,7 @@ function screenTexture() {
 }
 
 // how much of the show's colour each of the stage's materials catches (as emissive), and the kit's lit parts
-const STAGE_TINT = { alu: 0.55, steel: 0.2, roof: 0.14, decktop: 0.12, deck: 0.06, speaker: 0.05, drape: 0.03 }
+const STAGE_TINT = { alu: 0.42, steel: 0.16, roof: 0.07, decktop: 0.12, deck: 0.06, speaker: 0.05, drape: 0.03 }
 
 /** The kit piece's own material, the first time it is seen (later mounts must not start from a swapped one). */
 const kitMat = (o) => o.userData.kitMat ?? (o.userData.kitMat = o.material)
@@ -349,8 +361,8 @@ function kitPieces(kit) {
 
 function Stage({ quality, clock, piece }) {
   const nBeams = quality === 'high' ? 16 : quality === 'medium' ? 12 : 8
-  const nFloor = quality === 'high' ? 8 : 0
-  const nLasers = quality === 'high' ? 6 : 0
+  const nFloor = quality === 'high' ? 8 : quality === 'medium' ? 4 : 0
+  const nLasers = quality === 'high' ? 10 : quality === 'medium' ? 6 : 0
   const res = useRes(() => {
     // the kit's structure takes the show's colour, the way the code-built rig used to; its LED trim and the
     // moving heads' lenses glow in it
@@ -409,22 +421,24 @@ function Stage({ quality, clock, piece }) {
     }
     const bannerGeo = mergeGeometries([half(true), half(false)])
     const bannerMat = new THREE.MeshBasicMaterial({ map: bannerTexture(), side: THREE.DoubleSide, color: new THREE.Color(1.3, 1.3, 1.3), toneMapped: false })
-    const beamGeo = new THREE.CylinderGeometry(0.004, 0.16, 1, 16, 1, true).translate(0, -0.5, 0)
-    const beamMat = additive({ vertexShader: beamVert, fragmentShader: beamFrag, uniforms: { uTime: { value: 0 }, uGain: { value: 0.34 } }, side: THREE.FrontSide })
-    const laserGeo = mergeGeometries([new THREE.PlaneGeometry(0.8, 1).translate(0, -0.5, 0), new THREE.PlaneGeometry(0.8, 1).translate(0, -0.5, 0).rotateY(Math.PI / 2)])
+    const beamGeo = new THREE.CylinderGeometry(0.005, 0.11, 1, 16, 1, true).translate(0, -0.5, 0)
+    const beamMat = additive({ vertexShader: beamVert, fragmentShader: beamFrag, uniforms: { uTime: { value: 0 }, uGain: { value: 0.62 } }, side: THREE.FrontSide })
+    const laserGeo = mergeGeometries([new THREE.PlaneGeometry(0.9, 1).translate(0, -0.5, 0), new THREE.PlaneGeometry(0.9, 1).translate(0, -0.5, 0).rotateY(Math.PI / 2)])
     const laserMat = additive({ vertexShader: laserVert, fragmentShader: laserFrag, side: THREE.DoubleSide })
-    // the show's glow in the haze behind and above the rig
-    const auraGeo = new THREE.PlaneGeometry(120, 80)
+    // the show's glow in the haze behind and above the rig (softly feathered on all 4 edges so it never clips the ground)
+    const auraGeo = new THREE.PlaneGeometry(140, 96)
     const auraMat = additive({
       vertexShader: fullVert,
       fragmentShader: /* glsl */ `
         uniform vec3 uA; uniform vec3 uB; uniform float uTime; varying vec2 vUv;
         void main(){
-          vec2 p = (vUv - vec2(0.5, 0.45)) * vec2(1.0, 1.4);
-          float a = exp(-dot(p, p) * 6.0);
+          vec2 p = (vUv - vec2(0.5, 0.48)) * vec2(1.1, 1.35);
+          float a = exp(-dot(p, p) * 5.2);
+          float edgeY = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+          float edgeX = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
           float ang = atan(p.y, p.x);
-          float rays = 0.6 + 0.4 * sin(ang * 11.0 + uTime * 0.4) * sin(ang * 5.0 - uTime * 0.25);
-          gl_FragColor = vec4(mix(uA, uB, vUv.x) * a * rays * 0.22, 1.0);
+          float rays = 0.65 + 0.35 * sin(ang * 13.0 + uTime * 0.5) * sin(ang * 7.0 - uTime * 0.3);
+          gl_FragColor = vec4(mix(uA, uB, vUv.x) * a * edgeX * edgeY * rays * 0.32, 1.0);
         }`,
       uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uTime: { value: 0 } },
       side: THREE.DoubleSide,
@@ -500,11 +514,11 @@ function Stage({ quality, clock, piece }) {
           o.position.set((u - 0.5) * (W - 2), TOP - 0.95, FRONT_Z)
           o.rotation.set(rx, 0, rz)
         }
-        const len = fl ? 70 : 85 + (i % 3) * 15
-        o.scale.set(len * 0.42, len, len * 0.42)
+        const len = fl ? 75 : 92 + (i % 3) * 16
+        o.scale.set(len * 0.32, len, len * 0.32)
         o.updateMatrix()
         b.setMatrixAt(i, o.matrix)
-        b.setColorAt(i, tmp.copy(i % 2 ? ca : cb).multiplyScalar(pulse * 1.4))
+        b.setColorAt(i, tmp.copy(i % 2 ? ca : cb).multiplyScalar(pulse * 1.55))
       }
       b.instanceMatrix.needsUpdate = true
       if (b.instanceColor) b.instanceColor.needsUpdate = true
@@ -515,18 +529,18 @@ function Stage({ quality, clock, piece }) {
       const on = phrase !== 1 ? 1 : 0
       for (let i = 0; i < nLasers; i++) {
         const u = nLasers > 1 ? i / (nLasers - 1) : 0.5
-        let rz = (u - 0.5) * 1.2 + Math.sin(beat * 0.5) * 0.3
-        let rx = -(Math.PI - 0.5 - 0.25 * Math.sin(beat * 0.25 + u * 3))
+        let rz = (u - 0.5) * 1.35 + Math.sin(beat * 0.5) * 0.35
+        let rx = -(Math.PI - 0.45 - 0.3 * Math.sin(beat * 0.25 + u * 3))
         if (phrase === 2) {
-          rz = (u - 0.5) * 1.6
-          rx = -(Math.PI - 0.15 - 0.35 * (0.5 + 0.5 * Math.sin(beat * Math.PI * 0.5)))
+          rz = (u - 0.5) * 1.7
+          rx = -(Math.PI - 0.15 - 0.38 * (0.5 + 0.5 * Math.sin(beat * Math.PI * 0.5)))
         }
-        o.position.set((u - 0.5) * 8, TOP - 0.7, FRONT_Z)
+        o.position.set((u - 0.5) * 10, TOP - 0.7, FRONT_Z)
         o.rotation.set(rx, 0, rz)
-        o.scale.set(1.2, 80, 1.2)
+        o.scale.set(1.1, 88, 1.1)
         o.updateMatrix()
         lz.setMatrixAt(i, o.matrix)
-        lz.setColorAt(i, tmp.copy(i % 3 === 0 ? cb : green).multiplyScalar(on * 0.5))
+        lz.setColorAt(i, tmp.copy(i % 3 === 0 ? cb : i % 3 === 1 ? ca : green).multiplyScalar(on * 0.95 * pulse))
       }
       lz.instanceMatrix.needsUpdate = true
       if (lz.instanceColor) lz.instanceColor.needsUpdate = true
@@ -1174,75 +1188,155 @@ function FestGround({ quality, clock }) {
 
 function Fireworks({ quality, clock, live }) {
   const BURSTS = quality === 'high' ? 8 : 5
-  const n = quality === 'high' ? 220 : quality === 'medium' ? 150 : 120
+  const n = quality === 'high' ? 200 : quality === 'medium' ? 140 : 100
   const res = useRes(() => {
     const R = rng(404)
     const count = BURSTS * n
-    const dir = new Float32Array(count * 3)
-    const burst = new Float32Array(count)
-    const seed = new Float32Array(count)
-    for (let b = 0; b < BURSTS; b++)
+    const dir = new Float32Array(count * 4 * 3)
+    const burst = new Float32Array(count * 4)
+    const seed = new Float32Array(count * 4)
+    const kind = new Float32Array(count * 4)
+    const corner = new Float32Array(count * 4 * 2)
+    const idx = new Uint32Array(count * 6)
+    const corners = [
+      [-1, 0],
+      [1, 0],
+      [1, 1],
+      [-1, 1],
+    ]
+    for (let b = 0; b < BURSTS; b++) {
+      // alternate shell styles: 0 = chrysanthemum starburst, 1 = Saturn ring + core, 2 = golden weeping willow
+      const shell = b % 3
       for (let i = 0; i < n; i++) {
         const k = b * n + i
-        const y = 1 - (2 * (i + 0.5)) / n
-        const r = Math.sqrt(1 - y * y)
-        const a = i * 2.399963 + b
-        dir.set([Math.cos(a) * r, y, Math.sin(a) * r], k * 3)
-        burst[k] = b
-        seed[k] = R()
+        let dx
+        let dy
+        let dz
+        let ringFlag = shell
+        if (shell === 1 && i < Math.floor(n * 0.45)) {
+          // crisp tilted equatorial ring inside the burst
+          const th = (i / Math.floor(n * 0.45)) * Math.PI * 2
+          const tilt = (b % 2 ? 1 : -1) * 0.42
+          const rx = Math.cos(th)
+          const rz = Math.sin(th)
+          dx = rx
+          dy = rz * Math.sin(tilt)
+          dz = rz * Math.cos(tilt)
+          ringFlag = 3
+        } else {
+          const y = 1 - (2 * (i + 0.5)) / n
+          const r = Math.sqrt(Math.max(0, 1 - y * y))
+          const a = i * 2.399963 + b * 1.7
+          dx = Math.cos(a) * r
+          dy = y
+          dz = Math.sin(a) * r
+        }
+        const sd = R()
+        for (let c = 0; c < 4; c++) {
+          const v = k * 4 + c
+          dir.set([dx, dy, dz], v * 3)
+          burst[v] = b
+          seed[v] = sd
+          kind[v] = ringFlag
+          corner.set(corners[c], v * 2)
+        }
+        const base = k * 4
+        idx.set([base, base + 1, base + 2, base, base + 2, base + 3], k * 6)
       }
+    }
     const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3))
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 4 * 3), 3))
     geo.setAttribute('aDir', new THREE.BufferAttribute(dir, 3))
     geo.setAttribute('aBurst', new THREE.BufferAttribute(burst, 1))
     geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
+    geo.setAttribute('aKind', new THREE.BufferAttribute(kind, 1))
+    geo.setAttribute('aCorner', new THREE.BufferAttribute(corner, 2))
+    geo.setIndex(new THREE.BufferAttribute(idx, 1))
     const sel = Array.from({ length: BURSTS - 1 }, (_, i) => `if (b == ${i + 1}) { start = uStart[${i + 1}]; origin = uOrigin[${i + 1}]; c = uColor[${i + 1}]; c2 = uColor2[${i + 1}]; }`).join('\n')
     const mat = additive({
       vertexShader: /* glsl */ `
-        attribute vec3 aDir; attribute float aBurst; attribute float aSeed;
+        attribute vec3 aDir; attribute float aBurst; attribute float aSeed; attribute float aKind; attribute vec2 aCorner;
         uniform float uTime; uniform float uStart[${BURSTS}]; uniform vec3 uOrigin[${BURSTS}]; uniform vec3 uColor[${BURSTS}]; uniform vec3 uColor2[${BURSTS}];
-        uniform float uScale; uniform float uMin;
-        varying vec3 vC; varying float vA;
+        varying vec3 vC; varying float vA; varying vec2 vUv; varying float vCore;
+        vec3 sparkPos(vec3 origin, vec3 dir, float sp, float drag, float grav, float t) {
+          float e = max(0.0, t);
+          return origin + dir * sp * (1.0 - exp(-e * drag)) / drag + vec3(0.0, -0.5 * grav * e * e, 0.0);
+        }
         void main() {
           int b = int(aBurst + 0.5);
           float start = uStart[0]; vec3 origin = uOrigin[0]; vec3 c = uColor[0]; vec3 c2 = uColor2[0];
           ${sel}
           float age = uTime - start;
-          float rise = 1.1;
-          vec3 base = vec3(origin.x, 0.0, origin.z);
-          vec3 p = vec3(0.0, -9999.0, 0.0);
+          float rise = 1.05;
+          vec3 base = vec3(origin.x, 2.0, origin.z);
+          vec3 pHead = vec3(0.0, -9999.0, 0.0);
+          vec3 pTail = pHead;
+          float w = 0.0;
           float a = 0.0;
-          float size = 0.0;
+          float coreMix = 0.0;
+          vec3 col = c;
           if (age > 0.0 && age < rise) {
+            // glowing rising comet rocket trail
             float k = age / rise;
-            p = mix(base, origin, 1.0 - (1.0 - k) * (1.0 - k));
-            a = aSeed < 0.012 ? 1.0 : 0.0;
-            size = 2.4;
-            c = vec3(1.0, 0.8, 0.5);
-          } else if (age >= rise && age < rise + 3.2) {
+            float kTail = max(0.0, (age - 0.16) / rise);
+            pHead = mix(base, origin, 1.0 - (1.0 - k) * (1.0 - k));
+            pTail = mix(base, origin, 1.0 - (1.0 - kTail) * (1.0 - kTail));
+            if (aSeed < 0.08) {
+              w = 0.75 + aSeed * 5.0;
+              a = 0.95;
+              coreMix = 0.85;
+              col = vec3(1.0, 0.84, 0.52);
+            }
+          } else if (age >= rise && age < rise + 3.4) {
             float e = age - rise;
-            float sp = 34.0 * (0.8 + 0.4 * aSeed);
-            p = origin + aDir * sp * (1.0 - exp(-e * 2.0)) / 2.0 + vec3(0.0, -3.2 * e * e, 0.0);
-            a = 1.0 - e / 3.2;
-            a *= a;
-            a *= e > 1.9 ? step(0.5, fract(aSeed * 31.0 + uTime * 9.0)) : 1.0;
-            size = 2.6 * (1.0 - 0.4 * e / 3.2);
-            c = mix(vec3(1.0, 0.95, 0.85), aSeed > 0.55 ? c2 : c, smoothstep(0.0, 0.12, e));
-            a *= smoothstep(0.0, 0.08, e) * 0.85 + 0.15;
+            bool willow = aKind > 1.5 && aKind < 2.5;
+            bool ring = aKind > 2.5;
+            float life = willow ? 3.4 : 2.75;
+            if (e < life) {
+              float sp = ring ? 46.0 * (0.94 + 0.12 * aSeed) : willow ? 32.0 * (0.65 + 0.55 * aSeed) : 40.0 * (0.72 + 0.52 * aSeed);
+              float drag = willow ? 1.55 : 2.25;
+              float grav = willow ? 7.2 : 5.0;
+              float dtTrail = willow ? 0.24 : 0.14;
+              pHead = sparkPos(origin, aDir, sp, drag, grav, e);
+              pTail = sparkPos(origin, aDir, sp, drag, grav, e - dtTrail);
+              float fade = 1.0 - e / life;
+              float twinkle = e > life * 0.52 ? (0.35 + 0.65 * step(0.45, fract(aSeed * 43.0 + uTime * 11.0))) : 1.0;
+              a = pow(fade, 1.45) * twinkle * (smoothstep(0.0, 0.05, e) * 0.9 + 0.1);
+              w = (willow ? 0.7 : 0.82) * (0.45 + 0.55 * fade);
+              coreMix = (1.0 - smoothstep(0.0, 0.22, e)) * 0.9 + 0.18;
+              vec3 gold = vec3(1.0, 0.78, 0.36);
+              col = willow ? mix(gold, vec3(1.0, 0.45, 0.16), smoothstep(0.4, 2.8, e)) : ring ? c2 : (aSeed > 0.5 ? c2 : c);
+              col = mix(col, vec3(1.0, 0.96, 0.88), coreMix);
+            }
           }
-          vC = c * 3.6;
+          vec3 seg = pHead - pTail;
+          float segLen = length(seg);
+          vec3 fwd = segLen > 1e-4 ? seg / segLen : normalize(aDir + vec3(0.001));
+          vec3 pos = mix(pTail, pHead, aCorner.y);
+          vec3 toCam = normalize(cameraPosition - pos);
+          vec3 side = cross(fwd, toCam);
+          float sl = length(side);
+          side = sl > 1e-4 ? side / sl : normalize(cross(fwd, vec3(0.0, 1.0, 0.01)));
+          // taper tail to a point and round out the bright head
+          float width = w * (0.28 + 0.72 * aCorner.y);
+          pos += side * aCorner.x * width + fwd * (aCorner.y > 0.5 ? w * 0.5 : -w * 0.2);
+          vC = col * 3.8;
           vA = a;
-          vec4 mv = viewMatrix * modelMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * mv;
-          gl_PointSize = a > 0.0 ? max(size * uScale / max(-mv.z, 1.0), uMin) : 0.0;
+          vUv = vec2(aCorner.x, aCorner.y);
+          vCore = coreMix;
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(pos, 1.0);
         }`,
       fragmentShader: /* glsl */ `
-        varying vec3 vC; varying float vA;
+        varying vec3 vC; varying float vA; varying vec2 vUv; varying float vCore;
         void main() {
-          float r = length(gl_PointCoord - 0.5) * 2.0;
-          float d = exp(-r * r * 4.0);
-          if (vA * d < 0.004) discard;
-          gl_FragColor = vec4(vC * d * vA, 1.0);
+          // crisp needle-sharp streak core + soft luminous halo along the tail
+          float radial = exp(-vUv.x * vUv.x * 7.5);
+          float tailFade = mix(0.08, 1.0, pow(vUv.y, 1.35));
+          float headStar = exp(-pow((vUv.y - 0.9) * 5.0, 2.0) - vUv.x * vUv.x * 4.5);
+          float d = radial * tailFade + headStar * (0.85 + 0.4 * vCore);
+          float alpha = d * vA;
+          if (alpha < 0.012) discard;
+          gl_FragColor = vec4(vC * alpha, 1.0);
         }`,
       uniforms: {
         uTime: { value: 0 },
@@ -1250,29 +1344,25 @@ function Fireworks({ quality, clock, live }) {
         uOrigin: { value: Array.from({ length: BURSTS }, () => new THREE.Vector3()) },
         uColor: { value: Array.from({ length: BURSTS }, () => new THREE.Color()) },
         uColor2: { value: Array.from({ length: BURSTS }, () => new THREE.Color()) },
-        uScale: { value: 900 },
-        uMin: { value: 1.5 },
       },
+      side: THREE.DoubleSide,
     })
     return { geo, mat }
   }, [BURSTS, n])
   const next = useRef({ at: 0, i: 0, frozen: false })
-  const { size, viewport } = useThree()
   // shells go up from behind the stage and burst over it, across its width (field z) more than its depth
   const sc = toField(0, -6)
   const shoot = (b, t, rnd) => {
     const u = res.mat.uniforms
     u.uStart.value[b] = t
-    u.uOrigin.value[b].set(sc.x - 25 + rnd() * 50, 75 + rnd() * 45, sc.z - 45 + rnd() * 90)
+    u.uOrigin.value[b].set(sc.x - 28 + rnd() * 56, 78 + rnd() * 48, sc.z - 52 + rnd() * 104)
     u.uColor.value[b].copy(SHOW[Math.floor(rnd() * SHOW.length)])
-    u.uColor2.value[b].copy(rnd() < 0.5 ? u.uColor.value[b] : SHOW[Math.floor(rnd() * SHOW.length)])
+    u.uColor2.value[b].copy(SHOW[Math.floor(rnd() * SHOW.length)])
   }
   useFrame(() => {
     const u = res.mat.uniforms
     const t = clock.current.t
     u.uTime.value = t
-    u.uScale.value = size.height * viewport.dpr
-    u.uMin.value = 1.5 * viewport.dpr
     const s = next.current
     if (!live) {
       // a still: three shells frozen mid-burst
@@ -1280,7 +1370,7 @@ function Fireworks({ quality, clock, live }) {
         const R = rng(7)
         for (let b = 0; b < 3; b++) {
           shoot(b, 0, R)
-          u.uStart.value[b] = t - (1.1 + 0.5 + b * 0.35)
+          u.uStart.value[b] = t - (1.05 + 0.45 + b * 0.35)
         }
         s.frozen = true
       }
@@ -1289,10 +1379,10 @@ function Fireworks({ quality, clock, live }) {
     if (t >= s.at) {
       shoot(s.i++ % BURSTS, t, Math.random)
       // volleys: mostly a shell a second, now and then a quick run of three
-      s.at = t + (calm ? 2.2 + Math.random() : s.i % 7 < 3 ? 0.35 : 0.9 + Math.random() * 0.9)
+      s.at = t + (calm ? 2.2 + Math.random() : s.i % 7 < 3 ? 0.32 : 0.85 + Math.random() * 0.85)
     }
   })
-  return <points geometry={res.geo} material={res.mat} frustumCulled={false} renderOrder={8} />
+  return <mesh geometry={res.geo} material={res.mat} frustumCulled={false} renderOrder={8} />
 }
 
 /* ───────────────────────────── the giant wheel ───────────────────────────── */
