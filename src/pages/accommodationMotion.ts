@@ -41,7 +41,6 @@ export function setupAccommodationMotion(root: HTMLElement) {
 
     if (!c.move) return () => cleanups.forEach((f) => f())
 
-    velvet()
     hero()
     welcome()
     picker()
@@ -55,16 +54,6 @@ export function setupAccommodationMotion(root: HTMLElement) {
     if (c.fine) tilt()
 
     return () => cleanups.forEach((f) => f())
-
-    /* ───────────── the velvet drifts behind everything ───────────── */
-    function velvet() {
-      const v = one('.aveil__velvet')
-      gsap.to(v, {
-        y: () => -(v.offsetHeight - window.innerHeight),
-        ease: 'none',
-        scrollTrigger: { trigger: root, start: 'top top', end: 'bottom bottom', scrub: 0.6, invalidateOnRefresh: true },
-      })
-    }
 
     /* ───────────── curtained title ───────────── */
     function hero() {
@@ -82,16 +71,12 @@ export function setupAccommodationMotion(root: HTMLElement) {
           .from(one('.ahero__badge', sec), { scale: 0, rotate: -120, duration: 1.3, ease: 'back.out(1.6)' }, 1.1)
           .from(one('.aribbon', sec), { yPercent: 160, duration: 1.2, ease: 'expo.out' }, 1)
       }
-      // scrolling away: the masks drift at their own depths, the drapes close in
+      // scrolling away: the stage (drapes, masks, badge) scrolls as one piece with the
+      // page over a still velvet backdrop; only the words fade as they leave
       gsap
         .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: 'bottom top', scrub: true } })
-        .to(one('.ahero__mask--a', sec), { yPercent: -60, rotate: -8 }, 0)
-        .to(one('.ahero__mask--b', sec), { yPercent: -110, rotate: 10 }, 0)
-        .to(one('.ahero__mask--c', sec), { yPercent: -30 }, 0)
-        .to(one('.ahero__inner', sec), { yPercent: -22, autoAlpha: 0 }, 0)
-        .to(one('.ahero__drape--l', sec), { xPercent: 30 }, 0)
-        .to(one('.ahero__drape--r', sec), { xPercent: -30 }, 0)
-        .to(one('.ahero__badge', sec), { yPercent: -80 }, 0)
+        .to(one('.ahero__inner', sec), { autoAlpha: 0 }, 0)
+        .to(one('.ahero__masks', sec), { autoAlpha: 0.25 }, 0)
     }
 
     /* ───────────── each word of the welcome lights as you read down ───────────── */

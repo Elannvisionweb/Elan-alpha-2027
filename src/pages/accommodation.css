@@ -30,9 +30,9 @@
 .aveil__velvet {
   position: absolute;
   inset: 0 0 auto;
+  /* a still backdrop: the page scrolls over it (it is sized as before, so the pattern keeps its scale) */
   height: max(165vh, 1300px);
   background: #4a0a0d url('/assets/accommodation/velvet-wide.webp') 50% 0 / auto 100% repeat-x;
-  will-change: transform;
 }
 .aveil__shade {
   position: absolute;
