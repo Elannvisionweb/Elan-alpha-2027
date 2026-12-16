@@ -31,10 +31,24 @@ does not need ~5k lines re-typed. `src/pages/CampusMap.tsx` is the typed entry p
 - `campus-data/`: OpenStreetMap-derived JSON (ODbL). Attribution is shown on the map.
 - The `.blend` sources stay in the beta repo (`campus-3d/IITH_Campus.blend`).
 
-## Pro-nite and giant wheel (`three/FestNight.tsx`)
+## Fest ground and giant wheel (`three/FestNight.tsx`)
 
-- Pro-nite on the FOOTBALL GROUND (ENU 621, 549): stage with LED wall, side screens, ELAN / nVISION banners, truss, line arrays, moving-head beams (lasers on high), crowd, FOH desk, floodlight masts, a lit field wash, a food court down both touchlines and the south end, a gate, festoon lights, fireworks.
+- The fest ground is the FOOTBALL + HOCKEY GROUND taken as one (ENU e 576..741, n 479..620), laid out to the organisers' blueprint of 2026-12-16
+  (`LAYOUT` in `FestNight.tsx`; the marked-up satellite photo was traced onto the map through the badminton hall and the basketball court):
+  - the pro-nite stage at the east end, facing west down the ground, with a thrust into a 13.9 m pit, the camera riser and the FOH tower on its axis;
+  - 13 food stalls along the north edge (the help desk and first aid at its west end) and 6 down the west edge;
+  - informals and experience-zone tents along the south edge, the informals arena (the blueprint's ellipse) in the north-west;
+  - the backstage line through the deck's front, with two green-room cabins and a generator behind it;
+  - three gates (main off the west road, participants and attendees at the south-west corner, artists off the north road round the
+    north-east corner) with chevron routes;
+  - the rides (carousel, pirate ship, drop tower, all moving) on the 40 m plot south of the ground.
+- The pieces are a Blender kit, `public/models/campus-fest.glb` (431 KB, ~24k triangles), built by `scripts/blender/campus_fest.py`. The static pieces are
+  merged into one mesh per material at load (about twenty draw calls); the stage and the rides' moving parts stay objects of their own. The kit loads under its
+  own Suspense, so the rest of the map never waits for it.
+- The show is drawn in code on top of the kit: the LED wall, side screens, LED trim, ELAN / nVISION banners, moving-head beams (lasers on high), the crowd,
+  floodlight masts, a lit field wash, lit signs, festoon lights, fireworks. There are no real lights: everything that glows is unlit or additive.
 - Giant wheel east of the Old Hostel Mess / Mess A (ENU 423, 668), facing the home view.
-- Built in code from the landing's `Pronite.tsx` / `Fairground.tsx` patterns. There are no real lights: everything that glows is unlit or additive and instanced.
-- Frame budget: one clock in `FestNight.tsx` keeps the on-demand canvas ticking at 30 fps on medium/high and 20 fps on low. It drives the show, the wheel, the fireworks, the searchlights (now on every tier) and the chasing bulbs in `FestDressing.tsx`. Reduced motion slows the fireworks and the wheel.
-- Show colours are the landing stage's set without its red. The home view (`HOME_VIEW` in `CampusMapApp.tsx`) is shifted so the zone and the wheel open in frame.
+- Frame budget: one clock in `FestNight.tsx` keeps the on-demand canvas ticking at 30 fps on medium/high and 20 fps on low. It drives the show, the rides,
+  the wheel, the fireworks, the searchlights and the chasing bulbs in `FestDressing.tsx`. Reduced motion slows the rides, the fireworks and the wheel.
+- Show colours are the landing stage's set without its red. The home view (`HOME_VIEW` in `CampusMapApp.tsx`) looks from the south-south-east, so the fest
+  ground (its stage three-quarter on) and the wheel open in frame.

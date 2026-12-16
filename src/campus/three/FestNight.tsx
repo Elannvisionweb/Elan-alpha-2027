@@ -1,5 +1,6 @@
 // @ts-nocheck — campus map module (see src/campus/README.md); geometry built at runtime, typed loosely like its neighbours
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -8,22 +9,23 @@ import { prefersReducedMotion } from '../../lib/device'
 import { mix, PAL } from '../../lib/palette'
 
 /**
- * Fest night over the real campus, part two: the pro-nite on the FOOTBALL GROUND and a giant wheel beside the
- * Old Hostel Mess (Mess A). Modelled on the landing's pro-nite rig (src/three/show/Pronite.tsx) and wheel
- * (src/three/show/Fairground.tsx), scaled up so they read from the map's camera, and built in code: no assets
- * to download, a couple of dozen draw calls in all.
+ * Fest night over the real campus, part two: the fest ground on the FOOTBALL + HOCKEY GROUND, laid out to the
+ * organisers' blueprint (see LAYOUT), and a giant wheel beside the Old Hostel Mess (Mess A).
  *
- *  - the field lit by four floodlight masts and the stage's colour wash (additive pools, no real lights)
- *  - a big stage: box truss, a roof, an LED wall, side screens, line arrays, ELAN / nVISION banners, LED trim,
- *    moving-head beams, lasers (high tier), a crowd with phones up, a barricade and the front-of-house desk
- *  - a food court down both touchlines and across the south end: striped canopies, lit signs, festoon lights
- *  - fireworks over the stage
+ *  - the pro-nite stage at the east end, facing west down the ground, with a thrust into the pit: the kit's stage
+ *    (public/models/campus-fest.glb, built by scripts/blender/campus_fest.py), dressed here with the LED wall, side
+ *    screens, LED trim, ELAN / nVISION banners, moving-head beams and lasers (high tier) that take the show's colours
+ *  - the crowd with phones up, the pit barrier, the camera riser and the front-of-house tower on the stage's axis
+ *  - food stalls along the north and west edges, informals and experience-zone tents along the south, the informals
+ *    arena, the backstage line with the green rooms and a generator behind it, three entry gates and the ways in
+ *  - the rides on the plot south of the ground: a carousel, a pirate ship and a drop tower, all moving
+ *  - floodlight masts and the stage's colour wash over the ground (additive pools, no real lights), festoons, fireworks
  *  - the giant wheel: LED rims and spokes chasing colour, every cabin lit, turning slowly
  *
- * Frame budget: the map renders on demand. On medium/high the show runs at 30 fps, and only while the zone is in
- * view; on the low tier, or with reduced motion, it is a still (fireworks frozen mid-burst) and costs no frames.
- * Positions are map ENU metres from public/campus-data (areas.json / buildings.json), converted with the
- * campus transform (model x = east, z = -north).
+ * The kit's static pieces are merged into one mesh per material (about twenty draw calls for the lot); the stage and
+ * the rides' moving parts stay objects of their own. Frame budget: the map renders on demand, and the show's clock
+ * asks for 30 fps on medium/high, 20 on low. Positions are map ENU metres from public/campus-data
+ * (areas.json / buildings.json), converted with the campus transform (model x = east, z = -north).
  */
 
 // the show's colours, as on the landing's stage, without its red (the map keeps red off the night)
@@ -31,21 +33,30 @@ const SHOW_HEX = ['#ff2fb4', '#2fe6ff', '#8b5cff', '#ffb43a', '#5cffb0', mix(PAL
 const SHOW = SHOW_HEX.map((c) => new THREE.Color(c))
 const WARM = new THREE.Color(mix(PAL.lightHalo, PAL.lightCore, 0.55))
 const FLOOD = new THREE.Color('#fff1dc')
-// FOOTBALL GROUND (a-w742763408) centroid; Old Hostel Mess (b-w742763407) spans e 331..405, n 648..692, so the
-// wheel stands in the gap east of it (Ramanuja Hostel starts at e 440, n 710)
-const FIELD_ENU = { e: 621.3, n: 549.3 }
+// THE FEST GROUND: the FOOTBALL GROUND (a-w742763408, e 576..667) and the HOCKEY GROUND (a-w742763409, e 663..741),
+// n 479..620, taken as one venue and laid out to the organisers' blueprint of 2026-12-16. The blueprint (a marked-up
+// satellite photo) was traced onto the map through the badminton hall and the basketball court beside the ground,
+// ~3.4 px a metre, which agrees with its own 136 m and 100 m marks. Field metres from FIELD_ENU: x = east, z = south.
+const FIELD_ENU = { e: 660, n: 550 }
+// Old Hostel Mess (b-w742763407) spans e 331..405, n 648..692, so the wheel stands in the gap east of it
+// (Ramanuja Hostel starts at e 440, n 710)
 const WHEEL_ENU = { e: 423, n: 668 }
-// the stage sits at the north end, turned to face south-east (towards the map's home view)
-const STAGE_AT = { x: 0, z: -50 }
-const STAGE_YAW = 0.45
-const W = 40
-const DECK_H = 2.8
-const TRUSS_H = 20
-const TOP = DECK_H + TRUSS_H
-const SW = 26
-const SH = 14.6
-const SY = DECK_H + 3 + SH / 2
+// the stage at the east end, facing west down the ground (the blueprint's "horizontal" stage): the deck's front is
+// the backstage line (e 719.9), centred on the axis the pit, the camera riser and the FOH share (n 555)
+const STAGE_AT = { x: 64.9, z: -5 }
+const STAGE_YAW = -Math.PI / 2
+// the kit's stage (scripts/blender/campus_fest.py): deck 24 x 10 m at 2.4 m, thrust to z 14.4, truss top 16 m,
+// front truss at z 3.8, LED wall 16 x 9 m centred at y 8.1
+const W = 24
+const DECK_H = 2.4
+const TOP = 16
+const FRONT_Z = 3.8
+const SW = 16
+const SH = 9
+const SY = 8.1
 const BEAT_BPM = 124
+const KIT_URL = '/models/campus-fest.glb'
+useGLTF.preload(KIT_URL)
 
 const calm = typeof window !== 'undefined' && prefersReducedMotion()
 
@@ -77,37 +88,6 @@ function useRes(factory, deps) {
 const fullVert = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`
 const additive = (o) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, ...o })
 
-/** A square box truss along +y, `len` long, `w` wide (as on the landing's stage). */
-function truss(len, w) {
-  const parts = []
-  const h = w / 2
-  for (const [x, z] of [
-    [-h, -h],
-    [h, -h],
-    [h, h],
-    [-h, h],
-  ])
-    parts.push(new THREE.CylinderGeometry(0.06, 0.06, len, 4).translate(x, len / 2, z))
-  const n = Math.floor(len / w)
-  const diag = Math.hypot(w, w)
-  const ang = Math.atan2(w, w)
-  for (let i = 0; i < n; i++) {
-    const y = i * w + w / 2
-    const f = i % 2 ? 1 : -1
-    parts.push(new THREE.CylinderGeometry(0.035, 0.035, diag, 3).rotateZ(ang * f).translate(0, y, -h))
-    parts.push(new THREE.CylinderGeometry(0.035, 0.035, diag, 3).rotateZ(-ang * f).translate(0, y, h))
-    parts.push(new THREE.CylinderGeometry(0.035, 0.035, diag, 3).rotateX(ang * f).translate(-h, y, 0))
-    parts.push(new THREE.CylinderGeometry(0.035, 0.035, diag, 3).rotateX(-ang * f).translate(h, y, 0))
-  }
-  return merge(parts)
-}
-function paint(g, hex) {
-  const c = new THREE.Color(hex)
-  const a = new Float32Array(g.attributes.position.count * 3)
-  for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i)
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3))
-  return g
-}
 function canvasTex(w, h, draw) {
   const c = document.createElement('canvas')
   c.width = w
@@ -293,14 +273,15 @@ function stripGeometry() {
     g.deleteAttribute('normal')
     return g
   }
-  const tx = W / 2 - 1
-  for (const s of [-1, 1]) parts.push(tag(new THREE.PlaneGeometry(0.5, TRUSS_H).translate(s * tx, DECK_H + TRUSS_H / 2, 5.5), 0, 0, TRUSS_H, true))
-  parts.push(tag(new THREE.PlaneGeometry(W - 2, 0.5).translate(0, TOP - 0.1, 5.55), 0, TRUSS_H, W - 2, false))
-  parts.push(tag(new THREE.PlaneGeometry(W, 0.35).translate(0, DECK_H - 0.25, 7.02), 0, 0, W, false))
-  parts.push(tag(new THREE.PlaneGeometry(SW + 0.8, 0.3).translate(0, SY + SH / 2 + 0.3, -5.3), 0, 0, SW, false))
-  parts.push(tag(new THREE.PlaneGeometry(SW + 0.8, 0.3).translate(0, SY - SH / 2 - 0.3, -5.3), 0, 0, SW, false))
-  // side screens outside the towers
-  for (const s of [-1, 1]) parts.push(tag(new THREE.PlaneGeometry(7, 10.5).translate(s * (W / 2 + 6.2), SY - 1, 1.5), 1, s < 0 ? 0 : 1, 1, false))
+  const tx = W / 2 - 0.6
+  const tall = TOP - DECK_H
+  // LED trim up the front towers, along the front truss, and above and below the LED wall
+  for (const s of [-1, 1]) parts.push(tag(new THREE.PlaneGeometry(0.4, tall).translate(s * tx, DECK_H + tall / 2, FRONT_Z + 0.32), 0, 0, tall, true))
+  parts.push(tag(new THREE.PlaneGeometry(W - 1.6, 0.4).translate(0, TOP - 0.1, FRONT_Z + 0.3), 0, tall, W - 1.6, false))
+  parts.push(tag(new THREE.PlaneGeometry(SW + 0.8, 0.3).translate(0, SY + SH / 2 + 0.35, -4.4), 0, 0, SW, false))
+  parts.push(tag(new THREE.PlaneGeometry(SW + 0.8, 0.3).translate(0, SY - SH / 2 - 0.35, -4.4), 0, 0, SW, false))
+  // the side screens, on their goal-post trusses either side of the wings
+  for (const s of [-1, 1]) parts.push(tag(new THREE.PlaneGeometry(7.2, 4.05).translate(s * 22.4, 9.6, 0.14), 1, s < 0 ? 0 : 1, 1, false))
   return mergeGeometries(parts)
 }
 
@@ -346,48 +327,64 @@ function screenTexture() {
   return t
 }
 
-function Stage({ quality, clock }) {
+// how much of the show's colour each of the stage's materials catches (as emissive), and the kit's lit parts
+const STAGE_TINT = { alu: 0.55, steel: 0.2, roof: 0.14, decktop: 0.12, deck: 0.06, speaker: 0.05, drape: 0.03 }
+
+/** The kit piece's own material, the first time it is seen (later mounts must not start from a swapped one). */
+const kitMat = (o) => o.userData.kitMat ?? (o.userData.kitMat = o.material)
+/**
+ * The kit's named pieces (its empties), found once: the stage and the rides' moving parts leave the glTF's tree when
+ * they are mounted, so a later mount (or a hot reload) could not find them by name again.
+ */
+function kitPieces(kit) {
+  if (!kit.userData.pieces) {
+    const p = {}
+    kit.traverse((o) => {
+      if (o.name && !o.isMesh) p[o.name] = o
+    })
+    kit.userData.pieces = p
+  }
+  return kit.userData.pieces
+}
+
+function Stage({ quality, clock, piece }) {
   const nBeams = quality === 'high' ? 16 : quality === 'medium' ? 12 : 8
   const nFloor = quality === 'high' ? 8 : 0
   const nLasers = quality === 'high' ? 6 : 0
   const res = useRes(() => {
-    const deck = merge([
-      new THREE.BoxGeometry(W, DECK_H, 14).translate(0, DECK_H / 2, 0),
-      new THREE.BoxGeometry(7, DECK_H * 0.85, 10).translate(-W / 2 - 3.5, DECK_H * 0.42, -1),
-      new THREE.BoxGeometry(7, DECK_H * 0.85, 10).translate(W / 2 + 3.5, DECK_H * 0.42, -1),
-      // roof canopy and the back wall behind the LED wall
-      new THREE.BoxGeometry(W + 2, 0.6, 14).translate(0, TOP + 1.6, -0.5),
-      new THREE.BoxGeometry(W - 2, TOP - DECK_H, 0.4).translate(0, DECK_H + (TOP - DECK_H) / 2, -6.6),
-      // line arrays flown either side, subs on the ground, the drum riser and DJ desk
-      ...Array.from({ length: 10 }, (_, i) => new THREE.BoxGeometry(2.6, 1.0, 1.9).rotateX(-i * 0.03).translate(-W / 2 - 1.8, TOP - 2.2 - i * 1.05, 3.5)),
-      ...Array.from({ length: 10 }, (_, i) => new THREE.BoxGeometry(2.6, 1.0, 1.9).rotateX(-i * 0.03).translate(W / 2 + 1.8, TOP - 2.2 - i * 1.05, 3.5)),
-      new THREE.BoxGeometry(4.5, 2.6, 3).translate(-W / 2 + 3.5, 1.3, 9.2),
-      new THREE.BoxGeometry(4.5, 2.6, 3).translate(W / 2 - 3.5, 1.3, 9.2),
-      new THREE.BoxGeometry(8, 1.2, 4).translate(0, DECK_H + 0.6, -2),
-      new THREE.BoxGeometry(3.4, 1.4, 1.8).translate(0, DECK_H + 1.9, -2),
-      // the barricade, and the front-of-house desk under its tent mid-field
-      new THREE.BoxGeometry(W + 10, 1.3, 0.25).translate(0, 0.65, 11.5),
-      new THREE.BoxGeometry(7, 1.2, 4).translate(0, 0.6, 40),
-      new THREE.ConeGeometry(5.6, 2.2, 4).rotateY(Math.PI / 4).translate(0, 4.3, 40),
+    // the kit's structure takes the show's colour, the way the code-built rig used to; its LED trim and the
+    // moving heads' lenses glow in it
+    // (made here, put on the meshes in the layout effect below: this factory may run twice in development)
+    const tinted = []
+    const swapped = new Map()
+    piece.traverse((o) => {
+      if (!o.isMesh) return
+      const src = kitMat(o)
+      if (swapped.has(src)) return
+      let m
+      if (src.name === 'glow' || src.name === 'lens') {
+        m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), toneMapped: false })
+        tinted.push({ m, k: src.name === 'glow' ? 1.8 : 2.4, basic: true })
+      } else {
+        m = src.clone()
+        m.emissive = new THREE.Color(0, 0, 0)
+        m.emissiveIntensity = 1
+        tinted.push({ m, k: STAGE_TINT[src.name] ?? 0.1, basic: false })
+      }
+      swapped.set(src, m)
+    })
+    // the pit: a crowd barrier 13.9 m out from the deck, 31.8 m wide, with returns back to the stage
+    const P = LAYOUT.pit
+    const front = 5 + P.depth
+    const barrier = merge([
+      new THREE.BoxGeometry(P.half * 2, 1.2, 0.5).translate(0, 0.6, front),
+      new THREE.BoxGeometry(0.5, 1.2, P.depth).translate(-P.half, 0.6, 5 + P.depth / 2),
+      new THREE.BoxGeometry(0.5, 1.2, P.depth).translate(P.half, 0.6, 5 + P.depth / 2),
+      // the pit's rubber floor
+      new THREE.BoxGeometry(P.half * 2 - 0.5, 0.06, P.depth - 0.3).translate(0, 0.03, 5 + P.depth / 2),
     ])
-    const tower = truss(TRUSS_H, 1.0)
-    const span = truss(W - 1, 1.0).rotateZ(Math.PI / 2)
-    const side = truss(11, 1.0).rotateX(Math.PI / 2)
-    const rigTruss = merge([
-      tower.clone().translate(-W / 2 + 1, DECK_H, 5.5),
-      tower.clone().translate(W / 2 - 1, DECK_H, 5.5),
-      tower.clone().translate(-W / 2 + 1, DECK_H, -5.5),
-      tower.clone().translate(W / 2 - 1, DECK_H, -5.5),
-      span.clone().translate((W - 1) / 2, TOP, 5.5),
-      span.clone().translate((W - 1) / 2, TOP, 0),
-      span.clone().translate((W - 1) / 2, TOP, -5.5),
-      side.clone().translate(-W / 2 + 1, TOP, -5.5),
-      side.clone().translate(W / 2 - 1, TOP, -5.5),
-      // the FOH tent's legs
-      ...[-1, 1].flatMap((sx) => [-1, 1].map((sz) => new THREE.CylinderGeometry(0.08, 0.08, 3.4, 4).translate(sx * 3.6, 1.7, 40 + sz * 2.6))),
-    ])
-    const rig = mergeGeometries([paint(deck, mix(PAL.bg, PAL.surface, 0.5)), paint(rigTruss, '#7a7e88')])
-    const rigMat = new THREE.MeshBasicMaterial({ vertexColors: true })
+    const barrierMat = new THREE.MeshStandardMaterial({ color: '#4b4f58', metalness: 0.6, roughness: 0.5, emissive: new THREE.Color(0, 0, 0), emissiveIntensity: 1 })
+    tinted.push({ m: barrierMat, k: 0.12, basic: false })
     const screenGeo = new THREE.PlaneGeometry(SW, SH)
     const screenMat = new THREE.ShaderMaterial({
       vertexShader: fullVert,
@@ -403,9 +400,9 @@ function Stage({ quality, clock }) {
       side: THREE.DoubleSide,
       toneMapped: false,
     })
-    // ELAN and nVISION banners either side of the wall
+    // ELAN and nVISION banners either side of the wall, between its frame and the towers
     const half = (left) => {
-      const g = new THREE.PlaneGeometry(4.6, 15).translate(left ? -(SW / 2 + 3) : SW / 2 + 3, TOP - 0.8 - 7.5, -4.6)
+      const g = new THREE.PlaneGeometry(2.3, 11).translate(left ? -9.85 : 9.85, SY + 0.5, -4.8)
       const uv = g.attributes.uv
       for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (left ? 0 : 0.5))
       return g
@@ -432,8 +429,16 @@ function Stage({ quality, clock }) {
       uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uTime: { value: 0 } },
       side: THREE.DoubleSide,
     })
-    return { rig, rigMat, screenGeo, screenMat, stripGeo, stripMat, bannerGeo, bannerMat, beamGeo, beamMat, laserGeo, laserMat, auraGeo, auraMat }
-  }, [])
+    const kitMats = [...swapped.values()]
+    return { tinted, swapped, kitMats: { dispose: () => kitMats.forEach((m) => m.dispose()) }, barrier, barrierMat, screenGeo, screenMat, stripGeo, stripMat, bannerGeo, bannerMat, beamGeo, beamMat, laserGeo, laserMat, auraGeo, auraMat }
+  }, [piece])
+  const invalidate = useThree((st) => st.invalidate)
+  useLayoutEffect(() => {
+    piece.traverse((o) => {
+      if (o.isMesh) o.material = res.swapped.get(kitMat(o)) ?? o.material
+    })
+    invalidate()
+  }, [piece, res, invalidate])
   const beams = useRef()
   const lasers = useRef()
   const o = useMemo(() => new THREE.Object3D(), [])
@@ -460,8 +465,9 @@ function Stage({ quality, clock }) {
     res.auraMat.uniforms.uB.value.copy(cb)
     res.auraMat.uniforms.uTime.value = t
     res.beamMat.uniforms.uTime.value = t
-    res.rigMat.color.setScalar(0.3).add(tmp.copy(ca).lerp(cb, 0.5).multiplyScalar(0.5))
     const pulse = 0.75 + 0.25 * Math.pow(1 - (beat % 1), 3)
+    tmp.copy(ca).lerp(cb, 0.5)
+    for (const { m, k, basic } of res.tinted) (basic ? m.color : m.emissive).copy(tmp).multiplyScalar(k * (basic ? pulse : 1))
     const b = beams.current
     if (b) {
       for (let i = 0; i < nBeams + nFloor; i++) {
@@ -486,11 +492,12 @@ function Stage({ quality, clock }) {
           rz = (i % 2 ? 1 : -1) * (0.25 + 0.25 * Math.sin(beat * 0.25))
         }
         if (fl) {
-          // floor heads along the deck lip, fanning up and out
-          o.position.set((u - 0.5) * (W - 6), DECK_H + 0.3, 6.6)
+          // floor heads along the deck's front edge, fanning up and out
+          o.position.set((u - 0.5) * (W - 4), DECK_H + 0.3, 4.4)
           o.rotation.set(-(Math.PI - 0.35) + Math.sin(beat * 0.25 + ph) * 0.2, 0, (u - 0.5) * 1.2)
         } else {
-          o.position.set((u - 0.5) * (W - 4), TOP - 0.6, 5.8)
+          // the kit's moving heads hang under the front truss
+          o.position.set((u - 0.5) * (W - 2), TOP - 0.95, FRONT_Z)
           o.rotation.set(rx, 0, rz)
         }
         const len = fl ? 70 : 85 + (i % 3) * 15
@@ -514,7 +521,7 @@ function Stage({ quality, clock }) {
           rz = (u - 0.5) * 1.6
           rx = -(Math.PI - 0.15 - 0.35 * (0.5 + 0.5 * Math.sin(beat * Math.PI * 0.5)))
         }
-        o.position.set((u - 0.5) * 8, TOP + 0.5, 5.8)
+        o.position.set((u - 0.5) * 8, TOP - 0.7, FRONT_Z)
         o.rotation.set(rx, 0, rz)
         o.scale.set(1.2, 80, 1.2)
         o.updateMatrix()
@@ -528,8 +535,9 @@ function Stage({ quality, clock }) {
   return (
     <group position={[STAGE_AT.x, 0, STAGE_AT.z]} rotation={[0, STAGE_YAW, 0]}>
       <mesh geometry={res.auraGeo} material={res.auraMat} position={[0, TOP + 8, -9]} renderOrder={-1} />
-      <mesh geometry={res.rig} material={res.rigMat} />
-      <mesh geometry={res.screenGeo} material={res.screenMat} position={[0, SY, -5.4]} />
+      <primitive object={piece} />
+      <mesh geometry={res.barrier} material={res.barrierMat} />
+      <mesh geometry={res.screenGeo} material={res.screenMat} position={[0, SY, -4.5]} />
       <mesh geometry={res.stripGeo} material={res.stripMat} />
       <mesh geometry={res.bannerGeo} material={res.bannerMat} />
       <instancedMesh args={[res.beamGeo, res.beamMat, nBeams + nFloor]} ref={beams} frustumCulled={false} renderOrder={6} />
@@ -538,37 +546,87 @@ function Stage({ quality, clock }) {
   )
 }
 
-/* ───────────────────────────── the field, the crowd, the food court ───────────────────────────── */
+/* ───────────────────────────── the ground: stalls, zones, crowd, gates, rides ───────────────────────────── */
 
-const SIGNS = ['CHAAT', 'MOMOS', 'PIZZA', 'SHAWARMA', 'MAGGI', 'CHAI', 'BIRYANI', 'ICE CREAM']
+// one sign atlas (2 x 9): the food stalls', the two service stalls', the experience zones', the informals arena's
+const SIGNS = ['CHAAT', 'MOMOS', 'PIZZA', 'SHAWARMA', 'MAGGI', 'CHAI', 'BIRYANI', 'ICE CREAM', 'HELP DESK', 'FIRST AID', 'GAMING ARENA', 'VR ZONE', 'PHOTO BOOTH', 'ESCAPE ROOM', 'ART WALL', 'OPEN MIC', 'SPONSOR ZONE', 'INFORMALS']
+const FOOD = 8
+const ZONE0 = 10
+const GATE_SIGNS = ['ELAN & nVISION  ·  MAIN ENTRANCE', 'PARTICIPANTS & ATTENDEES', 'ARTISTS  ·  BACKSTAGE']
+// a kit piece's front is its +z: these turn it to face that way
+const FACING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
+/**
+ * The blueprint in field metres. Stall rows run along the north edge (13, the two crossed out on the blueprint being
+ * the help desk and first aid) and down the west edge (6); the informals and experience zones fill the south edge
+ * (7 tents); the informals arena is the blue ellipse; FOH (the cyan box) and the camera riser sit on the stage's axis;
+ * the backstage line runs north-south through the deck's front with the green rooms behind it; the rides take the
+ * 40 m plot south of the ground. Entries: the main one off the west road, participants and attendees at the
+ * south-west corner, artists off the north road round the north-east corner.
+ */
+const LAYOUT = {
+  north: { x0: -57.2, x1: 41.6, z: -51.5, n: 13 },
+  west: { x: -59.5, z0: -37.6, z1: 10.8, n: 6 },
+  south: { x0: -61.6, x1: 22.4, z: 50.5, n: 7 },
+  arena: { x: -18.1, z: -30.1, a: 12.5, b: 9 },
+  foh: { x: 4.7, z: -3.7 },
+  camera: { x: 38.7, z: -5.8 },
+  pit: { depth: 13.9, half: 15.9 },
+  backstage: { x: 59.3, runs: [[-55.8, -31.8], [21.8, 53.3]] },
+  cabins: [
+    { x: 71.9, z: -29.4 },
+    { x: 71.9, z: -22.8 },
+  ],
+  genset: { x: 74, z: -41 },
+  gates: [
+    { x: -80, z: 18, yaw: FACING.west, s: 1 },
+    { x: -79, z: 60, yaw: FACING.west, s: 0.8 },
+    { x: 86, z: -62, yaw: FACING.north, s: 0.75 },
+  ],
+  rides: { x0: -24.8, x1: 15.1, z0: 71.5, z1: 104.8, carousel: { x: -14, z: 80 }, ship: { x: 4.5, z: 91, yaw: FACING.east }, drop: { x: -15, z: 97.5 } },
+  // the cyan route on the blueprint (artists: the north road, round the north-east corner, down to the green rooms)
+  // and the ways in from the west road
+  routes: [
+    { pts: [[-60, -94.6], [32.8, -94.6], [86, -66], [88.5, -40], [79, -27]], c: '#2fe6ff' },
+    { pts: [[-99, 18], [-85, 18]], c: '#ffb43a' },
+    { pts: [[-99, 67], [-91, 63], [-84, 60]], c: '#ffb43a' },
+  ],
+}
 const MASTS = [
-  [-45, -30],
-  [45, -30],
-  [-45, 42],
-  [45, 42],
+  [-70, -60],
+  [50, -60],
+  [-70, 62],
+  [50, 62],
 ]
 // stage-local → field-local
 const toField = (x, z) => ({ x: STAGE_AT.x + x * Math.cos(STAGE_YAW) + z * Math.sin(STAGE_YAW), z: STAGE_AT.z - x * Math.sin(STAGE_YAW) + z * Math.cos(STAGE_YAW) })
+// where a point on a placed piece (x, z, yaw) sits on the field
+const onPiece = (s, lx, ly, lz) => ({ x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), y: ly, z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw) })
 
 function buildGround(quality) {
   const R = rng(1101)
-  // stalls: down both touchlines facing in, and across the south end either side of the gate
+  const L = LAYOUT
   const stalls = []
-  for (let z = -36; z <= 52; z += 6.5) {
-    stalls.push({ x: 38, z, yaw: -Math.PI / 2 })
-    stalls.push({ x: -38, z, yaw: Math.PI / 2 })
-  }
-  for (const x of [-33, -26.5, -20, -13.5, 13.5, 20, 26.5, 33]) stalls.push({ x, z: 65, yaw: Math.PI })
+  const cn = (L.north.x1 - L.north.x0) / L.north.n
+  for (let i = 0; i < L.north.n; i++) stalls.push({ x: L.north.x0 + cn * (i + 0.5), z: L.north.z, yaw: FACING.south, slot: i < 2 ? FOOD + i : -1 })
+  const cw = (L.west.z1 - L.west.z0) / L.west.n
+  for (let i = 0; i < L.west.n; i++) stalls.push({ x: L.west.x, z: L.west.z0 + cw * (i + 0.5), yaw: FACING.east, slot: -1 })
+  let food = 0
   stalls.forEach((s, i) => {
     s.c = SHOW[(i * 5 + (i >> 2)) % SHOW.length]
-    s.slot = (i * 3 + (i >> 1)) % SIGNS.length
+    if (s.slot < 0) s.slot = (food++ * 3 + 1) % FOOD
   })
-  // where a point on a stall sits on the field
-  const at = (s, lx, ly, lz) => ({ x: s.x + lx * Math.cos(s.yaw) + lz * Math.sin(s.yaw), y: ly, z: s.z - lx * Math.sin(s.yaw) + lz * Math.cos(s.yaw) })
+  const zones = []
+  const cs = (L.south.x1 - L.south.x0) / L.south.n
+  for (let i = 0; i < L.south.n; i++) zones.push({ x: L.south.x0 + cs * (i + 0.5), z: L.south.z, yaw: FACING.north, slot: ZONE0 + i, c: SHOW[(i * 3 + 1) % SHOW.length] })
+
   const bulbs = []
   const bulb = (p, c, k, s, ph) => bulbs.push({ x: p.x, y: p.y, z: p.z, c, k, s, ph })
-  for (const s of stalls) for (let i = 0; i < 6; i++) bulb(at(s, -2 + i * 0.8, 2.75, 1.9), i % 2 ? WARM : s.c, 2.2, 0.55, R())
-  // festoons: poles down each aisle, strings along it and back to the stall fronts
+  for (const s of stalls) for (let i = 0; i < 7; i++) bulb(onPiece(s, -3 + i, 2.62, 2.42), i % 2 ? WARM : s.c, 2.2, 0.55, R())
+  for (const z of zones) {
+    for (let i = 0; i < 9; i++) bulb(onPiece(z, -4.8 + i * 1.2, 3.12, 5.22), i % 2 ? WARM : z.c, 2.2, 0.55, R())
+    bulb(onPiece(z, 0, 7.1, 0), z.c, 3, 0.9, R())
+  }
+  // festoons: poles down each aisle, strings along it (chasing) and back to the stall fronts
   const poles = []
   const string = (a, b, sag, n, c0, chase) => {
     for (let i = 0; i <= n; i++) {
@@ -576,119 +634,291 @@ function buildGround(quality) {
       bulb({ x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u - sag * 4 * u * (1 - u), z: a.z + (b.z - a.z) * u }, i % 3 ? WARM : c0, 2.4, 0.5, chase ? 11 + i : R())
     }
   }
-  for (const sx of [-1, 1]) {
+  const aisle = (pts, toFront) => {
     let prev = null
-    for (let z = -32; z <= 56; z += 11) {
-      const top = { x: sx * 29.5, y: 6, z }
+    pts.forEach((p, i) => {
+      const top = { x: p[0], y: 6, z: p[1] }
       poles.push(top)
-      if (prev) string(prev, top, 0.9, 12, SHOW[(z + 40) % SHOW.length | 0], true)
-      string(top, { x: sx * 36, y: 3, z: z + 5.5 }, 0.5, 8, SHOW[1], false)
+      if (prev) string(prev, top, 0.9, 12, SHOW[i % SHOW.length], true)
+      if (toFront) string(top, { ...toFront(top), y: 3 }, 0.5, 7, SHOW[(i + 1) % SHOW.length], false)
       prev = top
+    })
+  }
+  aisle(Array.from({ length: 9 }, (_, i) => [-55 + i * 11.8, -44.5]), (t) => ({ x: t.x + 5.5, z: -49.1 }))
+  aisle(Array.from({ length: 5 }, (_, i) => [-53, -36 + i * 11.4]), (t) => ({ x: -57.1, z: t.z + 5.5 }))
+  aisle(Array.from({ length: 8 }, (_, i) => [-60 + i * 11.4, 41.5]), (t) => ({ x: t.x + 5.5, z: 45.2 }))
+  // round the informals arena, and over the way in from the main gate
+  {
+    const A = L.arena
+    const ring = Array.from({ length: 11 }, (_, i) => {
+      const t = (i / 10) * Math.PI * 2
+      return [A.x + (A.a + 1.6) * Math.cos(t), A.z + (A.b + 1.6) * Math.sin(t)]
+    })
+    aisle(ring.slice(0, 10), null)
+    string({ x: ring[9][0], y: 6, z: ring[9][1] }, { x: ring[0][0], y: 6, z: ring[0][1] }, 0.9, 12, SHOW[3], true)
+    for (const z of [13.5, 22.5]) string({ x: -78, y: 6, z }, { x: -63, y: 6, z }, 1, 16, SHOW[z > 18 ? 1 : 0], true)
+    for (const z of [13.5, 22.5]) for (const x of [-78, -63]) poles.push({ x, y: 6, z })
+    // the rides plot's edge
+    const Rd = L.rides
+    const edge = [
+      [Rd.x0, Rd.z0],
+      [Rd.x1, Rd.z0],
+      [Rd.x1, Rd.z1],
+      [Rd.x0, Rd.z1],
+      [Rd.x0, Rd.z0],
+    ]
+    for (let i = 0; i < 4; i++) {
+      const [ax, az] = edge[i]
+      const [bx, bz] = edge[i + 1]
+      poles.push({ x: ax, y: 6, z: az })
+      string({ x: ax, y: 6, z: az }, { x: bx, y: 6, z: bz }, 1.2, Math.round(Math.hypot(bx - ax, bz - az) / 1.6), SHOW[i], true)
     }
   }
-  // across the south aisle and over the gate
-  string({ x: -34, y: 6, z: 58 }, { x: -8, y: 6, z: 58 }, 1, 22, SHOW[0], true)
-  string({ x: 8, y: 6, z: 58 }, { x: 34, y: 6, z: 58 }, 1, 22, SHOW[2], true)
-  for (const x of [-34, -8, 8, 34]) poles.push({ x, y: 6, z: 58 })
-  // the crowd: a fan in front of the stage, kept off the stalls, the aisles and the FOH desk
-  const nCrowd = quality === 'high' ? 2600 : quality === 'medium' ? 1700 : 900
+  // the crowd: a fan down the ground from the pit, kept off the stalls, the zones, the arena, FOH and the camera riser
+  const nCrowd = quality === 'high' ? 3200 : quality === 'medium' ? 2100 : 1100
   const crowd = []
-  for (let tries = 0; crowd.length < nCrowd && tries < nCrowd * 4; tries++) {
-    const z = 12 + Math.pow(R(), 0.8) * 50
-    const half = 15 + z * 0.42
+  const P = L.pit
+  for (let tries = 0; crowd.length < nCrowd && tries < nCrowd * 5; tries++) {
+    const z = 5 + P.depth + 0.8 + Math.pow(R(), 0.85) * 66
+    const half = 13 + (z - 19) * 0.48
     const x = (R() - 0.5) * 2 * half
-    if (Math.abs(x) < 5 && Math.abs(z - 40) < 4.5) continue
     // thicker at the barrier
-    if (R() > 1.15 - z / 60) continue
+    if (R() > 1.18 - z / 75) continue
     const f = toField(x, z)
-    if (Math.abs(f.x) > 26 || f.z > 54 || f.z < -68) continue
+    if (f.z < -45.5 || f.z > 42.5 || f.x < -52.5) continue
+    if (Math.abs(f.x - L.foh.x) < 6.3 && Math.abs(f.z - L.foh.z) < 6.3) continue
+    if (Math.abs(f.x - L.camera.x) < 2.7 && Math.abs(f.z - L.camera.z) < 2.7) continue
+    const ex = (f.x - L.arena.x) / (L.arena.a + 1.4)
+    const ez = (f.z - L.arena.z) / (L.arena.b + 1.4)
+    if (ex * ex + ez * ez < 1) continue
     crowd.push({ x, z, s: 0.85 + R() * 0.3, ry: (R() - 0.5) * 0.8, shade: 0.45 + R() * 0.55 })
   }
   // phones and glow-sticks held up in the crowd
-  const phones = []
   for (const c of crowd)
     if (R() < 0.07) {
       const f = toField(c.x + (R() - 0.5) * 0.4, c.z)
-      phones.push({ x: f.x, y: 2.1 * c.s, z: f.z, c: R() < 0.7 ? FLOOD : SHOW[(R() * SHOW.length) | 0], k: 1.6, s: 0.35, ph: R() * 3 })
+      bulbs.push({ x: f.x, y: 2.1 * c.s, z: f.z, c: R() < 0.7 ? FLOOD : SHOW[(R() * SHOW.length) | 0], k: 1.6, s: 0.35, ph: R() * 3 })
     }
-  for (const p of phones) bulbs.push(p)
   // the floodlight masts' lamps
-  for (const [mx, mz] of MASTS) for (let i = 0; i < 6; i++) bulbs.push({ x: mx - Math.sign(mx) * 0.7, y: 26 + (i < 3 ? 0 : 1.1), z: mz + ((i % 3) - 1) * 1.3, c: FLOOD, k: 3.2, s: 1.4, ph: 0 })
-  return { stalls, bulbs, poles, crowd, at }
+  for (const [mx, mz] of MASTS) for (let i = 0; i < 6; i++) bulbs.push({ x: mx - Math.sign(mx + 10) * 0.7, y: 26 + (i < 3 ? 0 : 1.1), z: mz + ((i % 3) - 1) * 1.3, c: FLOOD, k: 3.2, s: 1.4, ph: 0 })
+  return { stalls, zones, bulbs, poles, crowd }
 }
 
 const washFrag = /* glsl */ `
   uniform vec3 uA; uniform vec3 uB; uniform vec2 uStage; uniform vec2 uDir; uniform float uTime;
   varying vec2 vP;
   float pool(vec2 c, float r) { vec2 d = vP - c; return exp(-dot(d, d) / (r * r)); }
+  float line(vec2 a, vec2 b, float w) { vec2 pa = vP - a; vec2 ba = b - a; vec2 d = pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return exp(-dot(d, d) / w); }
   void main() {
     // the masts' pools, warm white
-    float f = pool(vec2(-30.0, -24.0), 34.0) + pool(vec2(30.0, -24.0), 34.0) + pool(vec2(-30.0, 36.0), 34.0) + pool(vec2(30.0, 36.0), 34.0);
-    vec3 col = vec3(1.0, 0.86, 0.66) * min(f, 1.6) * 0.12;
-    // the stage's colour thrown over the crowd
+    float f = pool(vec2(-56.0, -46.0), 42.0) + pool(vec2(38.0, -46.0), 42.0) + pool(vec2(-56.0, 48.0), 42.0) + pool(vec2(38.0, 48.0), 42.0);
+    vec3 col = vec3(1.0, 0.86, 0.66) * min(f, 1.6) * 0.1;
+    // the stage's colour thrown down the ground
     vec2 q = vP - uStage;
     float along = dot(q, uDir);
     float across = dot(q, vec2(-uDir.y, uDir.x));
-    float w = smoothstep(-4.0, 8.0, along) * exp(-along * along / 2400.0) * exp(-across * across / (420.0 + along * 18.0));
+    float w = smoothstep(-4.0, 8.0, along) * exp(-along * along / 4200.0) * exp(-across * across / (420.0 + along * 20.0));
     col += mix(uA, uB, 0.5 + 0.5 * sin(across * 0.09 + uTime * 0.7)) * w * 0.4;
-    // the food court glowing along the touchlines and the south end
-    col += vec3(1.0, 0.7, 0.4) * (exp(-pow(abs(vP.x) - 37.0, 2.0) / 18.0) * step(-40.0, vP.y) * step(vP.y, 58.0) + exp(-pow(vP.y - 64.0, 2.0) / 14.0) * step(9.0, abs(vP.x)) * step(abs(vP.x), 37.0)) * 0.16;
-    vec2 e = 1.0 - smoothstep(vec2(40.0, 66.0), vec2(50.0, 78.0), abs(vP));
+    // the stall rows and the zone tents glowing, the arena, the rides
+    col += vec3(1.0, 0.7, 0.4) * (line(vec2(-57.0, -48.6), vec2(41.0, -48.6), 16.0) + line(vec2(-56.6, -37.0), vec2(-56.6, 10.5), 16.0) + line(vec2(-61.0, 45.0), vec2(22.0, 45.0), 24.0)) * 0.16;
+    col += vec3(1.0, 0.82, 0.55) * pool(vec2(-18.0, -30.0), 11.0) * 0.14;
+    col += mix(uA, uB, 0.5) * pool(vec2(-5.0, 88.0), 20.0) * 0.1;
+    // fade out at the plane's edges
+    vec2 e = 1.0 - smoothstep(vec2(78.0, 74.0), vec2(95.0, 90.0), abs(vP - vec2(0.0, 20.0)));
     gl_FragColor = vec4(col * e.x * e.y, 1.0);
   }`
 
-function Ground({ quality, clock }) {
+// the ways in: chevrons sliding along the route, in its colour
+const routeFrag = /* glsl */ `
+  uniform float uTime; varying float vU; varying float vV; varying vec3 vC;
+  void main() {
+    float chev = step(0.55, fract(vU * 0.2 - abs(vV) * 0.45 - uTime * 0.55));
+    float edge = 1.0 - smoothstep(0.7, 1.0, abs(vV));
+    gl_FragColor = vec4(vC * (0.18 + 0.82 * chev) * edge * 0.9, 1.0);
+  }`
+function routeGeometry(routes) {
+  const pos = []
+  const u = []
+  const v = []
+  const col = []
+  for (const r of routes) {
+    const c = new THREE.Color(r.c)
+    let s = 0
+    for (let i = 0; i < r.pts.length - 1; i++) {
+      const [ax, az] = r.pts[i]
+      const [bx, bz] = r.pts[i + 1]
+      const len = Math.hypot(bx - ax, bz - az)
+      const nx = (-(bz - az) / len) * 1.2
+      const nz = ((bx - ax) / len) * 1.2
+      const quad = [
+        [ax - nx, az - nz, s, -1],
+        [ax + nx, az + nz, s, 1],
+        [bx + nx, bz + nz, s + len, 1],
+        [ax - nx, az - nz, s, -1],
+        [bx + nx, bz + nz, s + len, 1],
+        [bx - nx, bz - nz, s + len, -1],
+      ]
+      for (const [x, z, uu, vv] of quad) {
+        pos.push(x, 0, z)
+        u.push(uu)
+        v.push(vv)
+        col.push(c.r, c.g, c.b)
+      }
+      s += len
+    }
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('aU', new THREE.Float32BufferAttribute(u, 1))
+  g.setAttribute('aV', new THREE.Float32BufferAttribute(v, 1))
+  g.setAttribute('aC', new THREE.Float32BufferAttribute(col, 3))
+  g.computeBoundingSphere()
+  return g
+}
+
+// how strongly each kit material lights itself (emissive, from its own colour warmed): the ground has no real lights
+const SELF_LIT = { wall: 0.12, wood: 0.28, decktop: 0.14, deck: 0.08, steel: 0.16, alu: 0.26, speaker: 0.05, cabin: 0.2, teal: 0.4, gold: 0.4, horse: 0.45, hull: 0.32, genset: 0.14, carpet: 0.16, flag: 0.5, drape: 0.03, roof: 0.06 }
+/** The kit's materials, made for a night with no lights: lit parts glow, the rest light themselves a little. */
+function kitMaterials(kit) {
+  const out = { canvasSolid: new THREE.MeshBasicMaterial({ color: new THREE.Color(WARM).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(0.8), side: THREE.DoubleSide }) }
+  const meshes = []
+  for (const piece of Object.values(kitPieces(kit))) for (const o of piece.children) if (o.isMesh) meshes.push(o)
+  meshes.forEach((o) => {
+    const src = kitMat(o)
+    const name = src.name
+    if (out[name]) return
+    if (name === 'glow' || name === 'lens') out[name] = new THREE.MeshBasicMaterial({ color: new THREE.Color(WARM).multiplyScalar(1.4), toneMapped: false })
+    else if (name === 'bulb') out[name] = new THREE.MeshBasicMaterial({ color: new THREE.Color(WARM).multiplyScalar(1.9), toneMapped: false })
+    else if (name === 'glass') out[name] = new THREE.MeshBasicMaterial({ color: new THREE.Color(WARM).multiplyScalar(0.8), toneMapped: false })
+    // canopies and tent cloth glow from the lamps inside, each in its own colour (per-vertex, set when merged)
+    else if (name === 'canvas') out[name] = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })
+    else {
+      const m = src.clone()
+      m.emissive = src.color.clone().lerp(WARM, 0.55)
+      m.emissiveIntensity = SELF_LIT[name] ?? 0.12
+      out[name] = m
+    }
+  })
+  return out
+}
+
+/**
+ * Every placed static piece, merged into one mesh per material: a few dozen pieces cost about twenty draw calls.
+ * `place` is [piece name, matrix, canvas colour?]. Only a piece's own meshes are taken: its moving parts (the empties
+ * inside it) are drawn as objects of their own.
+ */
+function mergeKit(kit, place, mats) {
+  const groups = {}
+  const tmp = new THREE.Matrix4()
+  for (const [name, matrix, tint] of place) {
+    const root = kitPieces(kit)[name]
+    if (!root) continue
+    for (const o of root.children) {
+      if (!o.isMesh) continue
+      const mname = kitMat(o).name
+      // plain float positions and normals (the packer may hand them over quantised or interleaved)
+      const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry
+      const g = new THREE.BufferGeometry()
+      for (const k of ['position', 'normal']) {
+        const a = src.attributes[k]
+        if (!a) continue
+        const arr = new Float32Array(a.count * 3)
+        for (let i = 0; i < a.count; i++) arr.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3)
+        g.setAttribute(k, new THREE.BufferAttribute(arr, 3))
+      }
+      if (src !== o.geometry) src.dispose()
+      g.applyMatrix4(tmp.multiplyMatrices(matrix, o.matrix))
+      if (mname === 'canvas') {
+        const c = tint ? new THREE.Color(tint).lerp(WARM, 0.25).multiplyScalar(0.78) : new THREE.Color(0.78, 0.74, 0.66)
+        const a = new Float32Array(g.attributes.position.count * 3)
+        for (let i = 0; i < a.length; i += 3) a.set([c.r, c.g, c.b], i)
+        g.setAttribute('color', new THREE.BufferAttribute(a, 3))
+      }
+      ;(groups[mname] ??= []).push(g)
+    }
+  }
+  return Object.entries(groups).map(([mname, list]) => {
+    const geo = mergeGeometries(list)
+    for (const g of list) g.dispose()
+    return { geo, mat: mats[mname], name: mname }
+  })
+}
+
+function Ground({ quality, clock, kit }) {
+  const L = LAYOUT
   const res = useRes(() => {
     const g = buildGround(quality)
+    const mats = kitMaterials(kit)
+    const Y = new THREE.Vector3(0, 1, 0)
+    const M = (x, z, yaw, s = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(Y, yaw), new THREE.Vector3(s, s, s))
+    const Rd = L.rides
+    const place = [
+      ...g.stalls.map((s) => ['stall', M(s.x, s.z, s.yaw), s.c]),
+      ...g.zones.map((z) => ['tent', M(z.x, z.z, z.yaw), z.c]),
+      ['arena', M(L.arena.x, L.arena.z, 0)],
+      ['foh', M(L.foh.x, L.foh.z, FACING.east)],
+      ['cam_riser', M(L.camera.x, L.camera.z, FACING.east)],
+      ...L.cabins.map((c) => ['cabin', M(c.x, c.z, 0)]),
+      ['genset', M(L.genset.x, L.genset.z, 0)],
+      ...L.gates.map((gt) => ['gate', M(gt.x, gt.z, gt.yaw, gt.s)]),
+      ['carousel', M(Rd.carousel.x, Rd.carousel.z, 0)],
+      ['ship', M(Rd.ship.x, Rd.ship.z, Rd.ship.yaw)],
+      ['drop_tower', M(Rd.drop.x, Rd.drop.z, 0)],
+    ]
+    const kitParts = mergeKit(kit, place, mats)
+    // the rides' moving parts (their materials go on in the layout effect: this factory may run twice in development)
+    const movers = ['carousel_spin', 'ship_swing', 'drop_ring'].map((n) => kitPieces(kit)[n])
+    // the backstage line: black scrim fencing north and south of the stage's screens, and the arena sign's posts
+    const scrim = merge([
+      ...L.backstage.runs.map(([z0, z1]) => new THREE.BoxGeometry(0.15, 2.4, z1 - z0).translate(L.backstage.x, 1.2, (z0 + z1) / 2)),
+      ...[-2.2, 2.2].map((dx) => new THREE.BoxGeometry(0.12, 3.2, 0.12).translate(L.arena.x + dx, 1.6, L.arena.z + L.arena.b + 0.6)),
+    ])
+    const scrimMat = new THREE.MeshStandardMaterial({ color: '#141018', roughness: 0.95, emissive: new THREE.Color(WARM), emissiveIntensity: 0.03 })
     // the lit field
-    const washGeo = new THREE.PlaneGeometry(100, 156).rotateX(-Math.PI / 2)
+    const washGeo = new THREE.PlaneGeometry(190, 180).rotateX(-Math.PI / 2).translate(0, 0, 20)
     const sp = toField(0, 8)
     const washMat = additive({
       vertexShader: /* glsl */ `varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: washFrag,
       uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() }, uStage: { value: new THREE.Vector2(sp.x, sp.z) }, uDir: { value: new THREE.Vector2(Math.sin(STAGE_YAW), Math.cos(STAGE_YAW)) }, uTime: { value: 0 } },
     })
+    const routeGeo = routeGeometry(L.routes)
+    const routeMat = additive({
+      vertexShader: /* glsl */ `attribute float aU; attribute float aV; attribute vec3 aC; varying float vU; varying float vV; varying vec3 vC;
+        void main(){ vU = aU; vV = aV; vC = aC; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: routeFrag,
+      uniforms: { uTime: { value: 0 } },
+    })
     // crowd: a little figure, head and shoulders, tinted by the show each frame
     const figGeo = merge([new THREE.BoxGeometry(0.5, 1.15, 0.3).translate(0, 0.62, 0), new THREE.BoxGeometry(0.26, 0.3, 0.26).translate(0, 1.4, 0)])
     const figMat = new THREE.MeshBasicMaterial({ color: '#ffffff' })
-    // stalls: body (counter, back and sides), striped canopy, lit sign, the glow inside
-    const body = merge([
-      new THREE.BoxGeometry(4.2, 1.1, 0.8).translate(0, 0.55, 1.2),
-      new THREE.BoxGeometry(4.2, 2.7, 0.12).translate(0, 1.35, -1.4),
-      new THREE.BoxGeometry(0.1, 2.7, 3).translate(-2.1, 1.35, 0),
-      new THREE.BoxGeometry(0.1, 2.7, 3).translate(2.1, 1.35, 0),
-    ])
-    const bodyMat = new THREE.MeshStandardMaterial({ color: mix(PAL.surface, PAL.canvasB, 0.35), roughness: 0.8, emissive: WARM, emissiveIntensity: 0.06 })
-    const canopy = mergeGeometries([new THREE.BoxGeometry(4.6, 0.12, 3.8).rotateX(0.16).translate(0, 2.95, 0.1), new THREE.PlaneGeometry(4.6, 0.5).translate(0, 2.55, 2.0)].map((p) => (p.index ? p.toNonIndexed() : p)))
-    const stripes = canvasTex(64, 8, (x) => {
-      for (let i = 0; i < 8; i++) {
-        x.fillStyle = i % 2 ? '#ffffff' : '#5a4a42'
-        x.fillRect(i * 8, 0, 8, 8)
-      }
-    })
-    stripes.colorSpace = THREE.SRGBColorSpace
-    const canopyMat = new THREE.MeshBasicMaterial({ map: stripes, side: THREE.DoubleSide })
-    const signTex = canvasTex(1024, 512, (x) => {
+    // lit signs: the stalls' boards, over each zone tent's mouth, at the arena's south gap
+    const signs = [
+      ...g.stalls.map((s) => ({ p: onPiece(s, 0, 3.25, 2.4), yaw: s.yaw, w: 3.8, slot: s.slot, c: s.c })),
+      ...g.zones.map((z) => ({ p: onPiece(z, 0, 3.95, 5.35), yaw: z.yaw, w: 6, slot: z.slot, c: z.c })),
+      { p: { x: L.arena.x, y: 2.7, z: L.arena.z + L.arena.b + 0.68 }, yaw: 0, w: 5, slot: SIGNS.length - 1, c: SHOW[1] },
+    ]
+    const signTex = canvasTex(1024, 1152, (x) => {
       x.fillStyle = '#000'
-      x.fillRect(0, 0, 1024, 512)
+      x.fillRect(0, 0, 1024, 1152)
       x.fillStyle = '#fff'
       x.textAlign = 'center'
       x.textBaseline = 'middle'
       SIGNS.forEach((s, i) => {
-        x.font = `${s.length > 6 ? 72 : 92}px ${FONT}`
+        x.font = `${s.length > 9 ? 58 : s.length > 6 ? 72 : 92}px ${FONT}`
         x.fillText(s, (i % 2) * 512 + 256, Math.floor(i / 2) * 128 + 68)
       })
     })
     signTex.colorSpace = THREE.NoColorSpace
-    const signGeo = new THREE.PlaneGeometry(3.8, 0.95)
-    signGeo.setAttribute('aSlot', new THREE.InstancedBufferAttribute(new Float32Array(g.stalls.map((s) => s.slot)), 1))
-    signGeo.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(g.stalls.flatMap((s) => [s.c.r, s.c.g, s.c.b])), 3))
+    const signGeo = new THREE.PlaneGeometry(1, 0.25)
+    signGeo.setAttribute('aSlot', new THREE.InstancedBufferAttribute(new Float32Array(signs.map((s) => s.slot)), 1))
+    signGeo.setAttribute('aCol', new THREE.InstancedBufferAttribute(new Float32Array(signs.flatMap((s) => [s.c.r, s.c.g, s.c.b])), 3))
     const signMat = new THREE.ShaderMaterial({
       vertexShader: /* glsl */ `
         attribute float aSlot; attribute vec3 aCol; varying vec2 vUv; varying vec2 vQ; varying vec3 vC;
         void main(){
           vQ = uv; vC = aCol;
-          vUv = vec2((uv.x + mod(aSlot, 2.0)) / 2.0, (uv.y + 3.0 - floor(aSlot / 2.0)) / 4.0);
+          vUv = vec2((uv.x + mod(aSlot, 2.0)) / 2.0, (uv.y + 8.0 - floor(aSlot / 2.0)) / 9.0);
           gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
@@ -704,11 +934,13 @@ function Ground({ quality, clock }) {
       side: THREE.DoubleSide,
       toneMapped: false,
     })
-    const inside = new THREE.PlaneGeometry(3.9, 2.2)
+    // the warm light inside each stall and tent
+    const glows = [...g.stalls.map((s) => ({ p: onPiece(s, 0, 1.4, -2.2), yaw: s.yaw, w: 5.8, h: 2.2 })), ...g.zones.map((z) => ({ p: onPiece(z, 0, 1.6, -4.9), yaw: z.yaw, w: 9, h: 2.8 }))]
+    const inside = new THREE.PlaneGeometry(1, 1)
     const insideMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(WARM).multiplyScalar(0.9), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false })
     const poleGeo = new THREE.CylinderGeometry(0.07, 0.09, 6, 5).translate(0, 3, 0)
     const poleMat = new THREE.MeshBasicMaterial({ color: mix(PAL.surface, PAL.metal, 0.5) })
-    // masts: a tapered pole with a lamp bank, and a soft cone of light down onto the pitch
+    // masts: a tapered pole with a lamp bank, and a soft cone of light down onto the ground
     const mastGeo = merge(
       MASTS.flatMap(([mx, mz]) => [
         new THREE.CylinderGeometry(0.35, 0.7, 26, 6).translate(mx, 13, mz),
@@ -719,32 +951,84 @@ function Ground({ quality, clock }) {
     const coneMat = additive({ vertexShader: beamVert, fragmentShader: beamFrag, uniforms: { uTime: { value: 0 }, uGain: { value: 0.07 } }, side: THREE.FrontSide })
     const bulbGeo = bulbPoints(g.bulbs)
     const bulbMat = bulbMaterial()
-    // the gate at the south end
-    const gateRig = merge([truss(10, 0.8).translate(-7.5, 0, 0), truss(10, 0.8).translate(7.5, 0, 0), truss(16, 0.8).rotateZ(Math.PI / 2).translate(8, 10, 0)])
-    const gateTex = canvasTex(1024, 192, (x) => {
-      const gr = x.createLinearGradient(0, 0, 1024, 0)
-      SHOW_HEX.slice(0, 4).forEach((c, i) => gr.addColorStop(i / 3, c))
-      x.fillStyle = gr
-      x.fillRect(0, 0, 1024, 192)
-      x.fillStyle = '#0b0710'
-      x.fillRect(10, 10, 1004, 172)
-      x.fillStyle = '#fff4e0'
-      x.textAlign = 'center'
-      x.textBaseline = 'middle'
-      x.font = `104px ${FONT}`
-      x.fillText('PRO-NITE  ·  FOOD COURT', 512, 100)
+    // the gates' headers, one row of the atlas each
+    const gateTex = canvasTex(1024, 576, (x) => {
+      GATE_SIGNS.forEach((s, i) => {
+        const y0 = i * 192
+        const gr = x.createLinearGradient(0, 0, 1024, 0)
+        SHOW_HEX.slice(i, i + 4).forEach((c, k) => gr.addColorStop(k / 3, c))
+        x.fillStyle = gr
+        x.fillRect(0, y0, 1024, 192)
+        x.fillStyle = '#0b0710'
+        x.fillRect(10, y0 + 10, 1004, 172)
+        x.fillStyle = '#fff4e0'
+        x.textAlign = 'center'
+        x.textBaseline = 'middle'
+        x.font = `${s.length > 26 ? 70 : 84}px ${FONT}`
+        x.fillText(s, 512, y0 + 100)
+      })
     })
-    const gateSignGeo = new THREE.PlaneGeometry(15, 2.8)
+    const gateSignGeo = mergeGeometries(
+      L.gates.map((gt, i) => {
+        const p = new THREE.PlaneGeometry(11, 1.8)
+        const uv = p.attributes.uv
+        for (let k = 0; k < uv.count; k++) uv.setY(k, (uv.getY(k) + 2 - i) / 3)
+        return p.translate(0, 7.0, 0.42).applyMatrix4(M(gt.x, gt.z, gt.yaw, gt.s))
+      }),
+    )
     const gateSignMat = new THREE.MeshBasicMaterial({ map: gateTex, side: THREE.DoubleSide, color: new THREE.Color(1.4, 1.4, 1.4), toneMapped: false })
     const glowMat = new THREE.SpriteMaterial({ map: glowTexture(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false, fog: false })
-    return { g, washGeo, washMat, figGeo, figMat, body, bodyMat, canopy, canopyMat, stripes, signGeo, signMat, inside, insideMat, poleGeo, poleMat, mastGeo, coneGeo, coneMat, bulbGeo, bulbMat, gateRig, gateSignGeo, gateSignMat, gateTex, glowMat }
-  }, [quality])
+    const kitMatList = Object.values(mats)
+    return {
+      g,
+      mats,
+      kitParts,
+      movers,
+      kitGeos: { dispose: () => kitParts.forEach((p) => p.geo.dispose()) },
+      kitMats: { dispose: () => kitMatList.forEach((m) => m.dispose()) },
+      scrim,
+      scrimMat,
+      washGeo,
+      washMat,
+      routeGeo,
+      routeMat,
+      figGeo,
+      figMat,
+      signs,
+      signGeo,
+      signMat,
+      signTex,
+      glows,
+      inside,
+      insideMat,
+      poleGeo,
+      poleMat,
+      mastGeo,
+      coneGeo,
+      coneMat,
+      bulbGeo,
+      bulbMat,
+      gateSignGeo,
+      gateSignMat,
+      gateTex,
+      glowMat,
+    }
+  }, [quality, kit])
   const crowd = useRef()
-  const parts = useRef([])
+  const signs = useRef()
+  const glows = useRef()
+  const poles = useRef()
   const cones = useRef()
   const { size, viewport, invalidate } = useThree()
   // place the instances once (before the first frame that shows them)
   useLayoutEffect(() => {
+    // the rides' moving parts in the kit's night materials (cloth solid: these have no per-vertex colour)
+    for (const mv of res.movers)
+      mv?.traverse((m) => {
+        if (!m.isMesh) return
+        const n = kitMat(m).name
+        m.material = n === 'canvas' ? res.mats.canvasSolid : res.mats[n]
+      })
     const o = new THREE.Object3D()
     const c = new THREE.Color()
     const { g } = res
@@ -762,49 +1046,39 @@ function Ground({ quality, clock }) {
       if (fig.instanceColor) fig.instanceColor.needsUpdate = true
       fig.computeBoundingSphere()
     }
-    const [bodyM, canopyM, signM, insideM] = parts.current
-    g.stalls.forEach((s, i) => {
-      o.position.set(s.x, 0, s.z)
-      o.rotation.set(0, s.yaw, 0)
-      o.scale.setScalar(1)
-      o.updateMatrix()
-      bodyM?.setMatrixAt(i, o.matrix)
-      canopyM?.setMatrixAt(i, o.matrix)
-      canopyM?.setColorAt(i, c.copy(s.c).multiplyScalar(0.85))
-      const p = g.at(s, 0, 3.55, 2.05)
-      o.position.set(p.x, p.y, p.z)
-      o.updateMatrix()
-      signM?.setMatrixAt(i, o.matrix)
-      const q = g.at(s, 0, 1.55, -1.32)
-      o.position.set(q.x, q.y, q.z)
-      o.updateMatrix()
-      insideM?.setMatrixAt(i, o.matrix)
-    })
-    for (const m of parts.current) {
-      if (!m) continue
+    const fill = (m, list, set) => {
+      if (!m) return
+      list.forEach((it, i) => {
+        set(it)
+        o.updateMatrix()
+        m.setMatrixAt(i, o.matrix)
+      })
       m.instanceMatrix.needsUpdate = true
-      if (m.instanceColor) m.instanceColor.needsUpdate = true
       m.computeBoundingSphere()
     }
-    const pm = parts.current[4]
-    if (pm) {
-      g.poles.forEach((p, i) => {
-        o.position.set(p.x, 0, p.z)
-        o.rotation.set(0, 0, 0)
-        o.updateMatrix()
-        pm.setMatrixAt(i, o.matrix)
-      })
-      pm.instanceMatrix.needsUpdate = true
-      pm.computeBoundingSphere()
-    }
+    fill(signs.current, res.signs, (s) => {
+      o.position.set(s.p.x, s.p.y, s.p.z)
+      o.rotation.set(0, s.yaw, 0)
+      o.scale.set(s.w, s.w, 1)
+    })
+    fill(glows.current, res.glows, (s) => {
+      o.position.set(s.p.x, s.p.y, s.p.z)
+      o.rotation.set(0, s.yaw, 0)
+      o.scale.set(s.w, s.h, 1)
+    })
+    fill(poles.current, g.poles, (p) => {
+      o.position.set(p.x, 0, p.z)
+      o.rotation.set(0, 0, 0)
+      o.scale.setScalar(1)
+    })
     const cm = cones.current
     if (cm) {
-      // two lamps per mast, aimed down and in across the pitch
+      // two lamps per mast, aimed down and in across the ground
       MASTS.forEach(([mx, mz], i) => {
         for (let k = 0; k < 2; k++) {
           o.position.set(mx, 26.5, mz + (k ? 1.4 : -1.4))
-          const aimX = -mx * 0.55
-          const aimZ = mz + (k ? 18 : -18) - mz * 0.3
+          const aimX = mx + (-10 - mx) * 0.5
+          const aimZ = mz * 0.5 + (k ? 16 : -16)
           const d = new THREE.Vector3(aimX - mx, -26.5, aimZ - mz)
           const len = d.length()
           o.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.normalize())
@@ -827,6 +1101,7 @@ function Ground({ quality, clock }) {
     u.uA.value.copy(a)
     u.uB.value.copy(b)
     u.uTime.value = t
+    res.routeMat.uniforms.uTime.value = calm ? 0 : t
     res.coneMat.uniforms.uTime.value = t
     res.bulbMat.uniforms.uTime.value = t
     res.bulbMat.uniforms.uScale.value = size.height * viewport.dpr
@@ -834,31 +1109,67 @@ function Ground({ quality, clock }) {
     // the crowd catches the stage's colour
     res.figMat.color.setScalar(0.035).add(tint.copy(a).lerp(b, 0.5).multiplyScalar(0.13))
     res.glowMat.color.copy(a).lerp(b, 0.5).lerp(WARM, 0.3).multiplyScalar(0.2)
+    // the rides: the carousel turns, the ship swings, the drop tower's ring climbs, holds and falls
+    const [spin, swing, ring] = res.movers
+    const slow = calm ? 0.4 : 1
+    if (spin) spin.rotation.y = t * 0.32 * slow
+    if (swing) swing.rotation.x = Math.sin((t * Math.PI * 2) / 6.2) * 0.95 * slow
+    if (ring) {
+      const c = (t + 4) % 16
+      let y
+      if (c < 8) y = 2.2 + 24.8 * (0.5 - 0.5 * Math.cos((c / 8) * Math.PI))
+      else if (c < 10) y = 27
+      else if (c < 11.3) y = 27 - 24.8 * Math.pow((c - 10) / 1.3, 2)
+      else y = 2.2
+      ring.position.y = calm ? 2.2 + 6 * (0.5 - 0.5 * Math.cos((t / 16) * Math.PI * 2)) : y
+    }
   })
   const { g } = res
+  const Rd = L.rides
   return (
     <group>
       <mesh geometry={res.washGeo} material={res.washMat} position={[0, 0.45, 0]} renderOrder={1} />
-      <Stage quality={quality} clock={clock} />
+      <mesh geometry={res.routeGeo} material={res.routeMat} position={[0, 0.5, 0]} renderOrder={2} />
+      <Stage quality={quality} clock={clock} piece={kitPieces(kit).stage} />
       <group position={[STAGE_AT.x, 0, STAGE_AT.z]} rotation={[0, STAGE_YAW, 0]}>
         <instancedMesh ref={crowd} args={[res.figGeo, res.figMat, g.crowd.length]} />
       </group>
-      <instancedMesh ref={(m) => { parts.current[0] = m }} args={[res.body, res.bodyMat, g.stalls.length]} />
-      <instancedMesh ref={(m) => { parts.current[1] = m }} args={[res.canopy, res.canopyMat, g.stalls.length]} />
-      <instancedMesh ref={(m) => { parts.current[2] = m }} args={[res.signGeo, res.signMat, g.stalls.length]} />
-      <instancedMesh ref={(m) => { parts.current[3] = m }} args={[res.inside, res.insideMat, g.stalls.length]} renderOrder={2} />
-      <instancedMesh ref={(m) => { parts.current[4] = m }} args={[res.poleGeo, res.poleMat, g.poles.length]} />
+      {res.kitParts.map((p) => (
+        <mesh key={p.name} geometry={p.geo} material={p.mat} />
+      ))}
+      {res.movers[0] && (
+        <group position={[Rd.carousel.x, 0, Rd.carousel.z]}>
+          <primitive object={res.movers[0]} />
+        </group>
+      )}
+      {res.movers[1] && (
+        <group position={[Rd.ship.x, 0, Rd.ship.z]} rotation={[0, Rd.ship.yaw, 0]}>
+          <primitive object={res.movers[1]} />
+        </group>
+      )}
+      {res.movers[2] && (
+        <group position={[Rd.drop.x, 0, Rd.drop.z]}>
+          <primitive object={res.movers[2]} />
+        </group>
+      )}
+      <mesh geometry={res.scrim} material={res.scrimMat} />
+      <instancedMesh ref={signs} args={[res.signGeo, res.signMat, res.signs.length]} />
+      <instancedMesh ref={glows} args={[res.inside, res.insideMat, res.glows.length]} renderOrder={2} />
+      <instancedMesh ref={poles} args={[res.poleGeo, res.poleMat, g.poles.length]} />
       <mesh geometry={res.mastGeo} material={res.poleMat} />
       <instancedMesh ref={cones} args={[res.coneGeo, res.coneMat, MASTS.length * 2]} frustumCulled={false} renderOrder={5} />
       <points geometry={res.bulbGeo} material={res.bulbMat} renderOrder={7} />
-      <group position={[0, 0, 69]}>
-        <mesh geometry={res.gateRig} material={res.poleMat} />
-        <mesh geometry={res.gateSignGeo} material={res.gateSignMat} position={[0, 11.8, 0.6]} />
-      </group>
-      {/* the light of the show hanging in the haze over the field */}
-      <sprite material={res.glowMat} position={[toField(0, 0).x, 34, toField(0, 0).z]} scale={[150, 110, 1]} renderOrder={-1} />
+      <mesh geometry={res.gateSignGeo} material={res.gateSignMat} />
+      {/* the light of the show hanging in the haze over the ground */}
+      <sprite material={res.glowMat} position={[toField(0, 6).x, 30, toField(0, 6).z]} scale={[120, 90, 1]} renderOrder={-1} />
     </group>
   )
+}
+
+/** The kit (scripts/blender/campus_fest.py) arrives on its own: until it does, the rest of the map is already up. */
+function FestGround({ quality, clock }) {
+  const { scene } = useGLTF(KIT_URL)
+  return <Ground quality={quality} clock={clock} kit={scene} />
 }
 
 /* ───────────────────────────── fireworks ───────────────────────────── */
@@ -949,11 +1260,12 @@ function Fireworks({ quality, clock, live }) {
   }, [BURSTS, n])
   const next = useRef({ at: 0, i: 0, frozen: false })
   const { size, viewport } = useThree()
-  const sc = toField(0, 0)
+  // shells go up from behind the stage and burst over it, across its width (field z) more than its depth
+  const sc = toField(0, -6)
   const shoot = (b, t, rnd) => {
     const u = res.mat.uniforms
     u.uStart.value[b] = t
-    u.uOrigin.value[b].set(sc.x - 50 + rnd() * 100, 75 + rnd() * 45, sc.z - 30 + rnd() * 60)
+    u.uOrigin.value[b].set(sc.x - 25 + rnd() * 50, 75 + rnd() * 45, sc.z - 45 + rnd() * 90)
     u.uColor.value[b].copy(SHOW[Math.floor(rnd() * SHOW.length)])
     u.uColor2.value[b].copy(rnd() < 0.5 ? u.uColor.value[b] : SHOW[Math.floor(rnd() * SHOW.length)])
   }
@@ -1275,14 +1587,16 @@ const FestNight = memo(function FestNight({ transform, quality }) {
   const field = useMemo(() => transform.mapToModel(FIELD_ENU.e, FIELD_ENU.n), [transform])
   const wheel = useMemo(() => transform.mapToModel(WHEEL_ENU.e, WHEEL_ENU.n), [transform])
   const clock = useShowClock(quality === 'low' ? 20 : 30)
-  // the wheel turns its face to the map's home view (from the east-south-east)
+  // the wheel turns its face to the map's home view (from the south-south-east, HOME_VIEW in CampusMapApp)
   return (
     <group>
       <group position={[field.x, 0, field.z]}>
-        <Ground quality={quality} clock={clock} />
+        <Suspense fallback={null}>
+          <FestGround quality={quality} clock={clock} />
+        </Suspense>
         <Fireworks quality={quality} clock={clock} live={live} />
       </group>
-      <GiantWheel position={[wheel.x, 0, wheel.z]} yaw={1.15} clock={clock} live={live} />
+      <GiantWheel position={[wheel.x, 0, wheel.z]} yaw={0.6} clock={clock} live={live} />
     </group>
   )
 })

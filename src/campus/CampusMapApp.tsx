@@ -36,8 +36,9 @@ const LANDMARKS = [
 
 // opening camera: polar = angle from straight down (0 = top view), azimuth = direction the camera sits in,
 // measured from south (+z) towards east (+x), shiftEast / shiftSouth = metres the look-at point moves from the
-// built-up core (towards the pro-nite on the football ground and the giant wheel by Mess A, so they open in frame)
-const HOME_VIEW = { polar: 1.12, azimuth: 1.15, shiftEast: 250, shiftSouth: -130 }
+// built-up core (towards the fest ground on the football + hockey ground and the giant wheel by Mess A, so they
+// open in frame). From the south-south-east the west-facing stage is seen three-quarter on, not from behind.
+const HOME_VIEW = { polar: 1.1, azimuth: 0.6, shiftEast: 419, shiftSouth: -163 }
 
 class SceneBoundary extends Component {
   constructor(p) {

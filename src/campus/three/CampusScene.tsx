@@ -111,6 +111,8 @@ function CameraRig({ rigRef, home, follow, onUserInteract }) {
         else flyTo(t, 900, 0.75)
       },
     }
+    // dev server with ?qa only (see QAProbe): lets scripts frame a spot for screenshots
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).has('qa')) window.__campusQA = { ...(window.__campusQA ?? {}), rig: rigRef.current }
   }, [camera, home, invalidate, rigRef])
 
   useFrame((_, dt) => {
