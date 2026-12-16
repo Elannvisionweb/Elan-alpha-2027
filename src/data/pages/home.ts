@@ -24,13 +24,13 @@ export const tickets: Record<TicketId, Ticket> = {
     title: 'About Elan & nVision',
     lettering: { src: '/assets/design/about-title.svg', aspect: 9.3 },
     body: [aboutText],
-    link: { to: '/about', label: 'The full story' },
+    link: { to: '/contact#domains', label: 'Meet the company' },
   },
   theme: {
     sign: 'Theme',
     title: 'The Evil Circus',
     body: [themeNote.text],
-    link: { to: '/about', label: 'Behind the curtain' },
+    link: { to: '/contact#domains', label: 'Behind the curtain' },
   },
   pronite: {
     sign: 'Pronite',

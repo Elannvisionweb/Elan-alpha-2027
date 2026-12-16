@@ -12,7 +12,6 @@ const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Progra
 const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 
 const ROUTES = [
-  ['/about', 'Behind the Curtain'],
   ['/events', 'The Programme'],
   ['/zonals', 'Zonal Eliminations'],
   ['/competitions', 'The Stage Is Yours'],
@@ -109,8 +108,11 @@ for (const [label, viewport, extra] of [
 // in-app navigation: nav click → curtain → new page; events vs competitions distinct
 {
   const p = await newPage({ width: 1440, height: 900 })
+  // the old About page redirects to Contact, which carries the domains now
   await p.goto(base + '/about', { waitUntil: 'networkidle' })
   await p.waitForTimeout(800)
+  const moved = await p.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1')?.textContent, domains: document.querySelectorAll('.domains__list button').length }))
+  ok(moved.path === '/contact' && moved.h1 === 'Find Us After Dark' && moved.domains > 0, `/about redirects to /contact with the domains (${JSON.stringify(moved)})`)
   await p.click('.nav__links a[href="/events"]')
   await p.waitForTimeout(300)
   await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
@@ -153,7 +155,7 @@ for (const [label, viewport, extra] of [
   await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
   const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
   ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
-  ok(home.bill === 8, `home: "Choose your act" lists ${home.bill} pages`)
+  ok(home.bill === 7, `home: "Choose your act" lists ${home.bill} pages`)
   await p.waitForTimeout(800)
   await p.screenshot({ path: path.join(out, 'home-ready.png') })
   // go via the home bill to /workshops: leave the hero the way a visitor does (the last scene, then one more notch)
@@ -218,8 +220,8 @@ for (const [label, viewport, extra] of [
     const det = await p.evaluate(() => document.querySelector('.cmap__details h2')?.textContent)
     ok(/lecture hall/i.test(det ?? ''), `campus search → details "${det}"`)
     await p.screenshot({ path: path.join(out, 'desktop-campus-map-selected.png') })
-    await p.click('.nav__links a[href="/about"]')
-    await p.waitForFunction(() => location.pathname === '/about' && document.querySelector('h1')?.textContent === 'Behind the Curtain', null, { timeout: 8000 })
+    await p.click('.nav__links a[href="/contact"]')
+    await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 8000 })
     await p.waitForTimeout(1200)
     const left = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), locked: document.documentElement.classList.contains('is-locked'), open: document.documentElement.classList.contains('campus-map-open') }))
     ok(!left.canvas && !left.locked && !left.open, `leaving /campus-map: canvas released, scroll unlocked (${JSON.stringify(left)})`)
@@ -247,10 +249,10 @@ for (const [label, viewport, extra] of [
 // reduced motion: content visible without animation
 {
   const p = await newPage({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
-  await p.goto(base + '/about', { waitUntil: 'networkidle' })
+  await p.goto(base + '/workshops', { waitUntil: 'networkidle' })
   await p.waitForTimeout(500)
   const hidden = await p.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => +getComputedStyle(el).opacity < 0.05).length)
-  ok(hidden === 0, `reduced motion /about: ${hidden} hidden reveal targets`)
+  ok(hidden === 0, `reduced motion /workshops: ${hidden} hidden reveal targets`)
   await p.click('.nav__links a[href="/contact"]')
   await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 5000 })
   ok(true, 'reduced motion: navigation without the curtain')

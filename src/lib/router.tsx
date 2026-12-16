@@ -18,12 +18,23 @@ export function setNavigationGuard(fn: ((to: string) => Promise<void>) | null) {
 }
 
 const normalise = (p: string) => (p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p) || '/'
+
+/** pages that were folded into another: old links land on the new one (About lives on Contact now) */
+const MOVED: Record<string, string> = { '/about': '/contact' }
+const resolve = (p: string) => MOVED[p] ?? p
+/** rewrite a moved page's URL in place, so the address bar and history show where you really are */
+function fixMovedUrl() {
+  const p = normalise(window.location.pathname)
+  if (MOVED[p]) history.replaceState(history.state, '', MOVED[p] + window.location.search + window.location.hash)
+}
+fixMovedUrl()
+
 export const currentPath = () => normalise(window.location.pathname)
 
 let pending = false
 export async function navigate(href: string, opts: { replace?: boolean } = {}) {
   const url = new URL(href, window.location.href)
-  const to = normalise(url.pathname)
+  const to = resolve(normalise(url.pathname))
   if (to === currentPath()) {
     // same page: just follow the hash (or go to the top)
     if (url.hash) document.querySelector(url.hash)?.scrollIntoView({ behavior: 'smooth' })
@@ -41,7 +52,10 @@ export async function navigate(href: string, opts: { replace?: boolean } = {}) {
   }
 }
 
-window.addEventListener('popstate', notify)
+window.addEventListener('popstate', () => {
+  fixMovedUrl()
+  notify()
+})
 
 function subscribe(l: Listener) {
   listeners.add(l)
