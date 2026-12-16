@@ -481,7 +481,7 @@ function Closing() {
         <h2 id="ctclose-title" className="ctclose__title display">
           Your Move
         </h2>
-        <p className="ctclose__text">Questions, collaborations, sponsorships, or just a hello. Someone is always awake.</p>
+        <p className="ctclose__text">Questions, collaborations, sponsorships, or just a hello. We always pick up.</p>
         <a className="btn btn--gold" href={`mailto:${fest.contactEmail}`}>
           {fest.contactEmail}
         </a>

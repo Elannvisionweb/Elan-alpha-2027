@@ -18,7 +18,7 @@ const ROUTES = [
   ['/workshops', 'The Apprentice Hall'],
   ['/accommodation', 'Accommodation'],
   ['/sponsors', 'Patrons of the Circus'],
-  ['/contact', 'Find Us After Dark'],
+  ['/contact', 'Deal Us In'],
 ]
 const results = []
 const ok = (cond, msg) => results.push(`${cond ? 'PASS' : 'FAIL'}  ${msg}`)
@@ -112,7 +112,7 @@ for (const [label, viewport, extra] of [
   await p.goto(base + '/about', { waitUntil: 'networkidle' })
   await p.waitForTimeout(800)
   const moved = await p.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1')?.textContent, domains: document.querySelectorAll('.cteam__tab').length }))
-  ok(moved.path === '/contact' && moved.h1 === 'Find Us After Dark' && moved.domains > 0, `/about redirects to /contact with the domains (${JSON.stringify(moved)})`)
+  ok(moved.path === '/contact' && moved.h1 === 'Deal Us In' && moved.domains > 0, `/about redirects to /contact with the domains (${JSON.stringify(moved)})`)
   await p.click('.nav__links a[href="/events"]')
   await p.waitForTimeout(300)
   await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
@@ -221,7 +221,7 @@ for (const [label, viewport, extra] of [
     ok(/lecture hall/i.test(det ?? ''), `campus search → details "${det}"`)
     await p.screenshot({ path: path.join(out, 'desktop-campus-map-selected.png') })
     await p.click('.nav__links a[href="/contact"]')
-    await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 8000 })
+    await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Deal Us In', null, { timeout: 8000 })
     await p.waitForTimeout(1200)
     const left = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), locked: document.documentElement.classList.contains('is-locked'), open: document.documentElement.classList.contains('campus-map-open') }))
     ok(!left.canvas && !left.locked && !left.open, `leaving /campus-map: canvas released, scroll unlocked (${JSON.stringify(left)})`)
@@ -254,7 +254,7 @@ for (const [label, viewport, extra] of [
   const hidden = await p.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => +getComputedStyle(el).opacity < 0.05).length)
   ok(hidden === 0, `reduced motion /workshops: ${hidden} hidden reveal targets`)
   await p.click('.nav__links a[href="/contact"]')
-  await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 5000 })
+  await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Deal Us In', null, { timeout: 5000 })
   ok(true, 'reduced motion: navigation without the curtain')
   await p.context().close()
 }

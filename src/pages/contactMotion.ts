@@ -63,7 +63,7 @@ export function setupContactMotion(root: HTMLElement) {
           .from(cards, { x: (i) => (mid - i) * 80, rotate: (i) => (i - mid) * -9, y: 40, scale: 0.85, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 0)
           // ...and is cut and fanned
           .from(slots, { rotate: 0, x: 0, duration: 1.1, ease: 'expo.inOut', stagger: 0.04 }, 0.55)
-          .from(split.chars, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.025 }, 0.25)
+          .from(split.chars, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.025, onComplete: () => split.revert() }, 0.25) // back to plain text, so the gradient lies on whole glyphs and nothing clips a swash
           .from(all('.cthero__eyebrow, .cthero__script, .cthero__lede, .cthero__cta > *, .cthero__cue', sec), { y: 24, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.07 }, 0.6)
       }
       // scrolling away: the fan opens wider and lifts off, the words drift up

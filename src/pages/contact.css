@@ -197,6 +197,9 @@
   background: inherit;
   -webkit-background-clip: text;
   background-clip: text;
+  /* room for the blackletter swashes while the letters rise through their masks */
+  padding: 0.14em 0.1em;
+  margin: -0.14em -0.1em;
 }
 .cthero__script {
   margin-top: 0.3em;

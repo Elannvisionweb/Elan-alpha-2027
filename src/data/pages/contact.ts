@@ -6,8 +6,8 @@ import { zonalContacts, zonalsEmail } from './zonals'
 export const contactIntro: PageIntro = {
   act: 'Act VIII',
   eyebrow: 'Contact Us',
-  title: 'Find Us After Dark',
-  script: 'someone is always awake',
+  title: 'Deal Us In',
+  script: 'every card has a name',
   intro: 'Questions about events, competitions, stay or sponsorship — reach the team that runs the show.',
   art: { src: '/assets/watcher.webp', alt: 'A pale, staring face painted in black and white', w: 831, h: 831 },
 }
