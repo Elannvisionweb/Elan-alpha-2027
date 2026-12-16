@@ -7,12 +7,12 @@ import Story, { Note } from '../components/Story'
 import TicketDialog from '../components/TicketDialog'
 import Watcher from '../components/Watcher'
 import { preloadHero, type SceneImages } from '../lib/assets'
-import { hasWebGL } from '../lib/device'
+import { hasFastWebGL } from '../lib/device'
 import { lockScroll } from '../lib/motion'
 import { goToScene, useScenes } from '../lib/scenes'
 import { useApp } from '../lib/store'
 
-const webgl = typeof window !== 'undefined' && hasWebGL()
+const webgl = typeof window !== 'undefined' && hasFastWebGL()
 
 // The 3D chunk and the hero images are fetched once per visit — the first time
 // the home page mounts (this module is itself lazy, so other pages never pay for it).

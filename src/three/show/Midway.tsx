@@ -6,9 +6,11 @@ import { PAL, mix, shade } from '../../lib/palette'
 import { albedoAo, prepareAo } from '../bakedAo'
 import { weathered } from '../weathered'
 import { useDisposable } from '../useDisposable'
+import { onEvictLanding } from '../../lib/evict'
 
 const URL = '/models/props.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 /**
  * The midway on the cross-aisle landing: ticket booth, popcorn cart, high-striker, cage wagon,

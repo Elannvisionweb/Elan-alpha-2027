@@ -24,8 +24,19 @@ const FONTS = [
   '400 1em "Pinyon Script"',
   '400 1em Creepster',
   'italic 500 1em "Cormorant Garamond"',
+  // the act cards' lettering (cardArt.ts): separate files from the italic 500 above. Missing here, they arrived at
+  // the first card throw, mid-show, and their arrival made every autoSplit headline on the page re-split (~180 ms
+  // of style recalc on a 4x-throttled phone) and the card faces repaint
+  'italic 600 1em "Cormorant Garamond"',
+  '500 1em "Cormorant Garamond"',
   '400 1em "DM Sans Variable"',
 ]
+/**
+ * Glyphs past basic Latin that the show prints (the act cards' prize money): fontsource splits DM Sans by unicode range,
+ * and the latin-ext file only loads when such a glyph first appears. Mid-show, its arrival fired document.fonts'
+ * loadingdone and every autoSplit headline below the stage re-split (~150 ms of style recalc on a 4x-throttled phone).
+ */
+const EXTRA_GLYPHS: [font: string, text: string][] = [['400 1em "DM Sans Variable"', '₹']]
 
 /** Resolve or reject `p`, but never take longer than `ms` (then reject). */
 function withTimeout<T>(p: Promise<T>, ms: number) {
@@ -66,7 +77,7 @@ export async function preloadHero(
 ): Promise<{ images: SceneImages; failures: string[] }> {
   const failures: string[] = []
   const entries = Object.entries(IMAGES) as [ImageKey, string][]
-  const total = entries.length + FONTS.length + extra.length
+  const total = entries.length + FONTS.length + EXTRA_GLYPHS.length + extra.length
   let done = 0
   const tick = () => onProgress(++done / total)
 
@@ -79,8 +90,8 @@ export async function preloadHero(
       })
       .finally(tick),
   )
-  const fontPromises = FONTS.map((f) =>
-    withTimeout(document.fonts?.load(f, 'A0') ?? Promise.resolve(), TASK_TIMEOUT)
+  const fontPromises = [...FONTS.map((f) => [f, 'A0'] as const), ...EXTRA_GLYPHS].map(([f, text]) =>
+    withTimeout(document.fonts?.load(f, text) ?? Promise.resolve(), TASK_TIMEOUT)
       .catch(() => failures.push(f))
       .finally(tick),
   )

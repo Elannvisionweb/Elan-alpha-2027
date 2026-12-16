@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { compactTextures, prefersReducedMotion } from '../../lib/device'
+import { compactTextures, compactUrl, prefersReducedMotion } from '../../lib/device'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { stage } from '../../lib/store'
 import { bulb } from '../dread'
@@ -217,11 +217,12 @@ function roofGeometry(r: number) {
 }
 
 /** the performers' painted ghosts: their shadows on the tent and (old set) the sideshow banners */
-export const GHOST_TEXTURES = ['/assets/cast/ringmaster-ghost.webp', '/assets/cast/clown-ghost.webp', '/assets/cast/jester-ghost.webp', '/assets/cast/magician-ghost.webp']
+const GHOSTS = ['/assets/cast/ringmaster-ghost.webp', '/assets/cast/clown-ghost.webp', '/assets/cast/jester-ghost.webp', '/assets/cast/magician-ghost.webp']
+export const ghostTextures = () => GHOSTS.map(compactUrl)
 
 /** The outside of the big top, its flap, and the performers' shadows on it. */
 export function TentExterior() {
-  const maps = useLoader(THREE.TextureLoader, GHOST_TEXTURES)
+  const maps = useLoader(THREE.TextureLoader, ghostTextures())
   const res = useDisposable(() => {
     const uniforms = {
       uTime: { value: 0 },
@@ -1374,7 +1375,7 @@ function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
 
 /** Painted sideshow banners on their poles down both sides of the midway, moving in the wind. */
 export function SideshowBanners() {
-  const arts = useLoader(THREE.TextureLoader, GHOST_TEXTURES)
+  const arts = useLoader(THREE.TextureLoader, ghostTextures())
   const res = useDisposable(() => {
     const geo = new THREE.PlaneGeometry(3.2, 4.6, 8, 12)
     const mats = BANNERS.map((b) => {

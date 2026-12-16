@@ -1,5 +1,6 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
+import { compactUrl } from '../../lib/device'
 import { stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
 import { show } from '../show/state'
@@ -15,8 +16,7 @@ import { show } from '../show/state'
  * nothing recompiles at the door.
  */
 
-export const CURTAINS_URL = '/assets/inside/curtains.webp'
-const URL = CURTAINS_URL
+export const curtainsUrl = () => compactUrl('/assets/inside/curtains.webp')
 const COLS = 3
 const ROWS = 2
 const W = 9.5
@@ -91,7 +91,7 @@ const frag = /* glsl */ `
 `
 
 export function PrintedCurtains() {
-  const map = useLoader(THREE.TextureLoader, URL)
+  const map = useLoader(THREE.TextureLoader, curtainsUrl())
   const res = useDisposable(() => {
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 8

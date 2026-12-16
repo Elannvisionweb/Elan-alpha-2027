@@ -14,6 +14,7 @@ import { lure, lureNow } from './puddles'
 import { seesOutside } from './Zone'
 import { GROUND_Y } from './state'
 import { windy } from './wind'
+import { onEvictLanding } from '../../lib/evict'
 
 /*
  * The pro-nite stage, off to the left of the midway: a concert rig in the middle of a dead fair. A deck, box
@@ -378,6 +379,7 @@ const auraFrag = /* glsl */ `
 
 const RIG_URL = '/models/pronite-stage.glb'
 useGLTF.preload(RIG_URL)
+onEvictLanding(() => useGLTF.clear(RIG_URL))
 
 /** Where things fire from, in the world, filled in once the stage model has loaded (see `prepRig`). */
 export const stageFx = { launchers: [] as THREE.Vector3[] }

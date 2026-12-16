@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { FESTOON_C, FESTOON_GLSL, groundShared } from './Outside'
 import { GROUND_Y } from './state'
 import { LAYER } from './Zone'
+import { onEvictLanding } from '../../lib/evict'
 
 /*
  * The plaza's antique-brass inlays (scripts/blender/ground/build_ground.py, export_inlays.py): the thin border
@@ -19,6 +20,7 @@ import { LAYER } from './Zone'
 
 const URL = '/models/plaza-inlays.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 const vert = /* glsl */ `
   varying vec3 vW;

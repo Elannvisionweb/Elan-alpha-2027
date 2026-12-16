@@ -22,14 +22,22 @@ export default function Nav() {
   // on the home page the nav waits for the curtains to open; every other page shows it at once
   const visible = path !== '/' || phase === 'ready'
 
+  const items = () => root.current?.querySelectorAll('.nav__brand, .nav__links li, .sound, .nav__cta, .nav__burger') ?? []
+  // The items' start state, set at mount (they are hidden by CSS until the reveal, so nothing shows). GSAP's first
+  // touch of each element parses its transform and writes inline style before reading the next, a forced style
+  // recalc per item: ~14 of them, 130-270 ms on a 4x-throttled phone. Done here it lands under the loader; done at
+  // the reveal (as a staggered fromTo did) it landed as the curtains opened, the stage's first moving seconds.
+  useEffect(() => {
+    if (!prefersReducedMotion()) gsap.set(items(), { autoAlpha: 0, y: -18 })
+  }, [])
+
   useEffect(() => {
     if (!visible || !root.current) return
-    const items = root.current.querySelectorAll('.nav__brand, .nav__links li, .sound, .nav__cta, .nav__burger')
     if (prefersReducedMotion()) {
-      gsap.set(items, { autoAlpha: 1, y: 0 })
+      gsap.set(items(), { autoAlpha: 1, y: 0 })
       return
     }
-    gsap.fromTo(items, { autoAlpha: 0, y: -18 }, { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.05, overwrite: true })
+    gsap.to(items(), { autoAlpha: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.05, overwrite: true })
   }, [visible])
 
   // solid bar once the page has moved; a plain listener stays right however the page height changes

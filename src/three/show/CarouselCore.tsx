@@ -11,9 +11,11 @@ import { useDisposable } from '../useDisposable'
 import { LOOK, restyled } from '../look'
 import { show } from './state'
 import { PAL, mix, shade } from '../../lib/palette'
+import { onEvictLanding } from '../../lib/evict'
 
 const URL = '/models/carousel.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 /** restyled colours: the palette's roles in place of candy red, bone, brass and tungsten */
 const C = restyled

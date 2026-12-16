@@ -13,6 +13,7 @@ import { LAYER } from '../three/show/Zone'
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
 import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
+import { onEvictLanding } from '../lib/evict'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -495,6 +496,11 @@ let heldProps: THREE.Group | null = null
 let propsBuilt = false
 /** set once the warm-up has finished: entering then has nothing left to prepare */
 let warmed = false
+// a page that needs the memory (evict.ts) takes the player model back; the next visit warms the walk again
+onEvictLanding(() => {
+  useGLTF.clear(URL)
+  warmed = false
+})
 
 /**
  * The walk's yard and kiosks. Entering cold builds them all at once, as it always did; built ahead of the walk they
