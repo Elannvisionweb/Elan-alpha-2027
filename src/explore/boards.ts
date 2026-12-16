@@ -4,7 +4,6 @@ import { competitionCategories, competitionsIntro } from '../data/pages/competit
 import { eventKinds } from '../data/pages/events'
 import { sponsorsIntro } from '../data/pages/sponsors'
 import { workshops } from '../data/pages/workshops'
-import { zonalEvents, zonalsIntro, zonalsMeta } from '../data/pages/zonals'
 import { GROUND } from './world'
 
 /**
@@ -12,7 +11,7 @@ import { GROUND } from './world'
  * loops lives here; the screen's slides and the panel's text are read from the site's own data modules
  * (src/data/**), so changing a date, a prize or a poster updates the kiosk with no remodelling.
  */
-export type StationId = 'events' | 'competitions' | 'workshops' | 'zonals' | 'stay' | 'sponsors'
+export type StationId = 'events' | 'competitions' | 'workshops' | 'stay' | 'sponsors'
 
 /** one screen of a kiosk's loop */
 export interface Slide {
@@ -58,11 +57,6 @@ const competitions: Slide[] = [
 
 const workshopSlides: Slide[] = workshops.map((w) => ({ kicker: w.domain, title: w.title, sub: `${w.dates} · ${w.venue}`, img: w.poster.src }))
 
-const zonals: Slide[] = [
-  { kicker: 'North Zonal · 1 Nov', title: `${zonalsMeta.totalPrizeLabel} prize pool`, sub: clip(zonalsMeta.prizeNote, 110), img: zonalsIntro.art.src },
-  ...zonalEvents.map((z) => ({ kicker: `${z.category} · ${z.prizePool}`, title: z.name, sub: clip(z.description, 110), img: z.image })),
-]
-
 const stay: Slide[] = [
   { kicker: 'Campus stay', title: `${generalInfo.charges.price} a night`, sub: clip(generalInfo.charges.text, 130) },
   ...inclusions.map((i) => ({ kicker: 'Included', title: i.title, sub: clip(i.text, 110) })),
@@ -81,7 +75,6 @@ export const BOARDS: Board[] = [
   { id: 'competitions', x: 22.2, z: 130.7, yaw: -0.3, sign: 'Competitions', prompt: 'View competitions', accent: '#ffb35c', slides: competitions },
   { id: 'events', x: -39, z: 118, yaw: 0.6, sign: 'Events', prompt: 'See the events', accent: '#ff5d7a', slides: events },
   { id: 'workshops', x: 34, z: 118, yaw: -0.55, sign: 'Workshops', prompt: 'See the workshops', accent: '#6fe3d0', slides: workshopSlides },
-  { id: 'zonals', x: 46, z: 160, yaw: -0.7, sign: 'Zonals', prompt: 'See the zonals', accent: '#c8a8ff', slides: zonals },
   { id: 'stay', x: -50, z: 166, yaw: 0.7, sign: 'Stay', prompt: 'Plan your stay', accent: '#ffd36a', slides: stay },
   { id: 'sponsors', x: 62, z: 104, yaw: -0.85, sign: 'Sponsors', prompt: 'Meet the patrons', accent: '#8fb8ff', slides: sponsors },
 ]

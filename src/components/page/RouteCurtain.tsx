@@ -64,12 +64,11 @@ export default function RouteCurtain({ prepare }: { prepare?: (to: string) => Pr
 const LABELS: Record<string, string> = {
   '/': 'Back to the big top',
   '/events': 'The programme',
-  '/zonals': 'Spin the wheel',
   '/competitions': 'Enter the ring',
   '/workshops': 'The apprentice hall',
   '/accommodation': 'Stay the night',
   '/sponsors': 'Our patrons',
-  '/contact': 'Find us after dark',
+  '/contact': 'Deal us in',
   '/campus-map': 'Finding your way',
 }
 const labelFor = (to: string) => LABELS[to] ?? 'This way…'

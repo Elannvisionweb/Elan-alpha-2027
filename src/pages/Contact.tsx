@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { fest } from '../data/fest'
 import { domains, type Domain, type Head } from '../data/pages/about'
-import { contactIntro, inboxes, zonalDesk } from '../data/pages/contact'
+import { contactIntro, inboxes } from '../data/pages/contact'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
 import { setupContactMotion } from './contactMotion'
@@ -145,11 +145,11 @@ function Hero() {
 /* ───────────── the lines ───────────── */
 
 function Lines() {
-  const pips = ['♠', '♥', '♣']
+  const pips = ['♠', '♥']
   return (
     <section className="ctlines" aria-labelledby="ctlines-title">
       <div className="wrap">
-        <Head id="ctlines-title" kicker="Reach us" title="Write or Call" lede="One inbox for everything, one for zonals, and a desk that picks up the phone." />
+        <Head id="ctlines-title" kicker="Reach us" title="Write to Us" lede="One inbox for everything, one for outreach and collaborations." />
         <ul className="ctlines__grid">
           {inboxes.map((q, i) => (
             <li key={q.email} className="ctline" data-pip={pips[i]}>
@@ -163,22 +163,6 @@ function Lines() {
               </a>
             </li>
           ))}
-          <li className="ctline ctline--desk" data-pip={pips[2]}>
-            <span className="ctline__pip" aria-hidden>
-              {pips[2]}
-            </span>
-            <p className="ctline__label">{zonalDesk.title}</p>
-            <ul className="ctline__people">
-              {zonalDesk.people.map((p) => (
-                <li key={p.tel}>
-                  <a href={`tel:${p.tel}`}>
-                    <span>{p.name}</span>
-                    <b>{p.phone}</b>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </li>
         </ul>
       </div>
     </section>

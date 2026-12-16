@@ -301,8 +301,10 @@
 }
 .ctlines__grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: clamp(14px, 2vw, 28px);
+  max-width: 980px;
+  margin-inline: auto;
   margin-top: clamp(32px, 4vw, 56px);
 }
 .ctline {
@@ -375,35 +377,6 @@
   line-height: 1;
   color: color-mix(in srgb, #b07cff 10%, transparent);
   pointer-events: none;
-}
-.ctline__people {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  align-self: end;
-  gap: 0.4rem;
-  margin-top: 0.2rem;
-}
-.ctline__people a {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.5rem 0;
-  border-bottom: 1px dashed var(--hair);
-  transition: color 0.3s;
-}
-.ctline__people a:hover {
-  color: var(--gold-lit);
-}
-.ctline__people span {
-  font-family: var(--f-display);
-  font-size: var(--t-lg);
-}
-.ctline__people b {
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-  white-space: nowrap;
 }
 
 /* ═════════════ the company ═════════════ */

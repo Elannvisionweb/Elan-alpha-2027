@@ -1,6 +1,6 @@
 import { fest } from '../fest'
 import type { PageIntro } from './types'
-import { zonalContacts, zonalsEmail } from './zonals'
+import { zonalsEmail } from './zonals'
 
 /** CONTACT — emails, phone numbers and names from the fest's current site. */
 export const contactIntro: PageIntro = {
@@ -14,7 +14,5 @@ export const contactIntro: PageIntro = {
 
 export const inboxes = [
   { label: 'General & business queries', email: fest.contactEmail },
-  { label: 'Zonals & outreach', email: zonalsEmail },
+  { label: 'Outreach & collaborations', email: zonalsEmail },
 ]
-
-export const zonalDesk = { title: 'Zonal Eliminations desk', people: zonalContacts }

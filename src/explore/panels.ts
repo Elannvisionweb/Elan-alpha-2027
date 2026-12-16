@@ -4,7 +4,6 @@ import { competitionCategories, competitions, competitionsIntro } from '../data/
 import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
 import { sponsorsIntro, sponsorTiers } from '../data/pages/sponsors'
 import { workshops, workshopsIntro } from '../data/pages/workshops'
-import { zonalEvents, zonalsIntro, zonalsMeta } from '../data/pages/zonals'
 import type { StationId } from './boards'
 
 /**
@@ -80,19 +79,6 @@ const builders: Record<StationId, () => PanelContent> = {
       items: [...w.highlights.slice(0, 3).map((h) => ({ text: h })), { text: w.venue, href: w.unstopUrl, hrefLabel: 'Register ↗' }],
     })),
     page: { to: '/workshops', label: 'Open the workshops page' },
-  }),
-  zonals: () => ({
-    kicker: kicker('North Zonal · 1 Nov'),
-    title: zonalsIntro.title,
-    script: zonalsIntro.script,
-    lede: `${zonalsMeta.totalPrizeLabel} in prizes. ${zonalsMeta.prizeNote}.`,
-    cards: zonalEvents.map((z) => ({
-      title: z.name,
-      sub: `${z.category} · ${z.prizePool}`,
-      body: first(z.description, 150),
-      items: [{ text: `${z.date} · ${z.contact.name}`, href: z.unstopUrl, hrefLabel: 'Register ↗' }],
-    })),
-    page: { to: '/zonals', label: 'Open the zonals page' },
   }),
   stay: () => ({
     kicker: kicker('Campus Stay'),

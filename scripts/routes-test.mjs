@@ -13,7 +13,6 @@ const browser = await chromium.launch({ executablePath: exe, headless: true, arg
 
 const ROUTES = [
   ['/events', 'The Programme'],
-  ['/zonals', 'Zonal Eliminations'],
   ['/competitions', 'The Stage Is Yours'],
   ['/workshops', 'The Apprentice Hall'],
   ['/accommodation', 'Accommodation'],
@@ -155,7 +154,7 @@ for (const [label, viewport, extra] of [
   await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
   const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
   ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
-  ok(home.bill === 7, `home: "Choose your act" lists ${home.bill} pages`)
+  ok(home.bill === 6, `home: "Choose your act" lists ${home.bill} pages`)
   await p.waitForTimeout(800)
   await p.screenshot({ path: path.join(out, 'home-ready.png') })
   // go via the home bill to /workshops: leave the hero the way a visitor does (the last scene, then one more notch)

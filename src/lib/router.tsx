@@ -20,7 +20,7 @@ export function setNavigationGuard(fn: ((to: string) => Promise<void>) | null) {
 const normalise = (p: string) => (p.length > 1 && p.endsWith('/') ? p.slice(0, -1) : p) || '/'
 
 /** pages that were folded into another: old links land on the new one (About lives on Contact now) */
-const MOVED: Record<string, string> = { '/about': '/contact' }
+const MOVED: Record<string, string> = { '/about': '/contact', '/zonals': '/competitions' }
 const resolve = (p: string) => MOVED[p] ?? p
 /** rewrite a moved page's URL in place, so the address bar and history show where you really are */
 function fixMovedUrl() {

@@ -6,7 +6,6 @@ import { eventsIntro } from '../data/pages/events'
 import { sponsorsIntro } from '../data/pages/sponsors'
 import type { PageIntro } from '../data/pages/types'
 import { workshopsIntro } from '../data/pages/workshops'
-import { zonalsIntro } from '../data/pages/zonals'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, revealChars, useGSAP } from '../lib/motion'
 import { Link } from '../lib/router'
@@ -14,7 +13,6 @@ import './programme.css'
 
 const BILL: { to: string; intro: PageIntro }[] = [
   { to: '/events', intro: eventsIntro },
-  { to: '/zonals', intro: zonalsIntro },
   { to: '/competitions', intro: competitionsIntro },
   { to: '/workshops', intro: workshopsIntro },
   { to: '/accommodation', intro: accommodationIntro },

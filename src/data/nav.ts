@@ -14,7 +14,6 @@ export interface Route {
 export const ROUTES: Route[] = [
   { path: '/', label: 'Home', title: 'Elan & nVision · The Evil Circus', inNav: false },
   { path: '/events', label: 'Events', title: 'Events · Elan & nVision', inNav: true },
-  { path: '/zonals', label: 'Zonals', title: 'Zonal Eliminations · Elan & nVision', inNav: true },
   { path: '/competitions', label: 'Competitions', title: 'Competitions · Elan & nVision', inNav: true },
   { path: '/workshops', label: 'Workshops', title: 'Workshops · Elan & nVision', inNav: true },
   { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · Elan & nVision', inNav: true },

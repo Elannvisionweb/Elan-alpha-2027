@@ -11,7 +11,7 @@ const [base = 'http://localhost:5188', out = 'shots/booths', only] = process.arg
 fs.mkdirSync(out, { recursive: true })
 const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find((p) => fs.existsSync(p))
 const browser = await chromium.launch({ executablePath: exe, headless: true })
-const ROUTES = (only ? only.split(',') : ['about', 'events', 'zonals', 'competitions', 'workshops', 'accommodation', 'sponsors', 'contact']).map((r) => '/' + r)
+const ROUTES = (only ? only.split(',') : ['events', 'competitions', 'workshops', 'accommodation', 'sponsors', 'contact']).map((r) => '/' + r)
 const SIZES = [
   ['1440', { width: 1440, height: 900 }, {}],
   ['390', { width: 390, height: 844 }, { isMobile: true, hasTouch: true, deviceScaleFactor: 1 }],
