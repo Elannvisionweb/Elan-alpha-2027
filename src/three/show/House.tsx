@@ -9,6 +9,7 @@ import { PAL, mix, shade } from '../../lib/palette'
 import { LANDING_R } from './layout'
 import { rakeY, show, TENT_R } from './state'
 import { eyesOf, Ghosts, softened, type GhostFigure } from './Ghosts'
+import { onEvictLanding } from '../../lib/evict'
 
 const URL = '/models/audience.glb'
 /** dev-only A/B for frame-time checks: `?house=crowd` (the old instanced crowd) or `?house=empty` */
@@ -24,6 +25,7 @@ const vec3Of = (hex: string, k = 1) => {
 /** the silhouette house's clothes: near-black, with the palette's roles showing faintly through */
 const CLOTH = [shade(PAL.bg, 1), shade(PAL.curtain, 0.35), shade(PAL.signal, 0.25), shade(PAL.metal, 0.3), shade(PAL.surface, 0.9), shade(PAL.fill, 0.18), shade(mix(PAL.curtain, PAL.surface, 0.5), 0.5)].map((c) => vec3Of(c))
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 /**
  * the figures, as modelled in scripts/blender/audience.py; the neck is where each head turns. Fest night is a

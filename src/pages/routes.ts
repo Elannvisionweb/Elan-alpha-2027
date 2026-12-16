@@ -7,7 +7,6 @@ import { lazy, type ComponentType } from 'react'
  */
 const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/': () => import('./Home'),
-  '/about': () => import('./About'),
   '/events': () => import('./EventsPage'),
   '/zonals': () => import('./Zonals'),
   '/competitions': () => import('./Competitions'),

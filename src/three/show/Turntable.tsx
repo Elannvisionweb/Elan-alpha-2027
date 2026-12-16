@@ -156,8 +156,10 @@ function mergeAll(geos: THREE.BufferGeometry[]) {
  * carousel at the centre; outside it, trodden earth over painted risers and a sagging rope on iron posts.
  * The inner disc and the first step turn with the performers; the outer steps hold still.
  */
+export const TURNTABLE_AO = '/assets/stage/turntable-ao.webp'
+
 export function Turntable({ shadows, fine = true, hiRes = true }: { shadows: boolean; reflect?: boolean; fine?: boolean; hiRes?: boolean }) {
-  const tableAo = useLoader(THREE.TextureLoader, '/assets/stage/turntable-ao.webp')
+  const tableAo = useLoader(THREE.TextureLoader, TURNTABLE_AO)
 
   const res = useDisposable(() => {
     const marks = showCards.map((card, i) => ({ angle: ANGLES[i], suit: card.suit as Suit }))

@@ -28,6 +28,9 @@ export default function DarkRoom() {
   const root = useRef<HTMLElement>(null)
   const room = useRef<HTMLDivElement>(null)
   const visitor = useRef<HTMLImageElement>(null)
+  const torch = useRef<HTMLDivElement>(null)
+  const lit = useRef<HTMLDivElement>(null)
+  const beam = useRef<HTMLDivElement>(null)
 
   useGSAP(
     () => {
@@ -40,19 +43,42 @@ export default function DarkRoom() {
 
   useEffect(() => {
     const el = room.current
-    if (!el) return
+    const tw = torch.current
+    const lw = lit.current
+    const bm = beam.current
+    if (!el || !tw || !lw || !bm) return
+    const fine = window.matchMedia('(pointer: fine)').matches
+    // The light is a pre-masked circle (and a pre-drawn glow) slid and breathed with transforms; the lit wall inside
+    // the circle is counter-transformed so it stays put. Nothing repaints as the torch moves or flickers. (It used to
+    // move the centre of a room-sized mask through custom properties: a full repaint of the lit wall every frame,
+    // even with the mouse still, because the flicker changed the radius.)
+    const R = fine ? 200 : 150 // radius at full strength; the breathing scales it to 0.93..0.99 of this
+    const B = R * 1.4 // the glow reaches 1.4 × the light
+    tw.style.width = tw.style.height = `${2 * R}px`
+    bm.style.width = bm.style.height = `${2 * B}px`
+    const fit = new ResizeObserver(() => {
+      lw.style.width = `${el.clientWidth}px`
+      lw.style.height = `${el.clientHeight}px`
+    })
+    fit.observe(el)
+    const pos = { x: el.clientWidth * 0.5, y: el.clientHeight * 0.45 }
     const lag = prefersReducedMotion() ? 0.01 : 0.35
-    const set = (k: string) => gsap.quickTo(el, k, { duration: lag, ease: 'power3' })
-    const toX = set('--x')
-    const toY = set('--y')
-    gsap.set(el, { '--x': el.clientWidth * 0.5, '--y': el.clientHeight * 0.45 })
+    const toX = gsap.quickTo(pos, 'x', { duration: lag, ease: 'power3' })
+    const toY = gsap.quickTo(pos, 'y', { duration: lag, ease: 'power3' })
+    const place = (s: number) => {
+      const x = pos.x.toFixed(1)
+      const y = pos.y.toFixed(1)
+      tw.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s}) translate3d(${-R}px, ${-R}px, 0)`
+      lw.style.transform = `translate3d(${R}px, ${R}px, 0) scale(${1 / s}) translate3d(${-x}px, ${-y}px, 0)`
+      bm.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${s}) translate3d(${-B}px, ${-B}px, 0)`
+    }
+    place(0.96)
 
     let lastMove = performance.now()
     let px = 0
     let py = 0
     let shown = false
     let wander = 0
-    const fine = window.matchMedia('(pointer: fine)').matches
 
     const aim = (x: number, y: number) => {
       if (Math.hypot(x - px, y - py) > 24) {
@@ -84,7 +110,7 @@ export default function DarkRoom() {
       if (!active) return
       const t = performance.now() / 1000
       const flick = Math.random() < 0.02 ? 0.82 : 1
-      el.style.setProperty('--r', `${(fine ? 200 : 150) * (0.96 + Math.sin(t * 3.1) * 0.03) * flick}px`)
+      place((0.96 + Math.sin(t * 3.1) * 0.03) * flick)
       if (!fine && performance.now() - wander > 2500) {
         aim(el.clientWidth * (0.5 + Math.sin(t * 0.37) * 0.36), el.clientHeight * (0.48 + Math.sin(t * 0.53 + 1) * 0.3))
       }
@@ -101,14 +127,15 @@ export default function DarkRoom() {
     el.addEventListener('pointerdown', onMove, { passive: true })
     return () => {
       io.disconnect()
+      fit.disconnect()
       gsap.ticker.remove(tick)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerdown', onMove)
     }
   }, [])
 
-  const wall = (lit: boolean) => (
-    <div className={`dark__wall ${lit ? 'is-lit' : ''}`} aria-hidden>
+  const wall = (isLit: boolean) => (
+    <div className={`dark__wall ${isLit ? 'is-lit' : ''}`} aria-hidden ref={isLit ? lit : undefined}>
       {PINNED.map((p) => (
         <img
           key={p.src}
@@ -140,8 +167,10 @@ export default function DarkRoom() {
       <div className="dark__sticky">
         <div ref={room} className="dark__room" data-cursor="torch">
           {wall(false)}
-          {wall(true)}
-          <div className="dark__beam" aria-hidden />
+          <div ref={torch} className="dark__torch" aria-hidden>
+            {wall(true)}
+          </div>
+          <div ref={beam} className="dark__beam" aria-hidden />
           <img ref={visitor} className="dark__visitor" src="/assets/watcher-face.webp" alt="" decoding="async" aria-hidden />
         </div>
         <div className="wrap dark__head">

@@ -12,12 +12,11 @@ const exe = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Progra
 const browser = await chromium.launch({ executablePath: exe, headless: true, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 
 const ROUTES = [
-  ['/about', 'Behind the Curtain'],
   ['/events', 'The Programme'],
   ['/zonals', 'Zonal Eliminations'],
-  ['/competitions', 'Enter the Ring'],
+  ['/competitions', 'The Stage Is Yours'],
   ['/workshops', 'The Apprentice Hall'],
-  ['/accommodation', 'Rest Among Us'],
+  ['/accommodation', 'Accommodation'],
   ['/sponsors', 'Patrons of the Circus'],
   ['/contact', 'Find Us After Dark'],
 ]
@@ -109,8 +108,11 @@ for (const [label, viewport, extra] of [
 // in-app navigation: nav click → curtain → new page; events vs competitions distinct
 {
   const p = await newPage({ width: 1440, height: 900 })
+  // the old About page redirects to Contact, which carries the domains now
   await p.goto(base + '/about', { waitUntil: 'networkidle' })
   await p.waitForTimeout(800)
+  const moved = await p.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1')?.textContent, domains: document.querySelectorAll('.domains__list button').length }))
+  ok(moved.path === '/contact' && moved.h1 === 'Find Us After Dark' && moved.domains > 0, `/about redirects to /contact with the domains (${JSON.stringify(moved)})`)
   await p.click('.nav__links a[href="/events"]')
   await p.waitForTimeout(300)
   await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
@@ -119,28 +121,20 @@ for (const [label, viewport, extra] of [
   ok(ev.posters > 0 && ev.tickets === 0 && ev.schedule, `nav → /events: ${ev.posters} event cards, to-be-announced band ${ev.schedule}, no competition tickets`)
   await p.waitForTimeout(1200)
   await p.click('.nav__links a[href="/competitions"]')
-  await p.waitForFunction(() => location.pathname === '/competitions' && document.querySelector('h1')?.textContent === 'Enter the Ring', null, { timeout: 8000 })
+  await p.waitForFunction(() => location.pathname === '/competitions' && document.querySelector('h1')?.textContent?.trim() === 'The Stage Is Yours', null, { timeout: 8000 })
   await p.waitForTimeout(1400)
-  const cp = await p.evaluate(() => ({ posters: document.querySelectorAll('.ekind').length, tickets: document.querySelectorAll('.cticket').length, rings: document.querySelectorAll('.ring').length, y: scrollY, title: document.title }))
-  ok(cp.tickets === 10 && cp.posters === 0 && cp.rings === 3, `nav → /competitions: tickets ${cp.tickets}, rings ${cp.rings}, no event cards`)
+  const cp = await p.evaluate(() => ({ cards: document.querySelectorAll('.comp__in').length, posters: document.querySelectorAll('.ekind').length, y: scrollY, title: document.title }))
+  ok(cp.cards >= 13 && cp.posters === 0, `nav → /competitions: ${cp.cards} competition cards, no event cards`)
   ok(cp.y === 0, `nav → /competitions: starts at top (y=${cp.y})`)
   ok(cp.title === 'Competitions · Elan & nVision', `document.title "${cp.title}"`)
-  // filter + detail sheet
-  await p.evaluate(() => document.querySelector('.rings').scrollIntoView({ block: 'center' }))
-  await p.waitForTimeout(1600)
-  await p.click('.ring >> nth=0')
-  await p.waitForTimeout(900)
-  const n = await p.evaluate(() => document.querySelectorAll('.cticket').length)
-  ok(n === 4, `competition ring filter → ${n} tech tickets`)
-  await p.evaluate(() => document.querySelector('.board').scrollIntoView({ block: 'start' }))
-  await p.waitForTimeout(1600)
-  await p.click('.cticket .btn--ghost >> nth=0')
-  await p.waitForTimeout(700)
-  const dlg = await p.evaluate(() => ({ open: document.querySelector('dialog.playbill')?.open, title: document.getElementById('comp-sheet-title')?.textContent }))
-  ok(dlg.open && /Tech Competition 01/.test(dlg.title), `competition sheet opens: ${dlg.title}`)
-  await p.screenshot({ path: path.join(out, 'competition-sheet.png') })
-  await p.keyboard.press('Escape')
-  await p.waitForTimeout(400)
+  // an arena link in the hero jumps down to that arena
+  const arena = await p.$('a[data-arena]')
+  if (arena) {
+    await arena.click()
+    await p.waitForTimeout(1800)
+    const y = await p.evaluate(() => scrollY)
+    ok(y > 200, `competitions arena link scrolls down (y=${Math.round(y)})`)
+  } else ok(false, 'competitions: arena links present')
   // back button
   await p.goBack()
   await p.waitForFunction(() => location.pathname === '/events', null, { timeout: 5000 })
@@ -161,7 +155,7 @@ for (const [label, viewport, extra] of [
   await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
   const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
   ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
-  ok(home.bill === 8, `home: "Choose your act" lists ${home.bill} pages`)
+  ok(home.bill === 7, `home: "Choose your act" lists ${home.bill} pages`)
   await p.waitForTimeout(800)
   await p.screenshot({ path: path.join(out, 'home-ready.png') })
   // go via the home bill to /workshops: leave the hero the way a visitor does (the last scene, then one more notch)
@@ -226,8 +220,8 @@ for (const [label, viewport, extra] of [
     const det = await p.evaluate(() => document.querySelector('.cmap__details h2')?.textContent)
     ok(/lecture hall/i.test(det ?? ''), `campus search → details "${det}"`)
     await p.screenshot({ path: path.join(out, 'desktop-campus-map-selected.png') })
-    await p.click('.nav__links a[href="/about"]')
-    await p.waitForFunction(() => location.pathname === '/about' && document.querySelector('h1')?.textContent === 'Behind the Curtain', null, { timeout: 8000 })
+    await p.click('.nav__links a[href="/contact"]')
+    await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 8000 })
     await p.waitForTimeout(1200)
     const left = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), locked: document.documentElement.classList.contains('is-locked'), open: document.documentElement.classList.contains('campus-map-open') }))
     ok(!left.canvas && !left.locked && !left.open, `leaving /campus-map: canvas released, scroll unlocked (${JSON.stringify(left)})`)
@@ -248,17 +242,17 @@ for (const [label, viewport, extra] of [
   await p.waitForFunction(() => location.pathname === '/accommodation', null, { timeout: 8000 })
   await p.waitForTimeout(1500)
   const m = await p.evaluate(() => ({ menuHidden: document.getElementById('menu').hidden, h1: document.querySelector('h1')?.textContent }))
-  ok(m.menuHidden && m.h1 === 'Rest Among Us', `mobile menu → /accommodation, menu closed (${m.h1})`)
+  ok(m.menuHidden && m.h1 === 'Accommodation', `mobile menu → /accommodation, menu closed (${m.h1})`)
   await p.context().close()
 }
 
 // reduced motion: content visible without animation
 {
   const p = await newPage({ width: 1440, height: 900 }, { reducedMotion: 'reduce' })
-  await p.goto(base + '/about', { waitUntil: 'networkidle' })
+  await p.goto(base + '/workshops', { waitUntil: 'networkidle' })
   await p.waitForTimeout(500)
   const hidden = await p.evaluate(() => [...document.querySelectorAll('[data-reveal]')].filter((el) => +getComputedStyle(el).opacity < 0.05).length)
-  ok(hidden === 0, `reduced motion /about: ${hidden} hidden reveal targets`)
+  ok(hidden === 0, `reduced motion /workshops: ${hidden} hidden reveal targets`)
   await p.click('.nav__links a[href="/contact"]')
   await p.waitForFunction(() => location.pathname === '/contact' && document.querySelector('h1')?.textContent === 'Find Us After Dark', null, { timeout: 5000 })
   ok(true, 'reduced motion: navigation without the curtain')

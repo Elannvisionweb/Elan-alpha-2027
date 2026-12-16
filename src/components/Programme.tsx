@@ -1,5 +1,4 @@
 import { useRef } from 'react'
-import { aboutIntro } from '../data/pages/about'
 import { accommodationIntro } from '../data/pages/accommodation'
 import { competitionsIntro } from '../data/pages/competitions'
 import { contactIntro } from '../data/pages/contact'
@@ -14,7 +13,6 @@ import { Link } from '../lib/router'
 import './programme.css'
 
 const BILL: { to: string; intro: PageIntro }[] = [
-  { to: '/about', intro: aboutIntro },
   { to: '/events', intro: eventsIntro },
   { to: '/zonals', intro: zonalsIntro },
   { to: '/competitions', intro: competitionsIntro },

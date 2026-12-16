@@ -8,6 +8,7 @@ import { PAL, mix } from '../../lib/palette'
 import { stage } from '../../lib/store'
 import { GROUND_Y, OUT_Z, show } from './state'
 import { LAYER, seesOutside } from './Zone'
+import { onEvictLanding } from '../../lib/evict'
 
 /*
  * The road's fairground, from the user's Blender layout (scripts/blender/midway-export.py): a carousel, a
@@ -24,6 +25,7 @@ import { LAYER, seesOutside } from './Zone'
 
 const URL = '/models/midway.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 const MOON = new THREE.Vector3(355, 184, -411).sub(new THREE.Vector3(0, GROUND_Y + 2, OUT_Z)).normalize()
 const N_PTS = 8

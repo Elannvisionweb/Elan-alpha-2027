@@ -1,12 +1,12 @@
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
-import { prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
+import { detectQuality, prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
 import { Curtains, createVelvet } from './Curtains'
 import { MidwayCurtain } from './show/MidwayCurtain'
 import { GroundFog } from './GroundFog'
@@ -48,6 +48,19 @@ import { ScanPitch } from './show/PaintedBanner'
 import { InsideShow } from './inside/InsideShow'
 import { useDisposable } from './useDisposable'
 import { LOOK, restyleScene, restyled } from './look'
+import { showCards } from '../data/pages/show'
+import { VELVET_TEXTURES } from './show/BigTop'
+import { TURNTABLE_AO } from './show/Turntable'
+import { CAROUSEL_AO } from './show/CarouselCore'
+import { balancerTextures } from './show/Balancer'
+import { aerialistTextures } from './show/Aerialist'
+import { trapezeTextures } from './show/Trapeze'
+import { bannerTextures } from './show/PaintedBanner'
+import { curtainsUrl } from './inside/PrintedCurtains'
+import { ghostTextures, plazaTextures } from './show/Outside'
+import { PRONITE_LOGO } from './show/Pronite'
+import { BRASS_TEXTURES } from './show/PlazaInlays'
+import { onEvictLanding } from '../lib/evict'
 
 /** `?capture` keeps the drawing buffer so automated screenshots include the canvas */
 const CAPTURE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture')
@@ -66,7 +79,39 @@ const WARM_LAYER = 31
 /** milliseconds of warming work per frame, so the loader keeps animating smoothly */
 const WARM_BUDGET = 6
 
-useEnvironment.preload({ files: '/hdri/circus_arena_1k.hdr' })
+/**
+ * The arena HDR, for image-based light only (it is never seen as a background). The 512 cut (scripts/hdr-half.mjs) is
+ * a quarter of the 1k's bytes (417 KB against 1.6 MB, and Cloudflare sends .hdr uncompressed) and three.js filters a
+ * 128 PMREM cube from it instead of 256: about a quarter of the GGX work that held up the warm-up by ~1.2 s.
+ */
+const ENV_HDR = '/hdri/circus_arena_512.hdr'
+useEnvironment.preload({ files: ENV_HDR })
+
+/**
+ * Every texture the stage suspends on, requested the moment this chunk loads, beside the models' useGLTF.preload.
+ * React renders a suspended tree one component per pass, so each texture used to be asked for only once the one
+ * before it had arrived: nine round trips in a row, ~3.5 s on a fast line before the warm-up could even start, and
+ * far more on a phone network. Each list is the component's own (same keys), so every useLoader reads the cache.
+ * Only what this look and road set mount: SKIP / BLEND_ROAD / restyled decide as World does.
+ */
+function preloadStageTextures() {
+  if (typeof window === 'undefined' || !restyled) return
+  const hiRes = detectQuality() === 'high'
+  const lists: (string | string[])[] = [VELVET_TEXTURES, TURNTABLE_AO, CAROUSEL_AO]
+  for (const { performer } of showCards)
+    lists.push(performer === 'clown' ? balancerTextures(hiRes) : performer === 'jester' ? aerialistTextures(hiRes) : performer === 'magician' ? trapezeTextures(hiRes) : bannerTextures(performer, hiRes))
+  if (!SKIP.has('inside')) lists.push(curtainsUrl())
+  if (!SKIP.has('tent')) lists.push(ghostTextures())
+  if (!SKIP.has('stage')) lists.push(PRONITE_LOGO)
+  if (!SKIP.has('avenue') && PLAZA_GROUND) lists.push(plazaTextures())
+  if (!SKIP.has('inlays') && PLAZA_GROUND) lists.push(BRASS_TEXTURES)
+  for (const l of lists) if (l.length) useLoader.preload(THREE.TextureLoader, l)
+  onEvictLanding(() => {
+    for (const l of lists) if (l.length) useLoader.clear(THREE.TextureLoader, l)
+    useEnvironment.clear({ files: ENV_HDR })
+  })
+}
+preloadStageTextures()
 
 /**
  * Gets every shader and texture ready before the show is revealed, spread over many frames.
@@ -595,7 +640,7 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
       <pointLight position={[0, rakeY(54) + 5, 58]} color={LOOK.practical[1]} intensity={70 * LOOK.practical[2]} distance={20} decay={2} />
       {!SKIP.has('motes') && <Motes count={q.dust} />}
       {/* a real circus arena (CC0, Poly Haven), reflected in all the gilt and lacquer */}
-      <Environment files="/hdri/circus_arena_1k.hdr" environmentIntensity={LOOK.env} environmentRotation={[0, 2.2, 0]} />
+      <Environment files={ENV_HDR} environmentIntensity={LOOK.env} environmentRotation={[0, 2.2, 0]} />
     </>
   )
 }
@@ -633,8 +678,8 @@ function useFocusPull() {
   return dof
 }
 
-function Post({ quality }: { quality: Quality }) {
-  return quality === 'low' ? <LeanPost /> : <FullPost quality={quality} />
+function Post({ quality, bare }: { quality: Quality; bare: boolean }) {
+  return quality === 'low' ? <LeanPost bare={bare} /> : <FullPost quality={quality} />
 }
 
 /**
@@ -642,13 +687,13 @@ function Post({ quality }: { quality: Quality }) {
  * ~10 ms a frame on an integrated GPU, and that budget buys more spent on resolution: a sharp picture at the display's own pixels
  * reads better than a graded one stretched up from half of them.
  */
-function LeanPost() {
+function LeanPost({ bare }: { bare: boolean }) {
   return (
     <EffectComposer multisampling={0} enableNormalPass={false}>
       {/* crisp edges and lettering wherever the picture is drawn below the screen's own density */}
-      {!LEAN_OFF.has('nosharp') && <Sharpen amount={0.75} />}
+      {!bare && !LEAN_OFF.has('nosharp') && <Sharpen amount={0.75} />}
       {/* a small glow, so bulbs, neon and the sign read as light, not as flat white shapes */}
-      {!LEAN_OFF.has('nobloom') && <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />}
+      {!bare && !LEAN_OFF.has('nobloom') && <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />}
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
       {/* the grade's colour (no halation): per-pixel maths folded into the tone-mapping pass, so nearly free */}
       <HueSaturation saturation={LOOK.grade.sat} />
@@ -874,12 +919,15 @@ export default function StageScene({ quality, images, active, onReady, onContext
     return +Math.min(native, Math.max(floor, fit)).toFixed(2)
   })
   const post = FORCED_POST !== null ? FORCED_POST === '1' : q.post
+  // the last step down for the weakest GPUs: still missing 60fps at the resolution floor, the low tier's post chain
+  // drops its sharpen and glow (only that chain's own shader rebuilds; the scene's materials are untouched)
+  const [bare, setBare] = useState(false)
   // resolution changes reallocate render targets — never during the choreographed intro
   const tuning = useApp((s) => s.phase === 'ready')
 
-  const live = useRef({ dpr, post })
+  const live = useRef({ dpr, post, bare })
   useEffect(() => {
-    live.current = { dpr, post }
+    live.current = { dpr, post, bare }
   })
 
   // R3F deliberately loses the context when the canvas unmounts — that is not a GPU failure
@@ -907,7 +955,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
           gl.debug.checkShaderErrors = import.meta.env.DEV
           // clicks (the signpost) must reach both halves of the scene, whatever the camera is drawing
           state.raycaster.layers.enableAll()
-          if (import.meta.env.DEV) Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
+          if (import.meta.env.DEV) {
+            Object.assign((window as unknown as { __elan: object }).__elan ?? {}, { r3f: state })
+            // dev: __elan.exportScene() writes the 3D world out for Blender (scripts/blender/environment)
+            void import('../dev/sceneExport')
+          }
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault()
             if (mounted.current) onContextLost()
@@ -925,6 +977,10 @@ export default function StageScene({ quality, images, active, onReady, onContext
               const d = live.current.dpr
               if (d > floor + 0.04) {
                 setDpr(Math.max(floor, +(d - 0.15).toFixed(2)))
+                return true
+              }
+              if (quality === 'low' && post && !live.current.bare) {
+                setBare(true)
                 return true
               }
               return false
@@ -950,7 +1006,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
           <Warmup offscreen={post} />
           <ExploreWarm offscreen={post} />
         </Suspense>
-        {post && <Post quality={quality} />}
+        {post && <Post quality={quality} bare={bare} />}
         <ShareCamera />
         <ScanPitch />
       </Canvas>

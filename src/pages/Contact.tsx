@@ -1,21 +1,19 @@
 import { useRef } from 'react'
 import BoothHero from '../components/page/BoothHero'
+import Domains from '../components/page/Domains'
 import PageBody from '../components/page/PageBody'
-import TeamRoster from '../components/page/TeamRoster'
 import { fest } from '../data/fest'
-import { domains } from '../data/pages/about'
 import { contactIntro, inboxes, zonalDesk } from '../data/pages/contact'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, useGSAP } from '../lib/motion'
 import './contact.css'
 
-const headCount = domains.reduce((n, d) => n + d.heads.length, 0)
-
 /**
- * Contact is the midway's exchange: a switchboard on a night desk. Every inbox
- * and phone is a line with its own lamp and jack (the lamp lights when you reach
- * for it), the people on duty are brass name plates above, the address goes out
- * as a telegram, and the socials are the wires leaving the tent.
+ * About & Contact is the midway's exchange: a switchboard on a night desk. Every
+ * inbox and phone is a line with its own lamp and jack (the lamp lights when you
+ * reach for it); below it the company, domain by domain, dealt as a hand of
+ * cards; then the address goes out as a telegram, and the socials are the wires
+ * leaving the tent. (The old About page now redirects here.)
  */
 export default function Contact() {
   const lines = [
@@ -95,22 +93,8 @@ export default function Contact() {
           </div>
         </section>
 
-        <section className="duty" aria-labelledby="team-title">
-          <div className="wrap">
-            <header className="duty__head">
-              <p className="eyebrow" data-reveal="up">
-                The Company
-              </p>
-              <h2 id="team-title" className="duty__title display" data-reveal="chars">
-                Operators on Duty
-              </h2>
-            </header>
-            <p className="duty__lede" data-reveal="up">
-              Every vertical of the fest and the people who run it — {domains.length} domains, {headCount} heads. Reach out to whoever holds the card you need.
-            </p>
-            <TeamRoster />
-          </div>
-        </section>
+        {/* the company: pick a domain and its heads are dealt as a hand (this was the About page's) */}
+        <Domains />
 
         <section className="wire" aria-labelledby="find-title">
           <div className="wrap wire__grid">

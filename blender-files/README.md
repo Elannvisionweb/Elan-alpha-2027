@@ -47,3 +47,10 @@ The pro-nite stage, the Ferris wheel, the lamp posts, the fairground props on th
 skyline are all built in code (three.js) in `src/three/show/` (`Pronite.tsx`, `Fairground.tsx`, `Sideshow.tsx`), so they have no `.blend` file. The big
 top is built in code too (`Outside.tsx`, `BigTop.tsx`); `tent.blend` is an export of it, so editing the .blend
 does not change the site.
+
+## The whole world: D:\ELAN-world\elan-world.blend
+
+The landing, the walkable game and the inside of the big top, every prop in place, in one file (kept on D: because C: is
+nearly full). See `D:\ELAN-world\README.md`. Rebuilt by `scripts/blender/environment-capture.mjs` (captures the live
+scene from the dev server via `src/dev/sceneExport.ts`) and `scripts/blender/environment/build_env_blend.py`; edits go
+back out through `scripts/blender/environment/export_parts.py` (also embedded in the .blend).

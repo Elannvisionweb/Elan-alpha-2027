@@ -57,10 +57,13 @@ const ribbonVert = layerVert
 
 type Props = { id: PerformerId; index: number; angle: number; fine?: boolean; hiRes?: boolean }
 
+/** the silhouette and the cut layers, in the order the component reads them (the stage preloads the same list) */
+export const aerialistTextures = (hiRes: boolean) => ['/assets/cast/layers/aerialist/silhouette.webp', ...META.layers.map((l) => `/assets/cast/layers/aerialist/${l.name}-${hiRes ? 2048 : 1024}.webp`)]
+
 export function Aerialist({ id, index, angle, fine = true, hiRes = true }: Props) {
   const meta = META
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, ['/assets/cast/layers/aerialist/silhouette.webp', ...meta.layers.map((l) => `/assets/cast/layers/aerialist/${l.name}-${size}.webp`)])
+  const [sil, ...maps] = useLoader(THREE.TextureLoader, aerialistTextures(hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
 

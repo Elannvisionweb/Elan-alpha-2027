@@ -11,9 +11,11 @@ import { useDisposable } from '../useDisposable'
 import { LOOK, restyled } from '../look'
 import { show } from './state'
 import { PAL, mix, shade } from '../../lib/palette'
+import { onEvictLanding } from '../../lib/evict'
 
 const URL = '/models/carousel.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 /** restyled colours: the palette's roles in place of candy red, bone, brass and tungsten */
 const C = restyled
@@ -92,9 +94,11 @@ export const CAROUSEL_CANOPY = 5.6
  * scripts/blender/carousel.py) with its ambient occlusion baked in Cycles.
  * Only the geometry comes from the file: the materials are made here to match the rest of the stage.
  */
+export const CAROUSEL_AO = '/assets/stage/carousel-ao.webp'
+
 export function CarouselCore({ shadows, capture: live = true }: { shadows: boolean; capture?: boolean }) {
   const { scene } = useGLTF(URL)
-  const ao = useLoader(THREE.TextureLoader, '/assets/stage/carousel-ao.webp')
+  const ao = useLoader(THREE.TextureLoader, CAROUSEL_AO)
   const res = useDisposable(() => {
     // glTF UVs run top-down
     prepareAo(ao, false)

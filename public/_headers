@@ -1,18 +1,33 @@
+# Cloudflare Pages headers. Every rule a path matches applies; a header set by two rules is joined with a comma, so
+# each path gets its Cache-Control from exactly one rule below.
+
+# The build's own output (vite.config.ts assetsDir): JS, CSS, fonts and wasm, every name content-hashed, so a cached
+# copy can never be stale: keep it a year and never revalidate.
+/_app/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# public/ files keep the same name when they change (a re-exported model, a new poster). Browsers reuse them for a
+# day, then ask again in the background while showing the cached copy (a 304 costs no download when nothing
+# changed), so a redeploy reaches returning visitors within a day instead of a month or a year.
 /assets/*
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=31536000
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 
 /models/*
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 
 /hdri/*
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 
-/fonts/*
-  Cache-Control: public, max-age=31536000, immutable
-  Access-Control-Allow-Origin: *
+/campus-3d/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 
+/campus-data/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=604800
+
+/draco/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+# the page itself: always checked, so a deploy is picked up on the next visit
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
@@ -23,13 +38,7 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
-
-/campus-3d/*
-  Cache-Control: public, max-age=2592000, stale-while-revalidate=31536000
-
-/campus-data/*
-  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
-
-/draco/*
-  Cache-Control: public, max-age=31536000, immutable
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval' INLINE_SCRIPT_HASHES; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data:; media-src 'self' blob: data:; worker-src 'self' blob:; frame-src https://www.google.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests

@@ -30,7 +30,7 @@ export default function Domains() {
 
   const n = d.heads.length
   return (
-    <section className="page-section page-section--paper" aria-labelledby="domains-title">
+    <section className="page-section page-section--paper" id="domains" aria-labelledby="domains-title">
       <div className="wrap">
         <SectionHead id="domains-title" eyebrow={`${domains.length} Fest Verticals`} title="Domains & Leadership" lede="The company behind the show. Pick a domain to see who runs it." />
         <div className="domains">

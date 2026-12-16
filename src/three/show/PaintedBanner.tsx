@@ -307,9 +307,15 @@ export function PaintedBanner(props: Props) {
   return meta ? <Projection {...props} meta={meta} /> : null
 }
 
+/** a projected performer's silhouette and cut layers, in the order Projection reads them (the stage preloads the same list) */
+export const bannerTextures = (id: PerformerId, hiRes: boolean) => {
+  const meta = CAST[id]
+  return meta ? [`/assets/cast/layers/${id}/silhouette.webp`, ...meta.layers.map((l) => `/assets/cast/layers/${id}/${l.name}-${hiRes ? 2048 : 1024}.webp`)] : []
+}
+
 function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props & { meta: CastMeta }) {
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, [`/assets/cast/layers/${id}/silhouette.webp`, ...meta.layers.map((l) => `/assets/cast/layers/${id}/${l.name}-${size}.webp`)])
+  const [sil, ...maps] = useLoader(THREE.TextureLoader, bannerTextures(id, hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
   const side = meta.throwSide === 'left' ? -1 : 1

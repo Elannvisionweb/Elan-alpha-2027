@@ -11,6 +11,7 @@ import { createCampusGraph } from './lib/campusGraph'
 import { distanceToPolygon, pointInPolygon } from './lib/geometry2d'
 import { formatDistance, formatWalkTime, phraseFor } from './lib/guidance'
 import './campus-map.css'
+import { evictLanding, lowMemory } from '../lib/evict'
 
 // the 3D scene (three.js, R3F) is its own chunk, fetched once the campus data has arrived
 const CampusScene = lazy(() => import('./three/CampusScene'))
@@ -78,6 +79,10 @@ export default function CampusMapApp() {
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [webgl] = useState(() => hasWebGL())
+  // a phone or a 4 GB machine gives back the landing's 3D caches before the map takes its own (evict.ts)
+  useEffect(() => {
+    if (lowMemory()) evictLanding()
+  }, [])
   const [quality] = useState(() => detectQuality())
   const tier = qualitySettings[quality]
   const [selectedId, setSelectedId] = useState(null)

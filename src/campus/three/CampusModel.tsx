@@ -168,7 +168,8 @@ export default function CampusModel({ settings, lowPower, shadows, onStatus }) {
         })
       report('loading')
 
-      draco = new DRACOLoader().setDecoderPath(manifest.dracoDecoderPath || '/draco/').setDecoderConfig({ type: 'wasm' })
+      // WebAssembly is the decoder's default wherever it exists (setDecoderConfig is deprecated, gone in three r194)
+      draco = new DRACOLoader().setDecoderPath(manifest.dracoDecoderPath || '/draco/')
       const loader = new GLTFLoader().setDRACOLoader(draco)
       const load = (c, track) =>
         new Promise((resolve, reject) =>

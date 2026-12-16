@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { prefersReducedMotion } from '../../lib/device'
+import { compactTextures, compactUrl, prefersReducedMotion } from '../../lib/device'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { stage } from '../../lib/store'
 import { bulb } from '../dread'
@@ -216,9 +216,13 @@ function roofGeometry(r: number) {
   return g
 }
 
+/** the performers' painted ghosts: their shadows on the tent and (old set) the sideshow banners */
+const GHOSTS = ['/assets/cast/ringmaster-ghost.webp', '/assets/cast/clown-ghost.webp', '/assets/cast/jester-ghost.webp', '/assets/cast/magician-ghost.webp']
+export const ghostTextures = () => GHOSTS.map(compactUrl)
+
 /** The outside of the big top, its flap, and the performers' shadows on it. */
 export function TentExterior() {
-  const maps = useLoader(THREE.TextureLoader, ['/assets/cast/ringmaster-ghost.webp', '/assets/cast/clown-ghost.webp', '/assets/cast/jester-ghost.webp', '/assets/cast/magician-ghost.webp'])
+  const maps = useLoader(THREE.TextureLoader, ghostTextures())
   const res = useDisposable(() => {
     const uniforms = {
       uTime: { value: 0 },
@@ -900,23 +904,36 @@ export function glassBulbMaterial() {
   })
 }
 
-/** The lean ground material, lit each frame from the real lights that reach the avenue (see above). */
-/** the plaza's maps (scripts/blender/ground/pack_web.py): albedo, normal, ORM (ao, roughness, metallic) per set */
-function plazaMaps() {
-  const L = new THREE.TextureLoader()
-  const load = (set: string, kind: string, wrap: boolean) => {
-    const t = L.load(`/assets/ground/${set}_${kind}.webp`)
-    t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
-    t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
-    t.anisotropy = 8
-    return t
-  }
+/** the plaza's three texture sets: uniform prefix, file stem, whether the set tiles */
+const PLAZA_SETS = [['uPz', 'plaza', true], ['uPa', 'path', true], ['uMd', 'medallion', false]] as const
+const PLAZA_KINDS = [['A', 'albedo'], ['N', 'normal'], ['O', 'orm']] as const
+/** whether the ground is the plaza (it is, unless `?ground=std`): then the procedural dirt maps go unread */
+const PLAZA_LAID = PLAZA_GROUND && !STD_GROUND
+
+/**
+ * The plaza's maps (scripts/blender/ground/pack_web.py): albedo, normal, ORM (ao, roughness, metallic) per set, in
+ * PLAZA_SETS x PLAZA_KINDS order. Loaded through useLoader, so the stage's warm-up waits for them and uploads them
+ * under the loader instead of mid-intro; the stage preloads the same list. Phones and tablets get the 1k cut
+ * (scripts/ground-1k.mjs): 9 maps at 2048² are ~190 MB of GPU memory, at 1024² ~48 MB, and a third of the download.
+ */
+export const plazaTextures = () => {
+  const cut = compactTextures() ? '_1k' : ''
+  return PLAZA_SETS.flatMap(([, set]) => PLAZA_KINDS.map(([, kind]) => `/assets/ground/${set}_${kind}${cut}.webp`))
+}
+
+function plazaMaps(maps: THREE.Texture[]) {
   const out: Record<string, THREE.Texture> = {}
-  for (const [u, set, wrap] of [['uPz', 'plaza', true], ['uPa', 'path', true], ['uMd', 'medallion', false]] as const) {
-    out[`${u}A`] = load(set, 'albedo', wrap)
-    out[`${u}N`] = load(set, 'normal', wrap)
-    out[`${u}O`] = load(set, 'orm', wrap)
-  }
+  PLAZA_SETS.forEach(([u, , wrap], i) =>
+    PLAZA_KINDS.forEach(([k, kind], j) => {
+      const t = maps[i * PLAZA_KINDS.length + j]
+      t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
+      t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
+      t.anisotropy = 8
+      // cached across visits to the page: a new renderer uploads it with these settings either way
+      t.needsUpdate = true
+      out[`${u}${k}`] = t
+    }),
+  )
   return out
 }
 
@@ -957,7 +974,8 @@ export const FESTOON_C = new THREE.Color(1.0, 0.66, 0.36).multiplyScalar(2.4)
 /** the avenue ground's material, for things laid in it (the brass inlays) to share its lights */
 export const groundShared: { mat: THREE.ShaderMaterial | null } = { mat: null }
 
-function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: number }, opts: { detail: boolean; mirror: boolean }) {
+/** The lean ground material, lit each frame from the real lights that reach the avenue (see above). */
+function leanGround(tex: { map: THREE.Texture | null; rough: THREE.Texture | null; mean: number }, opts: { detail: boolean; mirror: boolean }, plaza?: Record<string, THREE.Texture>) {
   const defines: Record<string, string> = {}
   if (opts.detail && !PLAZA_GROUND) defines.DETAIL = ''
   if (opts.mirror) defines.MIRROR = ''
@@ -991,7 +1009,7 @@ function leanGround(tex: { map: THREE.Texture; rough: THREE.Texture; mean: numbe
   m.uniforms.uMap.value = tex.map
   m.uniforms.uRough.value = tex.rough
   if (PLAZA_GROUND) {
-    for (const [k, t] of Object.entries(plazaMaps())) m.uniforms[k] = { value: t }
+    for (const [k, t] of Object.entries(plaza ?? {})) m.uniforms[k] = { value: t }
     m.uniforms.uMed = { value: MEDALLIONS }
     // the stone is dark charcoal; the midway's night light is dim: lift it to read as aged grey
     m.uniforms.uGain = { value: 2.2 }
@@ -1080,10 +1098,13 @@ function useMirror(reflector: Reflector | null) {
 
 /** The midway: the ground, the festoons, their poles and the few real lights among the bulbs. */
 export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boolean; mirror?: boolean }) {
+  const plaza = useLoader(THREE.TextureLoader, PLAZA_LAID ? plazaTextures() : [])
   const res = useDisposable(() => {
-    const tex = groundTextures()
+    // with the plaza laid, the shader's PLAZA path replaces every value the dirt maps give (colour, roughness,
+    // relief), so they are not painted at all: about a second of canvas work under the loader, and two uploads
+    const tex = PLAZA_LAID ? { map: null, rough: null, mean: 1 } : groundTextures()
     const ground = new THREE.PlaneGeometry(110, AVENUE_END - TENT_R + 20)
-    const groundMat = STD_GROUND ? wetGround(weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })) : leanGround(tex, { detail, mirror })
+    const groundMat = STD_GROUND ? wetGround(weathered(new THREE.MeshStandardMaterial({ map: tex.map, roughnessMap: tex.rough, roughness: 1, metalness: 0, color: shade(PAL.metal, 0.5), envMapIntensity: 0.25 }), { scale: 1.6, mottle: 0.6, rough: 0.1 })) : leanGround(tex, { detail, mirror }, PLAZA_LAID ? plazaMaps(plaza) : undefined)
     // the puddles' mirror (high tier only): the ground itself is three's Reflector, so it hides itself while the
     // mirrored scene is drawn, then draws with the lean ground shader, which reads the reflection only in water
     let reflector: Reflector | null = null
@@ -1354,7 +1375,7 @@ function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
 
 /** Painted sideshow banners on their poles down both sides of the midway, moving in the wind. */
 export function SideshowBanners() {
-  const arts = useLoader(THREE.TextureLoader, ['/assets/cast/ringmaster-ghost.webp', '/assets/cast/clown-ghost.webp', '/assets/cast/jester-ghost.webp', '/assets/cast/magician-ghost.webp'])
+  const arts = useLoader(THREE.TextureLoader, ghostTextures())
   const res = useDisposable(() => {
     const geo = new THREE.PlaneGeometry(3.2, 4.6, 8, 12)
     const mats = BANNERS.map((b) => {

@@ -224,8 +224,10 @@ const STRANDS: [THREE.Vector3, THREE.Vector3, number][] = Array.from({ length: 1
   return [new THREE.Vector3(Math.sin(a) * 15.5, 25, Math.cos(a) * 15.5), new THREE.Vector3(Math.sin(a) * (TENT_R - 8), 27, Math.cos(a) * (TENT_R - 8)), 6] as [THREE.Vector3, THREE.Vector3, number]
 })
 
+export const VELVET_TEXTURES = ['/assets/stage/velvet-diffuse.webp', '/assets/stage/velvet-nor_gl.webp', '/assets/stage/velvet-rough.webp']
+
 export function BigTop({ bannerLeft, bannerRight, rich = true, banners = true }: { bannerLeft: THREE.Texture | null; bannerRight: THREE.Texture | null; rich?: boolean; banners?: boolean }) {
-  const velvet = useLoader(THREE.TextureLoader, ['/assets/stage/velvet-diffuse.webp', '/assets/stage/velvet-nor_gl.webp', '/assets/stage/velvet-rough.webp'])
+  const velvet = useLoader(THREE.TextureLoader, VELVET_TEXTURES)
   const res = useDisposable(() => {
     // unlit and unfogged: the light, the stains and the moonlit tears are painted in (see tentArt.ts)
     const wallMap = wallCanvas(GORES)

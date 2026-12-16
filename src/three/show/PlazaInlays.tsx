@@ -1,9 +1,11 @@
 import { useGLTF } from '@react-three/drei'
+import { useLoader } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { FESTOON_C, FESTOON_GLSL, groundShared } from './Outside'
 import { GROUND_Y } from './state'
 import { LAYER } from './Zone'
+import { onEvictLanding } from '../../lib/evict'
 
 /*
  * The plaza's antique-brass inlays (scripts/blender/ground/build_ground.py, export_inlays.py): the thin border
@@ -18,6 +20,7 @@ import { LAYER } from './Zone'
 
 const URL = '/models/plaza-inlays.glb'
 useGLTF.preload(URL)
+onEvictLanding(() => useGLTF.clear(URL))
 
 const vert = /* glsl */ `
   varying vec3 vW;
@@ -92,13 +95,16 @@ const frag = /* glsl */ `
   }
 `
 
-function brassMaterial() {
-  const L = new THREE.TextureLoader()
+/** the brass's albedo and ORM; loaded through useLoader so the stage's warm-up uploads them (the stage preloads them) */
+export const BRASS_TEXTURES = ['/assets/ground/brass_albedo.webp', '/assets/ground/brass_orm.webp']
+
+function brassMaterial([albedo, orm]: THREE.Texture[]) {
   const load = (kind: string) => {
-    const t = L.load(`/assets/ground/brass_${kind}.webp`)
+    const t = kind === 'albedo' ? albedo : orm
     t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.anisotropy = 4
+    t.needsUpdate = true
     return t
   }
   // the ground's light uniforms, shared by reference so its per-frame update lights these too
@@ -135,7 +141,8 @@ function brassMaterial() {
 
 export function PlazaInlays() {
   const { scene } = useGLTF(URL)
-  const mat = useMemo(() => brassMaterial(), [])
+  const brass = useLoader(THREE.TextureLoader, BRASS_TEXTURES)
+  const mat = useMemo(() => brassMaterial(brass), [brass])
   useLayoutEffect(() => {
     scene.traverse((o) => {
       const m = o as THREE.Mesh
