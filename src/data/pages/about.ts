@@ -20,9 +20,20 @@ export const themeNote = {
   text: 'A travelling circus that arrived one night and never quite left. Cracked porcelain, painted grins, a marquee that hums with the wrong kind of electricity.',
 }
 
+/** Where a head can be reached; each one, when set, lights the matching icon on their card. */
+export interface HeadLinks {
+  linkedin?: string
+  instagram?: string
+  /** dialable, e.g. '+91 98765 43210' */
+  phone?: string
+}
+
 export interface Head {
   name: string
   role: string
+  /** the designed card, /assets/contact/heads/<card>-{360,640}.webp */
+  card?: string
+  links?: HeadLinks
 }
 
 export interface Domain {
@@ -33,7 +44,18 @@ export interface Domain {
   heads: Head[]
 }
 
-const heads = (role: string, ...names: string[]): Head[] => names.map((name) => ({ name, role }))
+/**
+ * Names, roles and photos follow the designed head cards (/assets/contact/heads).
+ * Where the cards differ from the older roster they win, and the differences are
+ * flagged here:
+ *  - Sai Tejeswar's card reads Overall Coordinator (was Hospitality & Transport)
+ *  - Pavan Dev's card reads Hospi & Transport Head (was Infra & Security), so
+ *    Infra & Security has no card yet and shows the deck face down
+ *  - the third Sponsorship card is printed "Dhruv Goyal" under someone else's
+ *    photo; the roster's third Sponsorship head is Ameya Khonde (card: sponsorship-head)
+ *  - spellings on the cards: Amar Krishna, Krati Mandovra, P. Sai Manogna
+ */
+const head = (role: string, name: string, card: string, links?: HeadLinks): Head => ({ name, role, card, links })
 
 export const domains: Domain[] = [
   {
@@ -41,77 +63,77 @@ export const domains: Domain[] = [
     name: 'Overall Coordinators',
     tagline: 'Vision, Strategy & Festival Direction',
     description: 'Leading the overarching vision, administrative synergy, and seamless inter-domain execution of Elan & nVision.',
-    heads: heads('Overall Coordinator', 'Dhruv Goyal', 'Sai Midhun'),
+    heads: [head('Overall Coordinator', 'Dhruv Goyal', 'dhruv-goyal'), head('Overall Coordinator', 'Sai Midhun', 'sai-midhun'), head('Overall Coordinator', 'Sai Tejeswar', 'sai-tejeswar')],
   },
   {
     id: 'competitions',
     name: 'Competitions',
     tagline: 'National Arenas of Skill & Innovation',
     description: 'Curating national-level technical tournaments, cultural battles, robotics challenges, and high-stakes competitions.',
-    heads: heads('Competitions Head', 'Anushka Gupta', 'Gouresh Dusa'),
+    heads: [head('Competitions Head', 'Anushka Gupta', 'anushka-gupta'), head('Competitions Head', 'Gouresh Dusa', 'gouresh-dusa')],
   },
   {
     id: 'creatives',
     name: 'Creatives',
     tagline: 'Design Language, Artistry & Visual Identity',
     description: 'Crafting festival visual aesthetics, branding, campus decor, installations, and digital creative assets.',
-    heads: heads('Creatives Head', 'Aman Krishna Marandi'),
+    heads: [head('Creatives Head', 'Amar Krishna', 'amar-krishna')],
   },
   {
     id: 'events',
     name: 'Events',
     tagline: 'Flagship Showcases & Cultural Experiences',
     description: 'Orchestrating signature stage acts, pro-talks, workshops, literary exhibitions, and engaging cultural experiences.',
-    heads: heads('Events Head', 'G. Srihaas', 'Manogna Parvathareddy', 'K. Akhil'),
+    heads: [head('Events Head', 'G. Srihaas', 'g-srihaas'), head('Events Head', 'P. Sai Manogna', 'p-sai-manogna'), head('Events Head', 'K. Akhil', 'k-akhil')],
   },
   {
     id: 'finance-logistics',
     name: 'Finance & Logistics',
     tagline: 'Budgeting, Procurement & Strategic Operations',
     description: 'Managing multi-tier accounts, fiscal compliance, inventory logistics, and seamless infrastructure procurement.',
-    heads: heads('Finance & Logistics Head', 'Karthika Boddupally'),
+    heads: [head('Finance & Logistics Head', 'Karthika Boddupally', 'karthika-boddupally')],
   },
   {
     id: 'public-relations',
     name: 'Public Relations, Outreach & Multimedia',
     tagline: 'Public Diplomacy, Digital Media & Brand Reach',
     description: 'Amplifying festival presence across global institutions, media houses, cinematic video production, and social channels.',
-    heads: heads('PR, Outreach & Multimedia Head', 'Kruti Mandovra', 'Ansika Savireddy', 'Prashant Kumar'),
+    heads: [head('PR Head', 'Krati Mandovra', 'krati-mandovra'), head('Outreach Head', 'Ansika Savireddy', 'ansika-savireddy'), head('Multimedia Head', 'Prashant Kumar', 'prashant-kumar')],
   },
   {
     id: 'production-pronites',
     name: 'Production & Pronites',
     tagline: 'Mega Concerts, Sound Engineering & Stage Craft',
     description: 'Executing high-octane celebrity concert nights, arena sound design, lighting rigs, and professional artist hospitality.',
-    heads: heads('Production & Pronites Head', 'Shresth Kumar'),
+    heads: [head('Production & Pronites Head', 'Shresth Kumar', 'shresth-kumar')],
   },
   {
     id: 'sponsorship',
     name: 'Sponsorship',
     tagline: 'Corporate Alliances & Strategic Capital',
     description: 'Securing major industry partnerships, brand sponsorships, co-branding activations, and long-term benefactor relations.',
-    heads: heads('Sponsorship Head', 'Shreedhanvi Yadlapally', 'Ameya Khonde', 'Satya Chopra'),
+    heads: [head('Sponsorship Head', 'Shreedhanvi', 'shreedhanvi'), head('Sponsorship Head', 'Ameya Khonde', 'sponsorship-head'), head('Sponsorship Head', 'Satya Chopra', 'satya-chopra')],
   },
   {
     id: 'web',
     name: 'Web',
     tagline: 'Digital Architecture & Cyber Systems',
     description: 'Architecting the official web portals, ticketing workflows, interactive interfaces, and core digital systems.',
-    heads: heads('Web Head', 'Preetham'),
+    heads: [head('Web Head', 'Preetham', 'preetham')],
   },
   {
     id: 'hospitality-transport',
     name: 'Hospitality & Transport',
     tagline: 'Campus Welcome, Accommodation & Mobility',
     description: 'Ensuring guest comfort, hospitality lounges, transportation networks, campus reception, and 24/7 participant assistance.',
-    heads: heads('Hospitality & Transport Head', 'A. Sai Tejeswar Reddy', 'Charan Rongali'),
+    heads: [head('Hospitality & Transport Head', 'Charan Rongali', 'charan-rongali'), head('Hospitality & Transport Head', 'Pavan Dev', 'pavan-dev')],
   },
   {
     id: 'infra-security',
     name: 'Infra & Security',
     tagline: 'Campus Infrastructure, Power Grids & Security Protocols',
     description: 'Powering physical grounds, structural installations, rapid-response safety networks, power backup, and access control.',
-    heads: heads('Infra & Security Head', 'Pavan Dev'),
+    heads: [],
   },
 ]
 

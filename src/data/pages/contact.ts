@@ -1,5 +1,4 @@
 import { fest } from '../fest'
-import { domains } from './about'
 import type { PageIntro } from './types'
 import { zonalContacts, zonalsEmail } from './zonals'
 
@@ -19,6 +18,3 @@ export const inboxes = [
 ]
 
 export const zonalDesk = { title: 'Zonal Eliminations desk', people: zonalContacts }
-
-/** The people most often asked for, taken from the domains on the About page. */
-export const team = ['overall', 'sponsorship', 'public-relations'].flatMap((id) => domains.find((d) => d.id === id)?.heads ?? [])

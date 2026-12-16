@@ -81,7 +81,7 @@ for (const [label, viewport, extra] of [
     ok(!info.canvas, `${label} ${route}: no WebGL canvas`)
     ok(!info.boot, `${label} ${route}: boot backdrop removed`)
     ok(info.navVisible === 'visible', `${label} ${route}: nav visible`)
-    if (label === 'desktop') ok(info.current?.toLowerCase() === route.slice(1).toLowerCase() || (route === '/contact' && info.current === 'Contact'), `${label} ${route}: aria-current = ${info.current}`)
+    if (label === 'desktop') ok(info.current?.toLowerCase() === route.slice(1).toLowerCase() || (route === '/contact' && info.current === 'About & Contact'), `${label} ${route}: aria-current = ${info.current}`)
     ok(info.overflowX <= 1, `${label} ${route}: no horizontal overflow (${info.overflowX}px)`)
     await p.screenshot({ path: path.join(out, `${label}${route.replace('/', '-')}-top.png`) })
     // mid-page shot, then all the way down
@@ -111,7 +111,7 @@ for (const [label, viewport, extra] of [
   // the old About page redirects to Contact, which carries the domains now
   await p.goto(base + '/about', { waitUntil: 'networkidle' })
   await p.waitForTimeout(800)
-  const moved = await p.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1')?.textContent, domains: document.querySelectorAll('.domains__list button').length }))
+  const moved = await p.evaluate(() => ({ path: location.pathname, h1: document.querySelector('h1')?.textContent, domains: document.querySelectorAll('.cteam__tab').length }))
   ok(moved.path === '/contact' && moved.h1 === 'Find Us After Dark' && moved.domains > 0, `/about redirects to /contact with the domains (${JSON.stringify(moved)})`)
   await p.click('.nav__links a[href="/events"]')
   await p.waitForTimeout(300)
