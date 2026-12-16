@@ -48,9 +48,6 @@ export interface Domain {
  * Names, roles and photos follow the designed head cards (/assets/contact/heads).
  * Where the cards differ from the older roster they win, and the differences are
  * flagged here:
- *  - Sai Tejeswar's card reads Overall Coordinator (was Hospitality & Transport)
- *  - Pavan Dev's card reads Hospi & Transport Head (was Infra & Security), so
- *    Infra & Security has no card yet and shows the deck face down
  *  - the third Sponsorship card is printed "Dhruv Goyal" under someone else's
  *    photo; the roster's third Sponsorship head is Ameya Khonde (card: sponsorship-head)
  *  - spellings on the cards: Amar Krishna, Krati Mandovra, P. Sai Manogna
@@ -63,7 +60,7 @@ export const domains: Domain[] = [
     name: 'Overall Coordinators',
     tagline: 'Vision, Strategy & Festival Direction',
     description: 'Leading the overarching vision, administrative synergy, and seamless inter-domain execution of Elan & nVision.',
-    heads: [head('Overall Coordinator', 'Dhruv Goyal', 'dhruv-goyal'), head('Overall Coordinator', 'Sai Midhun', 'sai-midhun'), head('Overall Coordinator', 'Sai Tejeswar', 'sai-tejeswar')],
+    heads: [head('Overall Coordinator', 'Dhruv Goyal', 'dhruv-goyal'), head('Overall Coordinator', 'Sai Midhun', 'sai-midhun')],
   },
   {
     id: 'competitions',
@@ -126,14 +123,14 @@ export const domains: Domain[] = [
     name: 'Hospitality & Transport',
     tagline: 'Campus Welcome, Accommodation & Mobility',
     description: 'Ensuring guest comfort, hospitality lounges, transportation networks, campus reception, and 24/7 participant assistance.',
-    heads: [head('Hospitality & Transport Head', 'Charan Rongali', 'charan-rongali'), head('Hospitality & Transport Head', 'Pavan Dev', 'pavan-dev')],
+    heads: [head('Hospitality & Transport Head', 'Sai Tejeswar', 'sai-tejeswar'), head('Hospitality & Transport Head', 'Charan Rongali', 'charan-rongali')],
   },
   {
     id: 'infra-security',
     name: 'Infra & Security',
     tagline: 'Campus Infrastructure, Power Grids & Security Protocols',
     description: 'Powering physical grounds, structural installations, rapid-response safety networks, power backup, and access control.',
-    heads: [],
+    heads: [head('Infra & Security Head', 'Pavan Dev', 'pavan-dev')],
   },
 ]
 

@@ -60,7 +60,6 @@
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: translate 0.45s var(--ease-out), scale 0.45s var(--ease-out);
 }
 .ccard__flip {
   position: absolute;
@@ -122,12 +121,7 @@
 .ccard__hot--tel {
   left: 62.6%;
 }
-@media (hover: hover) and (pointer: fine) {
-  .ccard:hover .ccard__tilt {
-    translate: 0 -14px;
-    scale: 1.04;
-  }
-}
+/* the lift and lean on hover are GSAP's (contactMotion.ts tilt), on .ccard__tilt */
 
 /* ───────────── section heads ───────────── */
 .cthead {
@@ -463,28 +457,32 @@
   width: 100%;
   aspect-ratio: 515 / 51;
   border-radius: 3px;
-  transition: translate 0.35s var(--ease-out), filter 0.35s;
+  transition: filter 0.35s;
 }
+/* the shift on hover / when picked is on the images: GSAP owns the button's transform */
 .cteam__banner {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 0.35s;
+  transition: opacity 0.35s, translate 0.35s var(--ease-out);
 }
-.cteam__banner--on {
+.cteam__banner--red {
   opacity: 0;
 }
-.cteam__tab[aria-pressed='true'] .cteam__banner--on {
+.cteam__tab:hover .cteam__banner--red,
+.cteam__tab:focus-visible .cteam__banner--red,
+.cteam__tab[aria-pressed='true'] .cteam__banner--red {
   opacity: 1;
 }
 .cteam__tab[aria-pressed='true'] {
-  translate: 14px 0;
-  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--tungsten) 40%, transparent));
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--candy) 55%, transparent));
 }
-.cteam__tab:not([aria-pressed='true']):hover {
+.cteam__tab[aria-pressed='true'] .cteam__banner {
+  translate: 14px 0;
+}
+.cteam__tab:not([aria-pressed='true']):hover .cteam__banner {
   translate: 6px 0;
-  filter: brightness(1.25);
 }
 
 .cteam__panel {
@@ -755,10 +753,10 @@
     width: min(70vw, 300px);
     scroll-snap-align: start;
   }
-  .cteam__tab[aria-pressed='true'] {
+  .cteam__tab[aria-pressed='true'] .cteam__banner {
     translate: 0 -4px;
   }
-  .cteam__tab:not([aria-pressed='true']):hover {
+  .cteam__tab:not([aria-pressed='true']):hover .cteam__banner {
     translate: 0 0;
   }
 }
@@ -801,7 +799,6 @@ html[data-quality='low'] .ccard__back {
   .cthero__cue span {
     animation: none;
   }
-  .ccard__tilt,
   .cteam__tab,
   .cteam__banner,
   .ctsocials a {

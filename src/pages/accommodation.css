@@ -481,10 +481,10 @@
   border: 1px solid var(--hair);
   border-radius: 999px 999px 6px 6px;
   overflow: hidden;
-  transition: color 0.4s, border-color 0.4s, background-color 0.4s, translate 0.4s var(--ease-out);
+  transition: color 0.4s, border-color 0.4s, background-color 0.4s;
 }
+/* no lift on hover: GSAP deals these in, and it pins translate/rotate/scale inline */
 .anight:hover {
-  translate: 0 -4px;
   border-color: var(--hair-strong);
 }
 .anight.is-on {

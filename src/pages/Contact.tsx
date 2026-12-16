@@ -338,8 +338,9 @@ function Table() {
             onFocus={() => preload(x)}
           >
             <span className="sr-only">{x.name}</span>
-            <img className="cteam__banner cteam__banner--off" src={`${BANNERS}/${x.id}-off.webp`} alt="" width={515} height={51} />
-            <img className="cteam__banner cteam__banner--on" src={`${BANNERS}/${x.id}-on.webp`} alt="" width={515} height={51} loading="lazy" />
+            {/* gold at rest; red under the cursor and for the domain on the table */}
+            <img className="cteam__banner cteam__banner--gold" src={`${BANNERS}/${x.id}-gold.webp`} alt="" width={515} height={51} />
+            <img className="cteam__banner cteam__banner--red" src={`${BANNERS}/${x.id}-red.webp`} alt="" width={515} height={51} />
           </button>
         ))}
       </div>
@@ -360,7 +361,7 @@ function Table() {
           <ul className="cteam__hand" ref={hand} data-n={Math.max(n, 1)}>
             {n ? (
               d.heads.map((h, i) => (
-                <li key={h.name} className="cteam__slot" style={{ '--i': i - (n - 1) / 2 } as CSSProperties}>
+                <li key={h.name} className="cteam__slot" style={{ '--i': i - (n - 1) / 2, zIndex: 10 - Math.round(Math.abs(i - (n - 1) / 2) * 2) } as CSSProperties}>
                   <Card head={h} />
                 </li>
               ))
@@ -401,7 +402,7 @@ function Deck() {
       {domains.map((d) => (
         <section key={d.id} className="ctdeck__row" aria-label={d.name}>
           <header className="ctdeck__head">
-            <img src={`${BANNERS}/${d.id}-on.webp`} alt="" width={515} height={51} loading="lazy" />
+            <img src={`${BANNERS}/${d.id}-gold.webp`} alt="" width={515} height={51} loading="lazy" />
             <h3 className="sr-only">{d.name}</h3>
             <p>{d.tagline}</p>
           </header>

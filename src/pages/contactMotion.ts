@@ -54,6 +54,7 @@ export function setupContactMotion(root: HTMLElement) {
       const slots = all('.cthero__slot', sec)
       const cards = slots.map((s) => one('.ccard', s))
       const flips = slots.map((s) => one('.ccard__flip', s))
+      const mid = (slots.length - 1) / 2 // offsets are from the middle of the fan
       if (!introPlayed) {
         introPlayed = true
         const split = SplitText.create(one('.cthero__title', sec), { type: 'words,chars', mask: 'words' })
@@ -61,7 +62,7 @@ export function setupContactMotion(root: HTMLElement) {
           .timeline({ delay: 0.15 })
           // the deck sits stacked in the middle, face down
           .set(flips, { rotationY: 180 }, 0)
-          .from(cards, { x: (i) => (1 - i) * 80, rotate: (i) => (i - 1) * -9, y: 40, scale: 0.85, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 0)
+          .from(cards, { x: (i) => (mid - i) * 80, rotate: (i) => (i - mid) * -9, y: 40, scale: 0.85, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 0)
           // ...is cut, fanned, and each card is turned face up
           .from(slots, { rotate: 0, x: 0, duration: 1.1, ease: 'expo.inOut', stagger: 0.04 }, 0.55)
           .to(flips, { rotationY: 0, duration: 0.9, ease: 'back.out(1.4)', stagger: 0.14 }, 1.1)
@@ -71,7 +72,7 @@ export function setupContactMotion(root: HTMLElement) {
       // scrolling away: the fan opens wider and lifts off, the words drift up
       gsap
         .timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: sec, start: 'top top', end: 'bottom top', scrub: true } })
-        .to(cards, { y: (i) => -60 - Math.abs(i - 1) * 30, rotate: (i) => (i - 1) * 8, autoAlpha: 0.2 }, 0)
+        .to(cards, { y: (i) => -60 - Math.abs(i - mid) * 30, rotate: (i) => (i - mid) * 8, autoAlpha: 0.2 }, 0)
         .to(one('.cthero__text', sec), { yPercent: -18, autoAlpha: 0 }, 0)
         .to(one('.cthero__glow', sec), { scale: 1.3, autoAlpha: 0 }, 0)
     }
@@ -127,12 +128,17 @@ export function setupContactMotion(root: HTMLElement) {
 
     /* on a mouse, whichever card you're over leans toward the pointer (one listener for the page) */
     function tilt() {
-      const movers = new WeakMap<HTMLElement, { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc }>()
+      const movers = new WeakMap<HTMLElement, { rx: gsap.QuickToFunc; ry: gsap.QuickToFunc; y: gsap.QuickToFunc; s: gsap.QuickToFunc }>()
       let current: HTMLElement | null = null
       const get = (el: HTMLElement) => {
         let m = movers.get(el)
         if (!m) {
-          m = { rx: gsap.quickTo(el, 'rotateX', { duration: 0.5, ease: 'power3' }), ry: gsap.quickTo(el, 'rotateY', { duration: 0.5, ease: 'power3' }) }
+          m = {
+            rx: gsap.quickTo(el, 'rotateX', { duration: 0.5, ease: 'power3' }),
+            ry: gsap.quickTo(el, 'rotateY', { duration: 0.5, ease: 'power3' }),
+            y: gsap.quickTo(el, 'y', { duration: 0.45, ease: 'power3' }),
+            s: gsap.quickTo(el, 'scale', { duration: 0.45, ease: 'power3' }),
+          }
           movers.set(el, m)
         }
         return m
@@ -142,15 +148,22 @@ export function setupContactMotion(root: HTMLElement) {
         const m = get(current)
         m.rx(0)
         m.ry(0)
+        m.y(0)
+        m.s(1)
         current = null
       }
       const move = (e: PointerEvent) => {
         const el = (e.target as Element | null)?.closest<HTMLElement>('.ccard__tilt') ?? null
         if (el !== current) release()
         if (!el) return
+        const m = get(el)
+        if (el !== current) {
+          // picked up: lifted off the felt
+          m.y(-14)
+          m.s(1.04)
+        }
         current = el
         const r = el.getBoundingClientRect()
-        const m = get(el)
         m.ry(((e.clientX - r.left) / r.width - 0.5) * 16)
         m.rx(((e.clientY - r.top) / r.height - 0.5) * -16)
       }
