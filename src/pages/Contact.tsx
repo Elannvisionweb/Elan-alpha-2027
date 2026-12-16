@@ -11,7 +11,8 @@ const HEADS = '/assets/contact/heads'
 const BANNERS = '/assets/contact/banners'
 const headCount = domains.reduce((n, d) => n + d.heads.length, 0)
 const pad = (n: number) => String(n).padStart(2, '0')
-const coordinators = domains.find((d) => d.id === 'overall')?.heads ?? []
+/* the opening fan: three cards, face down, offset from the middle */
+const HAND = [-1, 0, 1]
 
 function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
   e.preventDefault()
@@ -36,7 +37,7 @@ const CARD_SIZES = '(max-width: 720px) 42vw, 260px'
  * About & Contact: the card room. The page is a purple suited felt; the people
  * who run the fest are a deck of playing cards.
  *
- * The opening deals the three overall coordinators off a face-down deck. Then the
+ * The opening fans out three face-down cards off the deck. Then the
  * lines to write or call, the company (pick a domain and its heads are dealt and
  * turned face up; or spread the whole deck), where the tent stands, and a last
  * call. Scroll motion is in contactMotion.ts; the deal itself lives with the
@@ -126,10 +127,10 @@ function Hero() {
             </a>
           </div>
         </div>
-        <div className="cthero__hand" aria-label="The overall coordinators">
-          {coordinators.map((h, i) => (
-            <div key={h.name} className="cthero__slot" style={{ '--i': i - (coordinators.length - 1) / 2 } as CSSProperties}>
-              <Card head={h} eager />
+        <div className="cthero__hand" aria-hidden>
+          {HAND.map((i) => (
+            <div key={i} className="cthero__slot" style={{ '--i': i } as CSSProperties}>
+              <Card back />
             </div>
           ))}
         </div>

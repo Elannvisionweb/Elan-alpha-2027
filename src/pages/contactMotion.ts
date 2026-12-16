@@ -48,12 +48,11 @@ export function setupContactMotion(root: HTMLElement) {
       })
     }
 
-    /* ───────────── the opening deal: a face-down deck fans open and turns over ───────────── */
+    /* ───────────── the opening deal: a face-down deck fans open (the cards stay face down) ───────────── */
     function hero() {
       const sec = one('.cthero')
       const slots = all('.cthero__slot', sec)
       const cards = slots.map((s) => one('.ccard', s))
-      const flips = slots.map((s) => one('.ccard__flip', s))
       const mid = (slots.length - 1) / 2 // offsets are from the middle of the fan
       if (!introPlayed) {
         introPlayed = true
@@ -61,11 +60,9 @@ export function setupContactMotion(root: HTMLElement) {
         gsap
           .timeline({ delay: 0.15 })
           // the deck sits stacked in the middle, face down
-          .set(flips, { rotationY: 180 }, 0)
           .from(cards, { x: (i) => (mid - i) * 80, rotate: (i) => (i - mid) * -9, y: 40, scale: 0.85, autoAlpha: 0, duration: 0.7, ease: 'expo.out', stagger: 0.06 }, 0)
-          // ...is cut, fanned, and each card is turned face up
+          // ...and is cut and fanned
           .from(slots, { rotate: 0, x: 0, duration: 1.1, ease: 'expo.inOut', stagger: 0.04 }, 0.55)
-          .to(flips, { rotationY: 0, duration: 0.9, ease: 'back.out(1.4)', stagger: 0.14 }, 1.1)
           .from(split.chars, { yPercent: 110, duration: 1, ease: 'expo.out', stagger: 0.025 }, 0.25)
           .from(all('.cthero__eyebrow, .cthero__script, .cthero__lede, .cthero__cta > *, .cthero__cue', sec), { y: 24, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.07 }, 0.6)
       }
