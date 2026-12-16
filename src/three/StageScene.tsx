@@ -61,6 +61,7 @@ import { ghostTextures, plazaTextures } from './show/Outside'
 import { PRONITE_LOGO } from './show/Pronite'
 import { BRASS_TEXTURES } from './show/PlazaInlays'
 import { onEvictLanding } from '../lib/evict'
+import { BitmapTextureLoader } from './bitmapTexture'
 
 /** `?capture` keeps the drawing buffer so automated screenshots include the canvas */
 const CAPTURE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture')
@@ -76,8 +77,9 @@ const SKIP = new Set(import.meta.env.DEV ? (PARAMS.get('skip') ?? '').split(',')
 
 /** layer used to draw one batch of objects at a time while warming (nothing else uses it) */
 const WARM_LAYER = 31
-/** milliseconds of warming work per frame, so the loader keeps animating smoothly */
-const WARM_BUDGET = 6
+/** milliseconds of warming work per frame. The loader covers the canvas meanwhile and its poster, bulbs and gate
+ * animate on the compositor (only the light dust canvas shares the main thread), so 12 ms keeps it at 60fps */
+const WARM_BUDGET = 12
 
 /**
  * The arena HDR, for image-based light only (it is never seen as a background). The 512 cut (scripts/hdr-half.mjs) is
@@ -95,9 +97,10 @@ useEnvironment.preload({ files: ENV_HDR })
  * Only what this look and road set mount: SKIP / BLEND_ROAD / restyled decide as World does.
  */
 function preloadStageTextures() {
+  performance.mark?.('stage:chunk')
   if (typeof window === 'undefined' || !restyled) return
   const hiRes = detectQuality() === 'high'
-  const lists: (string | string[])[] = [VELVET_TEXTURES, TURNTABLE_AO, CAROUSEL_AO]
+  const lists: (string | string[])[] = [VELVET_TEXTURES, CAROUSEL_AO]
   for (const { performer } of showCards)
     lists.push(performer === 'clown' ? balancerTextures(hiRes) : performer === 'jester' ? aerialistTextures(hiRes) : performer === 'magician' ? trapezeTextures(hiRes) : bannerTextures(performer, hiRes))
   if (!SKIP.has('inside')) lists.push(curtainsUrl())
@@ -105,9 +108,13 @@ function preloadStageTextures() {
   if (!SKIP.has('stage')) lists.push(PRONITE_LOGO)
   if (!SKIP.has('avenue') && PLAZA_GROUND) lists.push(plazaTextures())
   if (!SKIP.has('inlays') && PLAZA_GROUND) lists.push(BRASS_TEXTURES)
-  for (const l of lists) if (l.length) useLoader.preload(THREE.TextureLoader, l)
+  // decoded off the main thread (bitmapTexture.ts); the turntable's AO is also painted into a 2D canvas, so it keeps
+  // TextureLoader (an upright <img>)
+  for (const l of lists) if (l.length) useLoader.preload(BitmapTextureLoader, l)
+  useLoader.preload(THREE.TextureLoader, TURNTABLE_AO)
   onEvictLanding(() => {
-    for (const l of lists) if (l.length) useLoader.clear(THREE.TextureLoader, l)
+    for (const l of lists) if (l.length) useLoader.clear(BitmapTextureLoader, l)
+    useLoader.clear(THREE.TextureLoader, TURNTABLE_AO)
     useEnvironment.clear({ files: ENV_HDR })
   })
 }
@@ -115,12 +122,15 @@ preloadStageTextures()
 
 /**
  * Gets every shader and texture ready before the show is revealed, spread over many frames.
- * Three steps: upload textures a few at a time; compile every shader in parallel (off the main thread where
- * the browser can); then draw each object once into a one-pixel target, a small batch per frame. That last
+ * Three steps: compile every shader in parallel (off the main thread where the browser can) while the textures
+ * upload a few at a time; then draw each object once into a one-pixel target, a small batch per frame. That last
  * step matters on Windows (ANGLE / Direct3D), which finishes a shader only on its first real draw — done all
  * at once it froze the loader for seconds. Until it's done the scene isn't drawn at all (the loader covers it):
  * a normal frame would otherwise do all that work in the foreground in one go.
  */
+/** a User Timing mark for each warm-up step (DevTools' Performance panel shows them; scripts read them) */
+const mark = (name: string) => performance.mark?.(name)
+
 function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: boolean }) {
   const st = useRef<{
     step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'done'
@@ -131,7 +141,11 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
     lights: THREE.Object3D[]
     rt: THREE.WebGLRenderTarget | null
     restore: (() => void) | null
-  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null })
+    /** the shader compile, started with the texture uploads */
+    compiled: Promise<unknown> | null
+    /** objects only the tent's inside shows: first drawn after the gate is up (see 'inside' below) */
+    late: THREE.Object3D[]
+  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null, compiled: null, late: [] })
   useEffect(() => () => {
     st.current.restore?.()
     st.current.rt?.dispose()
@@ -141,6 +155,7 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
     if (s.step === 'done' || s.step === 'compiling' || s.step === 'inside-compiling') return
     const t0 = performance.now()
     if (s.step === 'start') {
+      mark('stage:start')
       scene.visible = false
       // restyle first, so the materials compiled are the final ones
       restyleScene(scene)
@@ -155,6 +170,19 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
         }
       })
       s.textures = [...textures]
+      // Compile now, while the textures upload: a shader program does not need its textures on the GPU, and the
+      // browser compiles in parallel off the main thread, so the two waits overlap instead of adding up (~1.5 s).
+      // With post-processing the scene is drawn into an off-screen buffer, and three.js builds different shader
+      // variants for that (no tone mapping, linear output): compile those, not the on-screen ones. Everything the
+      // show will ever draw, not just what this frame sees (the tent's inside, the banners still up in the flies)
+      const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
+      const prev = gl.getRenderTarget()
+      gl.setRenderTarget(rt)
+      s.compiled = warmSeen(gl, scene, camera).finally(() => {
+        rt?.dispose()
+        mark('stage:compiled')
+      })
+      gl.setRenderTarget(prev)
       s.step = 'textures'
     }
     if (s.step === 'textures') {
@@ -166,29 +194,25 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
         gl.initTexture(t)
       }
       if (s.textures.length) return
-      // With post-processing the scene is drawn into an off-screen buffer, and three.js builds different
-      // shader variants for that (no tone mapping, linear output): compile those, not the on-screen ones.
-      // Everything the show will ever draw, not just what this frame sees (the tent's inside, the banners
-      // still up in the flies)
-      const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
-      const prev = gl.getRenderTarget()
-      gl.setRenderTarget(rt)
-      const pending = warmAll(gl, scene, camera)
-      gl.setRenderTarget(prev)
+      mark('stage:textures-done')
       s.step = 'compiling'
-      void pending.finally(() => {
-        rt?.dispose()
+      void (s.compiled ?? Promise.resolve()).finally(() => {
         s.lights.length = 0
         s.objects.length = 0
         s.inside.length = 0
+        s.late.length = 0
         const zoned = hasZonedLights(scene)
         // the inside set needs one first draw per shader, not per object: one object for each lit material
         const insideKinds = new Set<string>()
         scene.traverse((o) => {
           if ((o as THREE.Light).isLight) s.lights.push(o)
           else if ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) {
-            s.objects.push(o)
-            if (!zoned || !drawsLit(o) || !(o.layers.mask & INSIDE_VIEW)) return
+            const late = insideOnly(o)
+            if (late) s.late.push(o)
+            else s.objects.push(o)
+            // the inside light set: one first draw per lit shader the inside can show, and per shader at all for what
+            // only the inside shows (three.js keys every shader by the light counts, lit or not)
+            if (!zoned || !(o.layers.mask & INSIDE_VIEW) || (!late && !drawsLit(o))) return
             const m = o as THREE.Mesh
             const mats = Array.isArray(m.material) ? m.material : [m.material]
             const kind = `${mats.map((x) => x.uuid).join('.')}|${(m as unknown as THREE.InstancedMesh).isInstancedMesh}|${(m as unknown as THREE.SkinnedMesh).isSkinnedMesh}|${Object.keys(m.geometry?.attributes ?? {}).sort().join(',')}`
@@ -240,12 +264,13 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       if (s.objects.length) return
       s.restore?.()
       s.restore = null
-      s.step = s.inside.length ? 'inside' : 'done'
+      s.step = s.inside.length || s.late.length ? 'inside' : 'done'
       if (s.step === 'done') {
         s.rt?.dispose()
         s.rt = null
       }
       scene.visible = true
+      mark('stage:drawn')
       requestAnimationFrame(onReady)
       return
     }
@@ -256,16 +281,21 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       const prev = gl.getRenderTarget()
       gl.setRenderTarget(s.rt)
       s.step = 'inside-compiling'
-      void warmInside(gl, scene, camera).finally(() => (s.step = 'inside-drawing'))
+      // what only the inside shows (left out before the gate), for the midway's light set (the flight through the door
+      // draws it so) and the inside's: both compiled off the main thread
+      void Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)]).finally(() => (s.step = 'inside-drawing'))
       gl.setRenderTarget(prev)
       return
     }
-    // a small budget: the intro is playing
-    while (s.inside.length && performance.now() - t0 < 3) drawLive(gl, scene, camera, s.inside.splice(0, 2), s.rt)
-    if (s.inside.length) return
+    // While the gate is up the loader still covers the stage: the full budget. Once the intro plays, a small one.
+    const budget = useApp.getState().phase === 'loading' ? WARM_BUDGET : 3
+    while (s.late.length && performance.now() - t0 < budget) drawLive(gl, scene, camera, s.late.splice(0, 2), s.rt, 'current')
+    while (!s.late.length && s.inside.length && performance.now() - t0 < budget) drawLive(gl, scene, camera, s.inside.splice(0, 2), s.rt)
+    if (s.late.length || s.inside.length) return
     s.rt?.dispose()
     s.rt = null
     s.step = 'done'
+    mark('stage:inside-done')
   })
   return null
 }
@@ -274,11 +304,11 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
  * drawBatch on the live scene, lit by the inside light set: the objects (and whatever hides them) shown and unculled
  * for the one draw, the inside's lights on the warm layer, the midway's own lights left off it.
  */
-function drawLive(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], rt: THREE.WebGLRenderTarget | null) {
-  // the lights as the show has them now (before anything hidden is shown)
+function drawLive(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, objects: THREE.Object3D[], rt: THREE.WebGLRenderTarget | null, set: 'inside' | 'current' = 'inside') {
+  // the lights as the show has them now (before anything hidden is shown): the inside's, or all that are on
   const lights: THREE.Object3D[] = []
   scene.traverseVisible((o) => {
-    if ((o as THREE.Light).isLight && !outsideOnly(o)) lights.push(o)
+    if ((o as THREE.Light).isLight && (set === 'current' || !outsideOnly(o))) lights.push(o)
   })
   const shown: THREE.Object3D[] = []
   const unculled: THREE.Object3D[] = []
@@ -338,6 +368,32 @@ function drawBatch(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Ca
 /** Compiles every material in `scene`, hidden or on another layer, then puts visibility back. */
 export function warmAll(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera) {
   return everything(scene, camera, () => gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera)))
+}
+
+/** drawn only by a camera inside the tent: on neither the default layer nor the midway's */
+const SEEN_OUTSIDE = (1 << 0) | (1 << LAYER.outside)
+const insideOnly = (o: THREE.Object3D) => (o.layers.mask & SEEN_OUTSIDE) === 0
+
+/**
+ * warmAll for what the midway can show, before the gate. About half the show's ~155 shaders belong only to the tent's
+ * inside; the driver compiles them in a queue, so leaving them out halves the wait the loader shows. They are
+ * compiled (and first drawn) while the gate is up, and the camera cannot reach the door before that is done.
+ */
+function warmSeen(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera) {
+  return everything(scene, camera, () => {
+    const parked: THREE.Object3D[] = []
+    scene.traverse((o) => {
+      if (o.visible && ((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) && insideOnly(o)) {
+        o.visible = false
+        parked.push(o)
+      }
+    })
+    try {
+      return gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera))
+    } finally {
+      parked.forEach((o) => (o.visible = true))
+    }
+  })
 }
 
 /** whether three.js shades `m` with the scene's lights: only those shaders have a variant per light set */

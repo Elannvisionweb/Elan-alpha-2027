@@ -6,6 +6,7 @@ import { FESTOON_C, FESTOON_GLSL, groundShared } from './Outside'
 import { GROUND_Y } from './state'
 import { LAYER } from './Zone'
 import { onEvictLanding } from '../../lib/evict'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The plaza's antique-brass inlays (scripts/blender/ground/build_ground.py, export_inlays.py): the thin border
@@ -141,7 +142,7 @@ function brassMaterial([albedo, orm]: THREE.Texture[]) {
 
 export function PlazaInlays() {
   const { scene } = useGLTF(URL)
-  const brass = useLoader(THREE.TextureLoader, BRASS_TEXTURES)
+  const brass = useLoader(BitmapTextureLoader, BRASS_TEXTURES)
   const mat = useMemo(() => brassMaterial(brass), [brass])
   useLayoutEffect(() => {
     scene.traverse((o) => {

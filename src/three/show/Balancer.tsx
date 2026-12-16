@@ -12,6 +12,7 @@ import castLayers from './castLayers.json'
 import { CUT, isCutout, makeShadow } from './castLook'
 import { ART_H, BEAM_AIM, BEAM_R, LAMP, RH, RW, TITLE_Y, beamFrag, beamVert, bump, hash, layerFrag, layerVert, poolFrag, projectionLevel, SCAN, titleFrag, uvVert } from './PaintedBanner'
 import { PERFORMER_R, show } from './state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The second act: the three-faced clown, upside down on one hand on a beach ball (the client's painting,
@@ -42,7 +43,7 @@ export const balancerTextures = (hiRes: boolean) => ['/assets/cast/layers/balanc
 export function Balancer({ id, index, angle, fine = true, hiRes = true }: Props) {
   const meta = META
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, balancerTextures(hiRes))
+  const [sil, ...maps] = useLoader(BitmapTextureLoader, balancerTextures(hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
 

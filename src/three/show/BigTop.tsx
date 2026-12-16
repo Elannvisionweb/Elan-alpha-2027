@@ -12,6 +12,7 @@ import { DOOR_H, DOOR_HALF } from './Outside'
 import { roofCanvas, signTexture, wallCanvas } from './tentArt'
 import { LANDING_R } from './layout'
 import { CAM_START_Z, rakeY, show, TENT_R } from './state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /** a role as a linear colour scaled so its brightest channel is k (bulbs are drawn hot, untonemapped) */
 function hot(hex: string, k: number) {
@@ -227,7 +228,7 @@ const STRANDS: [THREE.Vector3, THREE.Vector3, number][] = Array.from({ length: 1
 export const VELVET_TEXTURES = ['/assets/stage/velvet-diffuse.webp', '/assets/stage/velvet-nor_gl.webp', '/assets/stage/velvet-rough.webp']
 
 export function BigTop({ bannerLeft, bannerRight, rich = true, banners = true }: { bannerLeft: THREE.Texture | null; bannerRight: THREE.Texture | null; rich?: boolean; banners?: boolean }) {
-  const velvet = useLoader(THREE.TextureLoader, VELVET_TEXTURES)
+  const velvet = useLoader(BitmapTextureLoader, VELVET_TEXTURES)
   const res = useDisposable(() => {
     // unlit and unfogged: the light, the stains and the moonlit tears are painted in (see tentArt.ts)
     const wallMap = wallCanvas(GORES)

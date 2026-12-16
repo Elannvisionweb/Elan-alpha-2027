@@ -4,6 +4,7 @@ import { compactUrl } from '../../lib/device'
 import { stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
 import { show } from '../show/state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The side illustrations of the key art (the saxophone monkeys, the elephant riders, the bear on its bike, the
@@ -91,7 +92,7 @@ const frag = /* glsl */ `
 `
 
 export function PrintedCurtains() {
-  const map = useLoader(THREE.TextureLoader, curtainsUrl())
+  const map = useLoader(BitmapTextureLoader, curtainsUrl())
   const res = useDisposable(() => {
     map.colorSpace = THREE.SRGBColorSpace
     map.anisotropy = 8

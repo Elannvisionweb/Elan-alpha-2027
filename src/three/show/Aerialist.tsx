@@ -12,6 +12,7 @@ import castLayers from './castLayers.json'
 import { CUT, isCutout, makeShadow, ropeLook } from './castLook'
 import { BEAM_AIM, BEAM_R, LAMP, RH, RW, beamFrag, beamVert, hash, layerFrag, layerVert, poolFrag, projectionLevel, SCAN, titleFrag, uvVert } from './PaintedBanner'
 import { PERFORMER_R, show } from './state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The third act: the aerialist jester, hanging upside down in a hoop high over his mark (the client's painting,
@@ -63,7 +64,7 @@ export const aerialistTextures = (hiRes: boolean) => ['/assets/cast/layers/aeria
 export function Aerialist({ id, index, angle, fine = true, hiRes = true }: Props) {
   const meta = META
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, aerialistTextures(hiRes))
+  const [sil, ...maps] = useLoader(BitmapTextureLoader, aerialistTextures(hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
 

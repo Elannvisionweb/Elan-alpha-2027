@@ -12,6 +12,7 @@ import castLayers from './castLayers.json'
 import { CUT, isCutout, makeShadow, ropeLook } from './castLook'
 import { BEAM_AIM, BEAM_R, LAMP, RH, RW, beamFrag, beamVert, hash, layerFrag, layerVert, poolFrag, projectionLevel, SCAN, titleFrag, uvVert } from './PaintedBanner'
 import { PERFORMER_R, show } from './state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The fourth act: the parrot-headed ringmistress sitting on a trapeze, cane in hand (the client's painting,
@@ -54,7 +55,7 @@ export const trapezeTextures = (hiRes: boolean) => ['/assets/cast/layers/trapeze
 export function Trapeze({ id, index, angle, fine = true, hiRes = true }: Props) {
   const meta = META
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, trapezeTextures(hiRes))
+  const [sil, ...maps] = useLoader(BitmapTextureLoader, trapezeTextures(hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
 

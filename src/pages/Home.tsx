@@ -6,28 +6,11 @@ import Programme from '../components/Programme'
 import Story, { Note } from '../components/Story'
 import TicketDialog from '../components/TicketDialog'
 import Watcher from '../components/Watcher'
-import { preloadHero, type SceneImages } from '../lib/assets'
-import { hasFastWebGL } from '../lib/device'
+import type { SceneImages } from '../lib/assets'
 import { lockScroll } from '../lib/motion'
 import { goToScene, useScenes } from '../lib/scenes'
 import { useApp } from '../lib/store'
-
-const webgl = typeof window !== 'undefined' && hasFastWebGL()
-
-// The 3D chunk and the hero images are fetched once per visit — the first time
-// the home page mounts (this module is itself lazy, so other pages never pay for it).
-let preload: Promise<SceneImages> | null = null
-function loadHero() {
-  if (!preload) {
-    const scene = webgl ? import('../three/StageScene') : null
-    preload = preloadHero((p) => useApp.getState().setProgress(p), scene ? [{ label: '3D scene', task: scene }] : []).then(({ images, failures }) => {
-      if (failures.length) console.warn('[ELAN] some hero assets failed to load and were replaced:', failures)
-      useApp.getState().setLoaded()
-      return images
-    })
-  }
-  return preload
-}
+import { loadHero, webgl } from './homeLoad'
 
 /** The only page with the 3D stage: loader → curtain intro → scroll story. */
 export default function Home() {

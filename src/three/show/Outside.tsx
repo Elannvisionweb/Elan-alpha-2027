@@ -16,6 +16,7 @@ import { lure, lureAt, lureNow, PUDDLE_GLSL } from './puddles'
 import { windy } from './wind'
 import { OUTSIDE_LIGHT, outsideFade, seesOutside } from './Zone'
 import { walk } from '../../explore/store'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 const lerp = THREE.MathUtils.lerp
 
@@ -222,7 +223,7 @@ export const ghostTextures = () => GHOSTS.map(compactUrl)
 
 /** The outside of the big top, its flap, and the performers' shadows on it. */
 export function TentExterior() {
-  const maps = useLoader(THREE.TextureLoader, ghostTextures())
+  const maps = useLoader(BitmapTextureLoader, ghostTextures())
   const res = useDisposable(() => {
     const uniforms = {
       uTime: { value: 0 },
@@ -1098,7 +1099,7 @@ function useMirror(reflector: Reflector | null) {
 
 /** The midway: the ground, the festoons, their poles and the few real lights among the bulbs. */
 export function MidwayAvenue({ detail = true, mirror = false }: { detail?: boolean; mirror?: boolean }) {
-  const plaza = useLoader(THREE.TextureLoader, PLAZA_LAID ? plazaTextures() : [])
+  const plaza = useLoader(BitmapTextureLoader, PLAZA_LAID ? plazaTextures() : [])
   const res = useDisposable(() => {
     // with the plaza laid, the shader's PLAZA path replaces every value the dirt maps give (colour, roughness,
     // relief), so they are not painted at all: about a second of canvas work under the loader, and two uploads

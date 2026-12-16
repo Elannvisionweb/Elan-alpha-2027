@@ -13,6 +13,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 
+// Landing on the home page: start its loading now, beside React's own start, instead of after the lazy Home page has
+// loaded and mounted: the hero's images and fonts first, then the 3D stage's chunk (three.js and the stage, which
+// asks for its models, HDR and textures). Home picks up the same promise; other pages never ask for any of it.
+if (location.pathname === '/') {
+  void import('./pages/homeLoad').then((m) => m.loadHero())
+  void import('./pages/Home')
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

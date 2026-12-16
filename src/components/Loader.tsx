@@ -12,8 +12,11 @@ import './gate.css'
 const BULBS = 34
 const DEAD = 7 // this one never lights
 const BROKEN = 22 // this one won't stop stuttering
-/** First visit: let the poster register. Return visit / reduced motion: get out of the way. */
-const MIN_SHOW = introSeen() || prefersReducedMotion() ? 500 : 1900
+/**
+ * The poster is never shown for less than this: long enough to read it as a poster, not a flash. It is only a floor:
+ * the gate waits for the stage anyway, and on a fast machine (warmed in ~2 s) a longer floor was pure waiting.
+ */
+const MIN_SHOW = introSeen() || prefersReducedMotion() ? 500 : 650
 /** However things go, the curtain rises by then. */
 const HARD_CAP = 25000
 

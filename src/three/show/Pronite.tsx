@@ -15,6 +15,7 @@ import { seesOutside } from './Zone'
 import { GROUND_Y } from './state'
 import { windy } from './wind'
 import { onEvictLanding } from '../../lib/evict'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The pro-nite stage, off to the left of the midway: a concert rig in the middle of a dead fair. A deck, box
@@ -44,7 +45,9 @@ function paintScreenAtlas() {
   const c = document.createElement('canvas')
   c.width = 1536
   c.height = 768
-  const x = c.getContext('2d')!
+  // CPU-backed: the lettering is redrawn once the fonts are in, which reads the art back (getImageData); from a GPU
+  // canvas that readback stalled the main thread ~280 ms right before the stage's warm-up
+  const x = c.getContext('2d', { willReadFrequently: true })!
   x.fillStyle = '#000'
   x.fillRect(0, 0, 1536, 768)
   x.fillStyle = '#fff'
@@ -549,7 +552,7 @@ export const PRONITE_LOGO = '/assets/design/logo.webp'
 
 /** The pro-nite stage. */
 export function ProniteStage({ quality }: { quality: Quality }) {
-  const logo = useLoader(THREE.TextureLoader, PRONITE_LOGO)
+  const logo = useLoader(BitmapTextureLoader, PRONITE_LOGO)
   const nBeams = quality === 'low' ? 4 : quality === 'medium' ? 8 : 10
   const nLasers = quality === 'low' ? 0 : quality === 'medium' ? 6 : 8
   const gltf = useGLTF(RIG_URL)

@@ -12,6 +12,7 @@ import { LOOK, restyled } from '../look'
 import { show } from './state'
 import { PAL, mix, shade } from '../../lib/palette'
 import { onEvictLanding } from '../../lib/evict'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 const URL = '/models/carousel.glb'
 useGLTF.preload(URL)
@@ -98,7 +99,7 @@ export const CAROUSEL_AO = '/assets/stage/carousel-ao.webp'
 
 export function CarouselCore({ shadows, capture: live = true }: { shadows: boolean; capture?: boolean }) {
   const { scene } = useGLTF(URL)
-  const ao = useLoader(THREE.TextureLoader, CAROUSEL_AO)
+  const ao = useLoader(BitmapTextureLoader, CAROUSEL_AO)
   const res = useDisposable(() => {
     // glTF UVs run top-down
     prepareAo(ao, false)

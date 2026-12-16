@@ -13,6 +13,7 @@ import castLayers from './castLayers.json'
 import { CUT, isCutout, makeShadow } from './castLook'
 import { FX_SIZE, fxMaterial, type FxKind } from './castFx'
 import { PERFORMER_R, show } from './state'
+import { BitmapTextureLoader } from '../bitmapTexture'
 
 /*
  * The performers are projections. A lamp up in the rigging over the house throws each one onto the haze above
@@ -315,7 +316,7 @@ export const bannerTextures = (id: PerformerId, hiRes: boolean) => {
 
 function Projection({ id, index, angle, fine = true, hiRes = true, meta }: Props & { meta: CastMeta }) {
   const size = hiRes ? 2048 : 1024
-  const [sil, ...maps] = useLoader(THREE.TextureLoader, bannerTextures(id, hiRes))
+  const [sil, ...maps] = useLoader(BitmapTextureLoader, bannerTextures(id, hiRes))
   const camera = useThree((s) => s.camera)
   const calm = useMemo(() => prefersReducedMotion(), [])
   const side = meta.throwSide === 'left' ? -1 : 1
