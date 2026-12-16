@@ -4,9 +4,10 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { MapControls } from 'three/examples/jsm/controls/MapControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import { buildingGeometry, mergedFlatPolygons, mergedRibbons, outlineGeometry, ribbonGeometry } from './geometryBuilders'
+import { buildingGeometry, mergedFlatPolygons, mergedRibbons, outlineGeometry, perimeterSkirtGeometry, ribbonGeometry } from './geometryBuilders'
 import { CATEGORY_META } from '../lib/campusSearch'
 import { mix, PAL } from '../../lib/palette'
+import { prefersReducedMotion } from '../../lib/device'
 import BoundaryWall from './BoundaryWall'
 import CampusModel from './CampusModel'
 import FestDressing from './FestDressing'
@@ -239,16 +240,126 @@ const modelHeight = (b) => {
   return 0.45 + floors * 3.3 + 1.0
 }
 
+const BUILDING_HALO_FRAG = /* glsl */ `
+  uniform vec3 uRim;
+  uniform vec3 uGlow;
+  uniform float uPulse;
+  varying vec2 vUv;
+  void main() {
+    float k = 1.0 - vUv.y;
+    float falloff = pow(k, 2.2);
+    float rim = smoothstep(0.78, 1.0, k);
+    vec3 col = mix(uGlow, uRim, rim);
+    float alpha = (falloff * 0.58 + rim * 0.38) * (0.88 + 0.12 * uPulse);
+    gl_FragColor = vec4(col, alpha);
+  }
+`
+
+const BEAM_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+
+function footprintCenter(pts) {
+  let sx = 0
+  let sz = 0
+  for (const p of pts) {
+    sx += p.x
+    sz += p.z
+  }
+  const n = Math.max(1, pts.length)
+  return [sx / n, sz / n]
+}
+
+const ignoreRay = () => null
+
+function SelectedBuildingMark({ b, top }) {
+  const { invalidate } = useThree()
+  const marker = useRef()
+  const ring = useRef()
+  const skirt = useMemo(() => perimeterSkirtGeometry(b.model.footprint, 6.5, 0.45), [b])
+  const rim = useMemo(() => outlineGeometry(b.model.footprint, 0.52), [b])
+  const haloMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: BEAM_VERT,
+        fragmentShader: BUILDING_HALO_FRAG,
+        uniforms: {
+          uRim: { value: new THREE.Color(PAL.lightHalo) },
+          uGlow: { value: new THREE.Color(PAL.hot) },
+          uPulse: { value: 1 },
+        },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
+    [],
+  )
+  useEffect(() => () => skirt?.dispose(), [skirt])
+  useEffect(() => () => rim.dispose(), [rim])
+  useEffect(() => () => haloMat.dispose(), [haloMat])
+  useEffect(() => {
+    invalidate()
+    if (prefersReducedMotion()) return
+    const id = window.setInterval(invalidate, 40)
+    return () => window.clearInterval(id)
+  }, [invalidate])
+  useFrame((state) => {
+    const t = state.clock.elapsedTime
+    haloMat.uniforms.uPulse.value = 0.5 + 0.5 * Math.sin(t * 2.6)
+    if (marker.current) {
+      marker.current.position.y = Math.sin(t * 2.2) * 0.7
+      marker.current.rotation.y = t * 1.1
+    }
+    if (ring.current) {
+      const s = 1 + 0.1 * Math.sin(t * 2.6)
+      ring.current.scale.setScalar(s)
+    }
+  })
+  const [cx, cz] = useMemo(() => footprintCenter(b.model.footprint), [b])
+  return (
+    <group>
+      {skirt && <mesh geometry={skirt} material={haloMat} renderOrder={4} raycast={ignoreRay} />}
+      <line geometry={rim} renderOrder={5} raycast={ignoreRay}>
+        <lineBasicMaterial color={PAL.lightHalo} transparent opacity={0.95} />
+      </line>
+      <group position={[cx, top + 6.5, cz]} raycast={ignoreRay}>
+        <mesh position-y={-3} raycast={ignoreRay}>
+          <cylinderGeometry args={[0.14, 1.4, 7.5, 12, 1, true]} />
+          <meshBasicMaterial color={PAL.lightHalo} transparent opacity={0.14} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh ref={ring} position-y={-6.4} rotation-x={-Math.PI / 2} raycast={ignoreRay}>
+          <ringGeometry args={[2.1, 2.7, 32]} />
+          <meshBasicMaterial color={PAL.lightHalo} transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+        </mesh>
+        <group ref={marker}>
+          <mesh scale={[1.35, 2.1, 1.35]} raycast={ignoreRay}>
+            <octahedronGeometry args={[1, 0]} />
+            <meshBasicMaterial color={PAL.hot} toneMapped={false} />
+          </mesh>
+          <mesh scale={[1.7, 2.5, 1.7]} raycast={ignoreRay}>
+            <octahedronGeometry args={[1, 0]} />
+            <meshBasicMaterial color={PAL.lightHalo} wireframe transparent opacity={0.7} toneMapped={false} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  )
+}
+
 const Building = memo(function Building({ b, selected, hovered, onSelect, onHover, shadows, ghost, ghostHeight }) {
-  const geo = useMemo(() => buildingGeometry(b.model.footprint, ghost ? (ghostHeight ?? modelHeight(b)) : b.height), [b, ghost, ghostHeight])
-  const edges = useMemo(() => (selected ? new THREE.EdgesGeometry(geo, 25) : null), [geo, selected])
+  const top = ghost ? (ghostHeight ?? modelHeight(b)) : b.height
+  const geo = useMemo(() => buildingGeometry(b.model.footprint, top), [b, top])
+  const hoverOutline = useMemo(() => (hovered && !selected ? outlineGeometry(b.model.footprint, 0.48) : null), [b, hovered, selected])
   useEffect(() => () => geo.dispose(), [geo])
-  useEffect(() => () => edges?.dispose(), [edges])
+  useEffect(() => () => hoverOutline?.dispose(), [hoverOutline])
   const base = CATEGORY_META[b.category]?.color ?? PAL.metal
   const color = useMemo(() => new THREE.Color(base).lerp(new THREE.Color(PAL.canvasB), 0.55), [base])
-  // ghost: the detailed model draws the building; this mesh only handles picking and glows when
-  // hovered/selected (polygonOffset keeps it in front of the coincident model walls)
-  const ghostOpacity = selected ? 0.18 : hovered ? 0.1 : 0
   return (
     <group>
       <mesh
@@ -268,7 +379,8 @@ const Building = memo(function Building({ b, selected, hovered, onSelect, onHove
         onPointerOut={() => onHover(null)}
       >
         {ghost ? (
-          <meshBasicMaterial color={HIGHLIGHT} transparent opacity={ghostOpacity} colorWrite={ghostOpacity > 0} depthWrite={false} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-4} />
+          // invisible picking volume: selection/hover render cleanly on the ground + roof so the 3D building stays sharp
+          <meshBasicMaterial transparent opacity={0} colorWrite={false} depthWrite={false} />
         ) : (
           <meshStandardMaterial
             color={color}
@@ -281,11 +393,12 @@ const Building = memo(function Building({ b, selected, hovered, onSelect, onHove
           />
         )}
       </mesh>
-      {edges && (
-        <lineSegments geometry={edges} renderOrder={5}>
-          <lineBasicMaterial color={ghost ? mix(HIGHLIGHT, '#ffffff', 0.4) : PAL.bg} depthTest={!ghost} transparent={ghost} opacity={ghost ? 0.6 : 1} />
-        </lineSegments>
+      {hoverOutline && (
+        <line geometry={hoverOutline} renderOrder={5} raycast={ignoreRay}>
+          <lineBasicMaterial color={PAL.lightHalo} transparent opacity={0.75} />
+        </line>
       )}
+      {selected && <SelectedBuildingMark b={b} top={top} />}
     </group>
   )
 })
