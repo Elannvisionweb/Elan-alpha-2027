@@ -552,7 +552,7 @@ function Stage({ quality, clock, piece }) {
 const SIGNS = ['CHAAT', 'MOMOS', 'PIZZA', 'SHAWARMA', 'MAGGI', 'CHAI', 'BIRYANI', 'ICE CREAM', 'HELP DESK', 'FIRST AID', 'GAMING ARENA', 'VR ZONE', 'PHOTO BOOTH', 'ESCAPE ROOM', 'ART WALL', 'OPEN MIC', 'SPONSOR ZONE', 'INFORMALS']
 const FOOD = 8
 const ZONE0 = 10
-const GATE_SIGNS = ['ELAN & nVISION  ·  MAIN ENTRANCE', 'PARTICIPANTS & ATTENDEES', 'ARTISTS  ·  BACKSTAGE']
+const GATE_SIGNS = ['ELAN & nVISION  ·  MAIN ENTRANCE', 'PARTICIPANTS & ATTENDEES']
 // a kit piece's front is its +z: these turn it to face that way
 const FACING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2 }
 /**
@@ -560,8 +560,8 @@ const FACING = { south: 0, east: Math.PI / 2, north: Math.PI, west: -Math.PI / 2
  * the help desk and first aid) and down the west edge (6); the informals and experience zones fill the south edge
  * (7 tents); the informals arena is the blue ellipse; FOH (the cyan box) and the camera riser sit on the stage's axis;
  * the backstage line runs north-south through the deck's front with the green rooms behind it; the rides take the
- * 40 m plot south of the ground. Entries: the main one off the west road, participants and attendees at the
- * south-west corner, artists off the north road round the north-east corner.
+ * 40 m plot south of the ground. Entries: the main one off the west road, and participants and attendees at the
+ * south-west corner.
  */
 const LAYOUT = {
   north: { x0: -57.2, x1: 41.6, z: -51.5, n: 13 },
@@ -580,13 +580,10 @@ const LAYOUT = {
   gates: [
     { x: -80, z: 18, yaw: FACING.west, s: 1 },
     { x: -79, z: 60, yaw: FACING.west, s: 0.8 },
-    { x: 86, z: -62, yaw: FACING.north, s: 0.75 },
   ],
   rides: { x0: -24.8, x1: 15.1, z0: 71.5, z1: 104.8, carousel: { x: -14, z: 80 }, ship: { x: 4.5, z: 91, yaw: FACING.east }, drop: { x: -15, z: 97.5 } },
-  // the cyan route on the blueprint (artists: the north road, round the north-east corner, down to the green rooms)
-  // and the ways in from the west road
+  // the public ways in from the west road
   routes: [
-    { pts: [[-60, -94.6], [32.8, -94.6], [86, -66], [88.5, -40], [79, -27]], c: '#2fe6ff' },
     { pts: [[-99, 18], [-85, 18]], c: '#ffb43a' },
     { pts: [[-99, 67], [-91, 63], [-84, 60]], c: '#ffb43a' },
   ],
@@ -952,7 +949,8 @@ function Ground({ quality, clock, kit }) {
     const bulbGeo = bulbPoints(g.bulbs)
     const bulbMat = bulbMaterial()
     // the gates' headers, one row of the atlas each
-    const gateTex = canvasTex(1024, 576, (x) => {
+    const nGates = GATE_SIGNS.length
+    const gateTex = canvasTex(1024, 192 * nGates, (x) => {
       GATE_SIGNS.forEach((s, i) => {
         const y0 = i * 192
         const gr = x.createLinearGradient(0, 0, 1024, 0)
@@ -972,7 +970,7 @@ function Ground({ quality, clock, kit }) {
       L.gates.map((gt, i) => {
         const p = new THREE.PlaneGeometry(11, 1.8)
         const uv = p.attributes.uv
-        for (let k = 0; k < uv.count; k++) uv.setY(k, (uv.getY(k) + 2 - i) / 3)
+        for (let k = 0; k < uv.count; k++) uv.setY(k, (uv.getY(k) + (nGates - 1) - i) / nGates)
         return p.translate(0, 7.0, 0.42).applyMatrix4(M(gt.x, gt.z, gt.yaw, gt.s))
       }),
     )

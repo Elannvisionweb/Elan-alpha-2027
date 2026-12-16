@@ -39,8 +39,7 @@ does not need ~5k lines re-typed. `src/pages/CampusMap.tsx` is the typed entry p
   - 13 food stalls along the north edge (the help desk and first aid at its west end) and 6 down the west edge;
   - informals and experience-zone tents along the south edge, the informals arena (the blueprint's ellipse) in the north-west;
   - the backstage line through the deck's front, with two green-room cabins and a generator behind it;
-  - three gates (main off the west road, participants and attendees at the south-west corner, artists off the north road round the
-    north-east corner) with chevron routes;
+  - two public gates (main off the west road, participants and attendees at the south-west corner) with chevron routes;
   - the rides (carousel, pirate ship, drop tower, all moving) on the 40 m plot south of the ground.
 - The pieces are a Blender kit, `public/models/campus-fest.glb` (431 KB, ~24k triangles), built by `scripts/blender/campus_fest.py`. The static pieces are
   merged into one mesh per material at load (about twenty draw calls); the stage and the rides' moving parts stay objects of their own. The kit loads under its
