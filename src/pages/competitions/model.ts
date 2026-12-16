@@ -172,6 +172,21 @@ export function readUrl(): UrlState {
   return { stage: stage && stageById.has(stage) ? stage : 'all', competition: getCompetition(p.get('competition'))?.id ?? null }
 }
 
+/** ?arena=cultural: the arena opened in the "Explore your arena" row, showing its categories */
+export function readArena(): string | null {
+  const a = new URLSearchParams(window.location.search).get('arena')
+  return a && arenaStages.some((s) => s.id === a) ? a : null
+}
+export function writeArena(id: string | null, mode: 'push' | 'replace') {
+  const p = new URLSearchParams(window.location.search)
+  if (id) p.set('arena', id)
+  else p.delete('arena')
+  const qs = p.toString()
+  const url = window.location.pathname + (qs ? `?${qs}` : '')
+  if (url === window.location.pathname + window.location.search) return
+  history[mode === 'push' ? 'pushState' : 'replaceState']({ competitions: true, arena: id }, '', url)
+}
+
 export function writeUrl(next: UrlState, mode: 'push' | 'replace') {
   const p = new URLSearchParams(window.location.search)
   if (next.stage === 'all') p.delete('category')

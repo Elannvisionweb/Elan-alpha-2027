@@ -14,7 +14,7 @@ export const Arrow = () => (
  * A real link (?category=…) so it also works in a new tab; a plain click plays
  * the chapter transition into its competitions instead.
  */
-export default function CategoryPanel({ stage, index, no, lineup, onChoose }: { stage: Stage; index: number; no?: string; lineup?: string[]; onChoose: (s: Stage, from: HTMLElement) => void }) {
+export default function CategoryPanel({ stage, index, no, lineup, href, flipId, onChoose }: { stage: Stage; index: number; no?: string; lineup?: string[]; href?: string; flipId?: string; onChoose: (s: Stage, from: HTMLElement) => void }) {
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
@@ -22,7 +22,7 @@ export default function CategoryPanel({ stage, index, no, lineup, onChoose }: { 
   }
   const n = stage.items.length
   return (
-    <a className={`cpanel${stage.soon ? ' is-soon' : ''}`} href={`?category=${stage.id}`} onClick={go} data-stage={stage.id} style={{ '--a': stage.accent, '--pos': `${30 + ((index * 23) % 50)}%` } as CSSProperties}>
+    <a className={`cpanel${stage.soon ? ' is-soon' : ''}`} href={href ?? `?category=${stage.id}`} onClick={go} data-stage={stage.id} data-flip-id={flipId} style={{ '--a': stage.accent, '--pos': `${30 + ((index * 23) % 50)}%` } as CSSProperties}>
       <span className="cpanel__top">
         <span className="cpanel__no">{no ?? pad(index + 1)}</span>
         <span className="cpanel__arena">{stage.arena.label}</span>

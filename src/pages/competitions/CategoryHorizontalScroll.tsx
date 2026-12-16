@@ -1,23 +1,94 @@
-import { memo, useImperativeHandle, useRef, type Ref } from 'react'
-import { competitions, competitionsPage as P } from '../../data/pages/competitions'
-import { gsap, scrollToTarget, useGSAP } from '../../lib/motion'
+import { memo, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react'
+import { arenas, competitions, competitionsPage as P, rupees } from '../../data/pages/competitions'
+import { gsap, ScrollTrigger, scrollToTarget, useGSAP } from '../../lib/motion'
 import CategoryPanel, { Arrow } from './CategoryPanel'
 import { arenaStages, ROMAN, subsOf, type Stage } from './model'
-import { MQ, type Conditions } from './motion'
+import { Flip, MQ, reducedMotion, type Conditions } from './motion'
 
 export interface StagesApi {
-  /** bring an arena's cover back into view (browser back from its competitions) */
+  /** bring a cover back into view (browser back from its competitions) */
   reveal: (id: string) => void
+  /** open an arena (or close it, null) with the transition; `commit` makes the change in React */
+  show: (id: string | null, commit: () => void) => void
 }
 
 /**
- * Scene 2: the three arenas, Cultural, Technical and Literary, as three covers
- * side by side. Each picture opens as a moving window when the row arrives, then
- * drifts inside its frame while the page scrolls; the numeral slides against it.
- * On phones the three sit in a swipe row so the page stays short.
+ * Scene 2: "Explore your arena". Three covers, Cultural, Technical and
+ * Literary. Opening one turns its cover into a banner and deals its categories
+ * in below (Dance, Photo & Film…); a category then opens its competitions in the
+ * listing. Arenas whose line-up isn't out yet show three sealed cards instead.
+ * On phones every row is a swipe row so the page stays short.
  */
-function CategoryHorizontalScroll({ onChoose, api }: { onChoose: (s: Stage | null, from: HTMLElement) => void; api: Ref<StagesApi> }) {
+function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: string | null; onArena: (id: string | null) => void; onChoose: (s: Stage | null, from: HTMLElement) => void; api: Ref<StagesApi> }) {
   const root = useRef<HTMLElement>(null)
+  /** true only while the old pieces leave (before the change lands); clicks then are ignored */
+  const busy = useRef(false)
+  /** the show after the change; a new click finishes it at once instead of waiting */
+  const run = useRef<gsap.core.Timeline | null>(null)
+
+  const current = arena ? arenaStages.find((s) => s.id === arena) : undefined
+  const ai = current ? arenas.findIndex((a) => a.id === current.id) : -1
+  const subs = current ? subsOf(current.id) : []
+
+  /** the change itself: old pieces leave, the cover and banner morph into each other, new pieces are dealt in */
+  const show = (next: string | null, commit: () => void) => {
+    const sec = root.current
+    // mid-transition (or not mounted) a history step still has to land: apply it without the show
+    if (!sec || busy.current) {
+      commit()
+      return
+    }
+    const view = sec.querySelector<HTMLElement>('.cstages__view')!
+    const focusAfter = () => {
+      const el = next ? sec.querySelector<HTMLElement>('.cdrill__name') : sec.querySelector<HTMLElement>(`.cpanel[data-stage="${arena}"]`)
+      el?.focus({ preventScroll: true })
+    }
+    if (reducedMotion()) {
+      commit()
+      focusAfter()
+      ScrollTrigger.refresh()
+      return
+    }
+    run.current?.progress(1).kill()
+    run.current = null
+    busy.current = true
+    const morphFrom = next ? sec.querySelector<HTMLElement>(`[data-flip-id="arena-${next}"]`) : sec.querySelector<HTMLElement>('.cdrill__banner')
+    // everything goes except the box that morphs; that box empties itself first
+    const leaving = [...view.querySelectorAll<HTMLElement>('.cstages__grid > li, .cdrill__soon, .cdrill__banner > *')].filter((el) => !morphFrom || !el.contains(morphFrom))
+    if (morphFrom?.classList.contains('cpanel')) leaving.push(...(morphFrom.children as HTMLCollectionOf<HTMLElement>))
+    gsap.to(leaving, {
+      y: 26,
+      opacity: 0,
+      duration: 0.3,
+      ease: 'power2.in',
+      stagger: 0.03,
+      onComplete: () => {
+        const state = morphFrom ? Flip.getState(morphFrom) : null
+        const h0 = view.offsetHeight
+        commit()
+        busy.current = false
+        const h1 = view.offsetHeight
+        const tl = gsap.timeline({ onComplete: () => ScrollTrigger.refresh() })
+        run.current = tl
+        if (h0 !== h1) tl.fromTo(view, { height: h0 }, { height: h1, duration: 0.8, ease: 'power3.inOut', clearProps: 'height' }, 0)
+        const morphTo = next ? sec.querySelector<HTMLElement>('.cdrill__banner') : sec.querySelector<HTMLElement>(`[data-flip-id="arena-${arena}"]`)
+        if (state && morphTo) tl.add(Flip.from(state, { targets: morphTo, duration: 0.8, ease: 'power3.inOut', absolute: true, scale: false }), 0)
+        // what's inside the morphing box appears once it has its shape
+        if (morphTo) tl.from(morphTo.children, { opacity: 0, y: 14, duration: 0.5, ease: 'power3.out', stagger: 0.05, clearProps: 'opacity,transform' }, 0.45)
+        // the new covers are dealt in, each picture opening as a window
+        const cards = [...view.querySelectorAll<HTMLElement>('.cstages__grid .cpanel, .cdrill__soon')].filter((c) => c !== morphTo)
+        cards.forEach((c, i) => {
+          const at = 0.3 + i * 0.09
+          tl.from(c, { y: 70, rotate: gsap.utils.random(-4, 4), opacity: 0, duration: 0.9, ease: 'expo.out', clearProps: 'transform,opacity' }, at)
+          const mask = c.querySelector('.cpanel__mask')
+          if (mask) tl.fromTo(mask, { xPercent: 100 }, { xPercent: 0, duration: 1.1, ease: 'expo.inOut' }, at).fromTo(c.querySelector('.cpanel__shift'), { xPercent: -100 }, { xPercent: 0, duration: 1.1, ease: 'expo.inOut' }, at)
+          const sealed = c.querySelectorAll('.csealed i')
+          if (sealed.length) tl.from(sealed, { y: 80, rotate: (k: number) => [-16, 4, 18][k] ?? 0, opacity: 0, duration: 1.1, ease: 'expo.out', stagger: 0.1 }, at + 0.15)
+        })
+        focusAfter()
+      },
+    })
+  }
 
   useImperativeHandle(api, () => ({
     reveal(id) {
@@ -28,65 +99,82 @@ function CategoryHorizontalScroll({ onChoose, api }: { onChoose: (s: Stage | nul
       const card = sec.querySelector<HTMLElement>(`.cpanel[data-stage="${id}"]`)
       if (row && card && row.scrollWidth > row.clientWidth) row.scrollTo({ left: card.parentElement!.offsetLeft - row.offsetLeft, behavior: 'smooth' })
     },
+    show,
   }))
 
+  // the first arrival: the heading rises, the covers rise and their pictures open as windows
   useGSAP(
     () => {
       const sec = root.current!
-      const panels = [...sec.querySelectorAll<HTMLElement>('.cpanel')]
       const mm = gsap.matchMedia()
       mm.add(MQ, (ctx) => {
-        const { reduce, fine } = ctx.conditions as Conditions
-        if (reduce) return
-        const offs: (() => void)[] = []
-
-        const tl = gsap.timeline({ scrollTrigger: { trigger: sec.querySelector('.cstages__row'), start: 'top 82%', once: true } })
+        if ((ctx.conditions as Conditions).reduce) return
+        const panels = [...sec.querySelectorAll<HTMLElement>('.cstages__grid .cpanel, .cdrill__banner')]
+        const tl = gsap.timeline({ scrollTrigger: { trigger: sec.querySelector('.cstages__view'), start: 'top 82%', once: true } })
         tl.from(sec.querySelectorAll('.cstages__head > *'), { y: 30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.08 }, 0)
         panels.forEach((p, i) => {
-          // the cover rises, and its picture opens as a window: the frame one way, the photo the other
           tl.from(p, { y: 60, autoAlpha: 0, duration: 1.1, ease: 'expo.out' }, 0.1 + i * 0.12)
-            .fromTo(p.querySelector('.cpanel__mask'), { xPercent: 100 }, { xPercent: 0, duration: 1.3, ease: 'expo.inOut' }, 0.15 + i * 0.12)
-            .fromTo(p.querySelector('.cpanel__shift'), { xPercent: -100 }, { xPercent: 0, duration: 1.3, ease: 'expo.inOut' }, '<')
-            .from(p.querySelectorAll('.cpanel__title, .cpanel__headline, .cpanel__lineup, .cpanel__foot'), { y: 22, autoAlpha: 0, duration: 0.9, ease: 'expo.out', stagger: 0.06 }, 0.45 + i * 0.12)
-          // while the page scrolls the photo drifts in its frame and the numeral slides against it
-          gsap.fromTo(p.querySelector('.cpanel__img'), { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
-          gsap.fromTo(p.querySelector('.cpanel__no'), { y: 24 }, { y: -24, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
+          const mask = p.querySelector('.cpanel__mask')
+          if (mask)
+            tl.fromTo(mask, { xPercent: 100 }, { xPercent: 0, duration: 1.3, ease: 'expo.inOut' }, 0.15 + i * 0.12)
+              .fromTo(p.querySelector('.cpanel__shift'), { xPercent: -100 }, { xPercent: 0, duration: 1.3, ease: 'expo.inOut' }, '<')
+              .from(p.querySelectorAll('.cpanel__title, .cpanel__headline, .cpanel__lineup, .cpanel__foot'), { y: 22, autoAlpha: 0, duration: 0.9, ease: 'expo.out', stagger: 0.06 }, 0.45 + i * 0.12)
         })
-
-        // a little life under the pointer: the picture leans toward it
-        if (fine)
-          panels.forEach((p) => {
-            const art = p.querySelector('.poster')
-            const x = gsap.quickTo(art, 'x', { duration: 0.8, ease: 'power3' })
-            const y = gsap.quickTo(art, 'y', { duration: 0.8, ease: 'power3' })
-            const move = (e: PointerEvent) => {
-              const r = p.getBoundingClientRect()
-              x(((e.clientX - r.left) / r.width - 0.5) * 16)
-              y(((e.clientY - r.top) / r.height - 0.5) * 12)
-            }
-            const leave = () => {
-              x(0)
-              y(0)
-            }
-            p.addEventListener('pointermove', move)
-            p.addEventListener('pointerleave', leave)
-            offs.push(() => {
-              p.removeEventListener('pointermove', move)
-              p.removeEventListener('pointerleave', leave)
-            })
-          })
-        return () => offs.forEach((f) => f())
       })
       return () => mm.revert()
     },
     { scope: root },
   )
 
+  // on whichever covers are showing: the photo drifts in its frame, the numeral slides, the picture leans to the pointer
+  useGSAP(
+    () => {
+      const sec = root.current!
+      const mm = gsap.matchMedia()
+      mm.add(MQ, (ctx) => {
+        const { reduce, fine } = ctx.conditions as Conditions
+        if (reduce) return
+        const offs: (() => void)[] = []
+        const panels = [...sec.querySelectorAll<HTMLElement>('.cstages__grid .cpanel')]
+        panels.forEach((p) => {
+          gsap.fromTo(p.querySelector('.cpanel__img'), { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
+          gsap.fromTo(p.querySelector('.cpanel__no'), { y: 24 }, { y: -24, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
+          if (!fine) return
+          const art = p.querySelector('.poster')
+          const x = gsap.quickTo(art, 'x', { duration: 0.8, ease: 'power3' })
+          const y = gsap.quickTo(art, 'y', { duration: 0.8, ease: 'power3' })
+          const move = (e: PointerEvent) => {
+            const r = p.getBoundingClientRect()
+            x(((e.clientX - r.left) / r.width - 0.5) * 16)
+            y(((e.clientY - r.top) / r.height - 0.5) * 12)
+          }
+          const leave = () => {
+            x(0)
+            y(0)
+          }
+          p.addEventListener('pointermove', move)
+          p.addEventListener('pointerleave', leave)
+          offs.push(() => {
+            p.removeEventListener('pointermove', move)
+            p.removeEventListener('pointerleave', leave)
+          })
+        })
+        return () => offs.forEach((f) => f())
+      })
+      return () => mm.revert()
+    },
+    { scope: root, dependencies: [arena], revertOnUpdate: true },
+  )
+
+  const open = (id: string | null) => {
+    if (!busy.current) show(id, () => onArena(id))
+  }
+
   return (
-    <section className="cstages" id="stages" ref={root} aria-labelledby="stages-title">
+    <section className="cstages" id="stages" ref={root} aria-labelledby="stages-title" data-open={arena ?? undefined}>
       <header className="wrap cstages__head">
         <div>
-          <p className="eyebrow">Three arenas</p>
+          <p className="eyebrow">{current ? `Arena ${ROMAN[ai]} of ${ROMAN[arenas.length - 1]} · ${current.arena.label}` : 'Three arenas'}</p>
           <h2 id="stages-title" className="ctitle">
             {P.arenasTitle}
           </h2>
@@ -95,14 +183,73 @@ function CategoryHorizontalScroll({ onChoose, api }: { onChoose: (s: Stage | nul
           See all {competitions.length} competitions <Arrow />
         </button>
       </header>
-      <div className="cstages__row">
-        <ol className="wrap cstages__grid">
-          {arenaStages.map((s, i) => (
-            <li key={s.id}>
-              <CategoryPanel stage={s} index={i} no={ROMAN[i]} lineup={subsOf(s.arena.id).map((g) => g.short)} onChoose={onChoose} />
-            </li>
-          ))}
-        </ol>
+
+      <div className="cstages__view">
+        {!current ? (
+          <div className="cstages__row">
+            <ol className="wrap cstages__grid">
+              {arenaStages.map((s, i) => (
+                <li key={s.id}>
+                  <CategoryPanel stage={s} index={i} no={ROMAN[i]} lineup={subsOf(s.arena.id).map((g) => g.short)} href={`?arena=${s.id}`} flipId={`arena-${s.id}`} onChoose={(st) => open(st.id)} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : (
+          <div className="cdrill" style={{ '--a': current.accent } as CSSProperties}>
+            <div className="wrap">
+              <div className="cdrill__banner" data-flip-id={`arena-${current.id}`}>
+                <button type="button" className="cdrill__back" onClick={() => open(null)}>
+                  <Arrow /> All arenas
+                </button>
+                <span className="cdrill__no" aria-hidden>
+                  {ROMAN[ai]}
+                </span>
+                <div className="cdrill__text">
+                  <h3 className="cdrill__name" tabIndex={-1}>
+                    {current.title}
+                  </h3>
+                  <p className="cdrill__headline">{current.headline}</p>
+                </div>
+                <p className="cdrill__meta">{current.soon ? 'Line-up announced soon' : `${subs.length} categories · ${current.items.length} competitions · ₹${rupees(current.prize)} in prizes`}</p>
+                {!current.soon && (
+                  <button type="button" className="clink cdrill__all" onClick={(e) => onChoose(current, e.currentTarget)}>
+                    All {current.items.length} {current.title.toLowerCase()} competitions <Arrow />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {current.soon ? (
+              <div className="wrap">
+                <div className="cdrill__soon">
+                  <span className="csealed" aria-hidden>
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <div className="cdrill__soontext">
+                    <p className="cdrill__soonline">The {current.title.toLowerCase()} competitions are announced soon.</p>
+                    <p className="cdrill__soonpitch">{current.text}</p>
+                    <button type="button" className="clink" onClick={(e) => onChoose(null, e.currentTarget)}>
+                      See the {competitions.length} competitions already open <Arrow />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="cstages__row">
+                <ol className="wrap cstages__grid cstages__grid--subs" aria-label={`${current.title} categories`}>
+                  {subs.map((g, i) => (
+                    <li key={g.id}>
+                      <CategoryPanel stage={g} index={i} no={`${ai + 1}.${i + 1}`} onChoose={onChoose} />
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </section>
   )

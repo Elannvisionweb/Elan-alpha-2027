@@ -11,7 +11,7 @@ import CompetitionGrid, { type GridApi } from './competitions/CompetitionGrid'
 import CompetitionHero from './competitions/CompetitionHero'
 import CompetitionStory from './competitions/CompetitionStory'
 import HeadlinerStack from './competitions/HeadlinerStack'
-import { getStage, matches, NO_FILTER, readUrl, writeUrl, type Filter, type Stage } from './competitions/model'
+import { getStage, matches, NO_FILTER, readArena, readUrl, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
 import { magnetic, MQ, reducedMotion } from './competitions/motion'
 import '../components/page/page.css'
 import './competitions.css'
@@ -38,6 +38,9 @@ export default function Competitions() {
   const initial = useMemo(() => readUrl(), [])
   const [filter, setFilter] = useState<Filter>({ ...NO_FILTER, stage: initial.stage })
   const [openId, setOpenId] = useState<string | null>(initial.competition)
+  // the arena opened in "Explore your arena" (?arena=…): its categories show there
+  const [arena, setArena] = useState<string | null>(() => readArena())
+  const arenaNow = useRef(arena)
   const filterNow = useRef(filter)
   const source = useRef<HTMLElement | null>(null)
   const pushed = useRef(false)
@@ -88,6 +91,13 @@ export default function Competitions() {
     })
   }, [])
 
+  // opening or closing an arena: a step in the history, so back closes it again
+  const onArena = useCallback((id: string | null) => {
+    arenaNow.current = id
+    flushSync(() => setArena(id))
+    writeArena(id, 'push')
+  }, [])
+
   const openDetail = useCallback((id: string, from: HTMLElement) => {
     source.current = from
     setOpenId(id)
@@ -122,6 +132,13 @@ export default function Competitions() {
     const onPop = () => {
       if (!window.location.pathname.startsWith('/competitions')) return
       const u = readUrl()
+      const a = readArena()
+      if (a !== arenaNow.current) {
+        arenaNow.current = a
+        const apply = () => flushSync(() => setArena(a))
+        if (stagesApi.current) stagesApi.current.show(a, apply)
+        else apply()
+      }
       setOpenId(u.competition)
       if (!u.competition) pushed.current = false
       const was = filterNow.current.stage
@@ -139,7 +156,12 @@ export default function Competitions() {
   // arriving with ?category=… goes straight to that category's listing; with
   // ?competition=… the listing waits behind its details, so closing lands there
   useEffect(() => {
-    if (initial.stage === 'all' && !initial.competition) return
+    if (initial.stage === 'all' && !initial.competition) {
+      // ?arena=… alone: land on the opened arena
+      if (!arenaNow.current) return
+      const t = window.setTimeout(() => jumpTo(document.getElementById('stages')), 450)
+      return () => window.clearTimeout(t)
+    }
     const t = window.setTimeout(() => {
       jumpTo(document.getElementById('discover'))
       if (initial.competition) source.current = document.querySelector<HTMLElement>(`.ccard[data-id="${initial.competition}"]`)
@@ -212,7 +234,7 @@ export default function Competitions() {
       <div className="page page--competitions" ref={root}>
         <CompetitionHero onJump={onJump} />
         <CompetitionStory />
-        <CategoryHorizontalScroll onChoose={chooseStage} api={stagesApi} />
+        <CategoryHorizontalScroll arena={arena} onArena={onArena} onChoose={chooseStage} api={stagesApi} />
         <HeadlinerStack onOpen={openDetail} />
 
         <section className="cfind" id="discover" aria-labelledby="discover-title" data-stage={stage?.id ?? 'all'} style={{ '--a': stage?.accent ?? 'var(--candy-lit)' } as CSSProperties}>

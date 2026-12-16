@@ -2141,3 +2141,186 @@ html.has-cursor .cdetail :is(a, button) {
     will-change: auto;
   }
 }
+
+/* ───────── an opened arena: its banner, then its categories ───────── */
+.cstages__view {
+  position: relative;
+}
+.cdrill {
+  display: grid;
+  gap: clamp(16px, 1.8vw, 24px);
+}
+.cdrill__banner {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'back back back'
+    'no text all'
+    'no meta all';
+  column-gap: clamp(14px, 2vw, 28px);
+  row-gap: 6px;
+  align-items: end;
+  padding: clamp(16px, 2vw, 26px);
+  border: 1px solid color-mix(in srgb, var(--a) 38%, var(--line));
+  border-radius: 10px;
+  background: linear-gradient(110deg, color-mix(in srgb, var(--a) 14%, var(--bruise)), color-mix(in srgb, var(--a) 3%, var(--void-2)) 70%);
+  overflow: hidden;
+}
+.cdrill__banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, var(--a), transparent);
+}
+.cdrill__back {
+  grid-area: back;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bone);
+  font: inherit;
+  font-size: var(--t-sm, 0.88rem);
+  cursor: pointer;
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+.cdrill__back .carrow {
+  width: 16px;
+  height: 16px;
+  rotate: 180deg;
+}
+.cdrill__back:hover,
+.cdrill__back:focus-visible {
+  border-color: var(--a);
+  background: color-mix(in srgb, var(--a) 12%, transparent);
+}
+.cdrill__no {
+  grid-area: no;
+  font-family: var(--f-display);
+  font-size: clamp(3rem, 2rem + 3vw, 5rem);
+  line-height: 0.8;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--a);
+}
+.cdrill__text {
+  grid-area: text;
+}
+.cdrill__name {
+  margin: 0;
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 1.4rem + 1.8vw, 3.2rem);
+  line-height: 0.95;
+  color: var(--bone);
+}
+.cdrill__name:focus {
+  outline: none;
+}
+.cdrill__headline {
+  margin: 4px 0 0;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: clamp(1rem, 0.9rem + 0.4vw, 1.25rem);
+  color: var(--a);
+}
+.cdrill__meta {
+  grid-area: meta;
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.cdrill__all {
+  grid-area: all;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.cdrill__all .carrow {
+  width: 18px;
+  height: 18px;
+}
+/* four categories side by side, a little smaller than the arena covers */
+.cstages__grid--subs {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cstages__grid--subs .cpanel__title {
+  font-size: clamp(1.35rem, 0.95rem + 0.9vw, 1.9rem);
+}
+.cstages__grid--subs .cpanel__visual {
+  aspect-ratio: 4 / 3;
+}
+/* an arena still waiting for its line-up */
+.cdrill__soon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(20px, 3vw, 44px);
+  padding: clamp(22px, 3vw, 40px);
+  border: 1px dashed color-mix(in srgb, var(--a) 45%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--a) 4%, transparent);
+}
+.cdrill__soontext {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  max-width: 62ch;
+}
+.cdrill__soonline {
+  margin: 0;
+  font-family: var(--f-display);
+  font-size: clamp(1.5rem, 1rem + 1.3vw, 2.2rem);
+  line-height: 1.05;
+  color: var(--bone);
+}
+.cdrill__soonpitch {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+}
+.cdrill__soon .clink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.cdrill__soon .carrow {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 1100px) {
+  .cstages__grid--subs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 860px) {
+  .cdrill__banner {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'back back'
+      'no text'
+      'meta meta'
+      'all all';
+  }
+  .cdrill__all {
+    justify-self: start;
+    margin-top: 6px;
+    white-space: normal;
+  }
+  .cdrill__soon {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+}
