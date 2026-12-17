@@ -13,12 +13,17 @@ const BULBS = 34
 const DEAD = 7 // this one never lights
 const BROKEN = 22 // this one won't stop stuttering
 /**
- * The poster is never shown for less than this: long enough to read it as a poster, not a flash. It is only a floor:
- * the gate waits for the stage anyway, and on a fast machine (warmed in ~2 s) a longer floor was pure waiting.
+ * The poster is never shown for less than this: long enough to read it as a poster, not a flash. The gate no longer
+ * waits for the 3D stage (it finishes compiling under the gate, the tear and the closed curtain: Hero), so on a fast
+ * line this floor is what the visitor waits for.
  */
-const MIN_SHOW = introSeen() || prefersReducedMotion() ? 500 : 650
+const MIN_SHOW = prefersReducedMotion() ? 500 : introSeen() ? 700 : 1000
 /** when the gate's Enter button starts sliding in (gate.css: `.gate__enter`, delay 1.4s); input before it is held */
 const GATE_ARM_MS = 1400
+/** the tear: the stub rips and the ticket is taken (gate.css), then the house goes dark */
+const TEAR_MS = 620
+/** the short intro (Hero's rule): a return visit, or a skip asked for during the loader */
+const short = () => (introSeen() && !useApp.getState().replay) || useApp.getState().skipRequested
 /** However things go, the curtain rises by then. */
 const HARD_CAP = 25000
 
@@ -70,17 +75,24 @@ export default function Loader() {
   const mask = useRef<HTMLDivElement>(null)
   const dust = useRef<HTMLCanvasElement>(null)
   const [gone, setGone] = useState(false)
-  const [surge, setSurge] = useState(false)
   const [soundOn, setSoundOn] = useState(sound.on)
   const [minDone, setMinDone] = useState(MIN_SHOW <= 0)
   const [capped, setCapped] = useState(false)
   const exiting = useRef(false)
-  const tl = useRef<gsap.core.Timeline | null>(null)
+  const timers = useRef<number[]>([])
   const points = useMemo(() => framePoints(BULBS), [])
+  // when each bulb dies as the house goes dark (s after the surge), in a shuffled order
+  const [dieAt] = useState(() => {
+    const order = gsap.utils.shuffle(Array.from({ length: BULBS }, (_, i) => i))
+    const at: number[] = []
+    order.forEach((b, k) => (at[b] = 0.45 + 0.04 + k * 0.014 + Math.random() * 0.06))
+    return at
+  })
   const reduce = useMemo(() => prefersReducedMotion(), [])
 
-  // honest progress: asset tasks fill the first 88%; building the stage on the GPU is the rest
-  const shown = Math.min(1, progress * 0.88 + (sceneReady ? 0.12 : 0))
+  // honest progress: the assets the poster and the gate need. With reduced motion there is no curtain to finish the
+  // stage under, so the gate still waits for it and building it is the last 12%
+  const shown = reduce ? Math.min(1, progress * 0.88 + (sceneReady ? 0.12 : 0)) : progress
   const lit = Math.round(shown * BULBS)
   const pct = Math.round(shown * 100)
   const status = STATUS.reduce((s, [at, label]) => (shown >= at ? label : s), STATUS[0][1])
@@ -194,7 +206,19 @@ export default function Loader() {
   }, [reduce])
 
   /* ───────────── the house comes up, then goes dark onto the curtain ───────────── */
-  const ready = (loaded && sceneReady && minDone) || capped
+  // The gate opens on the assets alone: the stage keeps compiling on the GPU through the wait at the gate, the tear,
+  // the house going dark and the closed curtain, and Hero holds the curtain shut until it is done
+  const ready = (loaded && minDone && (sceneReady || !reduce)) || capped
+  // The stage mounts on the way in, not at the gate (store: stageHeld). Mounting and compiling it hold the main thread
+  // for a second or two at a time: under the gate, a press on Enter would wait that long to tear the ticket (measured:
+  // 1.3-3 s). From the press on, everything on screen until the curtain opens plays on the compositor (loader.css,
+  // bridge.css), and Hero holds the curtain shut if the stage is not ready yet. With reduced motion there is no
+  // curtain to finish it under: the gate waits for the stage, as before
+  useEffect(() => {
+    if (reduce) return
+    useApp.getState().holdStage(true)
+    return () => useApp.getState().holdStage(false)
+  }, [reduce])
 
   /* ───────────── the gate: a ticket slid under the glass, stamped with the time; Enter tears the stub ───────────── */
   const [torn, setTorn] = useState(false)
@@ -206,9 +230,31 @@ export default function Loader() {
   // the moment the visitor arrived, stamped on their ticket
   const [stamp] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
   const tornRef = useRef(false)
+  /** The house surges and goes dark, the poster drops away, the spot narrows onto where the curtain will be, and the
+   * loader fades: all CSS (loader.css: `.loader.is-out`), started once, `after` ms from now */
+  const goDark = useCallback((after: number) => {
+    const el = root.current
+    if (!el || el.classList.contains('is-out')) return
+    const app = useApp.getState()
+    const k = app.skipRequested ? 0.4 : 1
+    // the clock the closed curtain under the loader keeps too (bridge.css): when the intro will start, and whether
+    // it is the short one (Hero: a return visit, or a skip asked for already)
+    const html = document.documentElement
+    html.style.setProperty('--o', `${after}ms`)
+    html.style.setProperty('--k', String(k))
+    html.style.setProperty('--spot', short() ? '0.05s' : '0.3s')
+    html.classList.toggle('intro-short', short())
+    html.classList.add('stage-going')
+    el.classList.add('is-out')
+    app.holdStage(false)
+    const at = (ms: number, fn: () => void) => timers.current.push(window.setTimeout(fn, after + ms * k))
+    at(0, () => emit('surge'))
+    // under the dark, the stage's own spot is already finding the curtain
+    at(1050, () => useApp.getState().setPhase('intro'))
+    at(2300, () => setGone(true))
+  }, [])
   // Input in the gate's first moments (a key on the focused button, or a wheel still turning from the wait) is held
-  // until the Enter button has slid in, then honoured. The stage mounts the thrown card's canvas once it is warm,
-  // which is when the gate appears: torn at once, that setup lands in the curtain's first second (rough on phones)
+  // until the Enter button has slid in, then honoured: no visitor has seen the button before then
   const armAt = useRef(0)
   const held = useRef(0)
   const tear = useCallback(function tearNow() {
@@ -224,8 +270,11 @@ export default function Loader() {
     tornRef.current = true
     setTorn(true)
     emit('curtain')
-    window.setTimeout(() => setOpened(true), 620)
-  }, [])
+    // the whole way out is set going here, on the click, as CSS animations: the stage may be compiling (a main
+    // thread held for a second or two), and what the compositor plays never stalls with it
+    goDark(TEAR_MS)
+    window.setTimeout(() => setOpened(true), TEAR_MS)
+  }, [goDark])
   useEffect(() => {
     if (gate !== 'shown') return
     armAt.current = performance.now() + GATE_ARM_MS
@@ -255,44 +304,19 @@ export default function Loader() {
     // measure every scroll trigger now, while the screen is still dark,
     // so the hand-off from the intro to scrolling never stalls
     ScrollTrigger.refresh()
-    const el = root.current
-    const q = gsap.utils.selector(el)
-    const done = () => setGone(true)
     if (reduce) {
       useApp.getState().setPhase('intro')
-      gsap.to(el, { autoAlpha: 0, duration: 0.5, onComplete: done })
+      gsap.to(root.current, { autoAlpha: 0, duration: 0.5, onComplete: () => setGone(true) })
       return
     }
-    const t = gsap.timeline({ onComplete: done })
-    tl.current = t
-    t.call(() => {
-      setSurge(true)
-      emit('surge')
-    })
-      .to(q('.poster__glow'), { opacity: 1, duration: 0.25, ease: 'power2.out' }, 0)
-      // the bulbs die one after another
-      .add(() => {
-        const bulbs = gsap.utils.shuffle([...el.querySelectorAll<HTMLElement>('.lbulb')])
-        bulbs.forEach((b, i) => window.setTimeout(() => b.classList.add('is-dead'), 40 + i * 14 + Math.random() * 60))
-      }, 0.45)
-      .to(q('.poster__glow'), { opacity: 0, duration: 0.5, ease: 'power2.in' }, 0.5)
-      .to(poster.current, { autoAlpha: 0, y: 26, scale: 0.955, duration: 0.85, ease: 'power2.in' }, 0.62)
-      .to(q('.loader__controls, .loader__status'), { autoAlpha: 0, duration: 0.4 }, 0.62)
-      // under the dark, the stage's own spot is already finding the curtain
-      .call(() => useApp.getState().setPhase('intro'), [], 1.05)
-      .to(q('.loader__beam'), { scaleX: 0.55, opacity: 0.55, duration: 0.9, ease: 'power2.inOut' }, 0.9)
-      .to(el, { autoAlpha: 0, duration: 1.0, ease: 'sine.inOut' }, 1.25)
-    if (useApp.getState().skipRequested) t.timeScale(2.5)
-  }, [open, reduce])
-
-  useEffect(() => {
-    if (skip) tl.current?.timeScale(2.5)
-  }, [skip])
-  useEffect(() => () => void tl.current?.kill(), [])
+    // straight in (a skip asked for before the gate): no tear, the house goes dark now
+    goDark(0)
+  }, [open, reduce, goDark])
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), [])
 
   if (gone) return null
   return (
-    <div className={`loader ${surge ? 'is-surge' : ''}`} ref={root}>
+    <div className="loader" ref={root}>
       <p className="sr-only" role="status" aria-live="polite">
         {status}, {pct} percent
       </p>
@@ -323,8 +347,8 @@ export default function Loader() {
             {points.map((p, i) => (
               <i
                 key={i}
-                className={`lbulb ${i !== DEAD && i < lit ? 'is-on' : ''} ${i === BROKEN ? 'is-broken' : ''} ${surge && i !== DEAD ? 'is-surge' : ''}`}
-                style={{ left: `${p.x}%`, top: `${p.y}%` }}
+                className={`lbulb ${i !== DEAD && i < lit ? 'is-on' : ''} ${i === BROKEN ? 'is-broken' : ''}`}
+                style={{ left: `${p.x}%`, top: `${p.y}%`, '--die': `${dieAt[i].toFixed(3)}s` } as React.CSSProperties}
               />
             ))}
           </div>

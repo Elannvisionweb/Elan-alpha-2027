@@ -1,0 +1,89 @@
+/* ───────────── the closed curtain over the stage while it finishes compiling (HeroBridge.tsx) ─────────────
+   Everything here runs on the compositor (opacity, transform) and is timed from the Enter click through variables the
+   loader sets on <html> (Loader.tsx, goDark): --o the tear, --k the pace (0.4 for a skip), --spot when the follow-spot
+   snaps on after the intro starts. The intro itself starts at --o + 1.05s × --k. */
+:root {
+  --o: 0ms;
+  --k: 1;
+  --spot: 0.3s;
+}
+
+.bridge {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  background: #000;
+  pointer-events: none;
+}
+.bridge__still {
+  /* sized in script by the live camera's lens (HeroBridge: framing), centred as the camera's view is */
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  max-width: none;
+  translate: -50% -50%;
+  opacity: 0;
+}
+/* the cold follow-spot snaps on to the seam (Hero: seamSpot, power4.out) */
+.stage-going .bridge__still {
+  animation: bridge-spot calc(0.4s * var(--k)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--o) + 1.05s * var(--k) + var(--spot)) both;
+}
+@keyframes bridge-spot {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* the stage is up: closed curtain onto closed curtain */
+.bridge.is-fading {
+  opacity: 0;
+  transition: opacity 0.45s cubic-bezier(0.37, 0, 0.63, 1);
+}
+/* held at the curtain longer than a beat (a slow line, a slow GPU): say so, quietly */
+.bridge__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(18svh + env(safe-area-inset-bottom));
+  text-align: center;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-sm);
+  letter-spacing: 0.08em;
+  color: var(--cream);
+  opacity: 0;
+}
+.bridge.is-waiting .bridge__hint {
+  animation: bridge-hint 2.4s ease-in-out infinite;
+}
+@keyframes bridge-hint {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 0.7; }
+}
+
+/* ───────────── the announcement in the spot, on the curtain (moved out of the GSAP timeline for the same reason) ───────────── */
+.stage-going:not(.intro-short) .hero__announce > * {
+  --in: calc(var(--o) + 1.05s * var(--k) + var(--spot) + 0.45s);
+  --out: calc(var(--o) + 1.05s * var(--k) + var(--spot) + 1.55s);
+  animation:
+    announce-in 0.6s cubic-bezier(0.61, 1, 0.88, 1) var(--in) both,
+    announce-out 0.45s cubic-bezier(0.12, 0, 0.39, 0) var(--out) forwards;
+}
+.stage-going:not(.intro-short) .hero__announce > :nth-child(2) {
+  --in: calc(var(--o) + 1.05s * var(--k) + var(--spot) + 0.73s);
+  --out: calc(var(--o) + 1.05s * var(--k) + var(--spot) + 1.61s);
+}
+.stage-going.intro-skipped .hero__announce > * {
+  animation: none;
+}
+@keyframes announce-in {
+  from { opacity: 0; visibility: visible; transform: translateY(10px); }
+  to { opacity: 1; visibility: visible; transform: none; }
+}
+@keyframes announce-out {
+  from { opacity: 1; visibility: visible; }
+  to { opacity: 0; visibility: hidden; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bridge.is-waiting .bridge__hint { animation: none; opacity: 0.6; }
+}

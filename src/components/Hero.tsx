@@ -8,6 +8,7 @@ import { detectQuality, introSeen, markIntroSeen, prefersReducedMotion } from '.
 import { getLenis, gsap, scrollToTarget, useGSAP } from '../lib/motion'
 import { goToScene, LAST, onSettle, sceneIndexForHash, SCENES, step, useScenes } from '../lib/scenes'
 import { emit, lastInteraction, stage, useApp } from '../lib/store'
+import HeroBridge from './HeroBridge'
 import HeroFallback from './HeroFallback'
 import './hero.css'
 
@@ -49,6 +50,12 @@ if (typeof window !== 'undefined' && import.meta.env.DEV) {
   })
 }
 
+function clearCurtainClock() {
+  const html = document.documentElement
+  html.classList.remove('stage-going', 'intro-short', 'intro-skipped')
+  for (const v of ['--o', '--k', '--spot']) html.style.removeProperty(v)
+}
+
 export default function Hero({ images, webgl }: { images: SceneImages | null; webgl: boolean }) {
   const root = useRef<HTMLElement>(null)
   const tlRef = useRef<gsap.core.Timeline | null>(null)
@@ -62,6 +69,40 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   const skip = useApp((s) => s.skipRequested)
 
   const useFallback = failed || !webgl
+
+  /* ───────────── the closed curtain over the stage while it compiles (HeroBridge), and the hold before it opens ───────────── */
+  const stageSettled = useApp((s) => s.stageSettled)
+  const stageHeld = useApp((s) => s.stageHeld)
+  const [bridgeGone, setBridgeGone] = useState(false)
+  const [holding, setHolding] = useState(false)
+  const bridgeOn = !useFallback && !bridgeGone
+  const waiters = useRef<(() => void)[]>([])
+  const bridgeOnRef = useRef(bridgeOn)
+  useEffect(() => {
+    bridgeOnRef.current = bridgeOn
+    if (bridgeOn) return
+    waiters.current.splice(0).forEach((go) => go())
+  }, [bridgeOn])
+  const onBridgeGone = useCallback(() => setBridgeGone(true), [])
+  /** resolves once the live stage is showing: at once if it already is, else when the bridge has faded */
+  const stageShowing = useCallback(
+    () =>
+      new Promise<void>((resolve) => {
+        if (!bridgeOnRef.current) return resolve()
+        waiters.current.push(resolve)
+        // only a hold longer than a beat says anything
+        const id = window.setTimeout(() => bridgeOnRef.current && setHolding(true), 300)
+        waiters.current.push(() => window.clearTimeout(id))
+      }),
+    [],
+  )
+  // the stage has drawn but what settles it (the inside's compile, the card's) has not reported: never hold the
+  // curtain for that past a few seconds (a hidden or throttled tab can starve the card's own frame loop)
+  useEffect(() => {
+    if (!sceneReady || stageSettled) return
+    const id = window.setTimeout(() => useApp.getState().setStageSettled(), 4000)
+    return () => window.clearTimeout(id)
+  }, [sceneReady, stageSettled])
 
   // fallback stage is "ready" as soon as it mounts
   useEffect(() => {
@@ -111,23 +152,40 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       }
       const date = q('.hero__tagline > *')
       const ctas = q('.hero__ctas > *')
-      const announce = q('.hero__announce > *')
 
       if (prefersReducedMotion()) {
-        // no choreography: the curtain is simply open
-        Object.assign(stage, { curtain: 1, lights: 1, seamSpot: 0, curtainPress: 0, camIntro: 1, dust: 0.6, signDrop: 1 })
-        gsap.fromTo(q('.hero__title, .hero__ctas'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, onComplete: finish })
-        return
+        // no choreography: the curtain is simply open, once the stage shows (the closed-curtain picture over it fades)
+        let on = true
+        void stageShowing().then(() => {
+          if (!on) return
+          Object.assign(stage, { curtain: 1, lights: 1, seamSpot: 0, curtainPress: 0, camIntro: 1, dust: 0.6, signDrop: 1 })
+          gsap.fromTo(q('.hero__title, .hero__ctas'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.5, onComplete: finish })
+        })
+        return () => {
+          on = false
+        }
       }
 
       // a return visit (or a skip asked for during the loader) gets the short version: about 1.2 s to open
-      // (opening the home page again from the menu replays the whole thing)
+      // (opening the home page again from the menu replays the whole thing). Loader.tsx keeps the same rule
       const short = (introSeen() && !useApp.getState().replay) || useApp.getState().skipRequested
-      const tl = gsap.timeline({ onComplete: finish, defaults: { ease: 'power3.out' } })
+      const html = document.documentElement
+      if (!html.classList.contains('stage-going')) {
+        // no loader ran (back from another page): the closed curtain's CSS clock starts now (bridge.css)
+        html.style.setProperty('--o', '-1050ms')
+        html.style.setProperty('--k', '1')
+        html.style.setProperty('--spot', short ? '0.05s' : '0.3s')
+        html.classList.toggle('intro-short', short)
+        html.classList.add('stage-going')
+      }
+      // two parts: the closed curtain (spot, press, announcement), then the opening. The live stage may still be
+      // compiling under the closed curtain (the gate no longer waits for it): the opening waits for it to show
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      const opening = gsap.timeline({ paused: true, onComplete: finish, defaults: { ease: 'power3.out' } })
       tlRef.current = tl
-      // dev: contact sheets seek the intro at real timing (`__elan.intro.pause().seek(t)`)
+      // dev: contact sheets seek the intro at real timing (`__elan.intro.pause().seek(t)`; the opening is `introOpen`)
       if (import.meta.env.DEV) {
-        Object.assign((window as unknown as { __elan: object }).__elan, { intro: tl })
+        Object.assign((window as unknown as { __elan: object }).__elan, { intro: tl, introOpen: opening })
         if (new URLSearchParams(location.search).has('introPause')) tl.pause(0)
       }
       Object.assign(stage, { curtain: 0, seamSpot: 0, lights: 0, curtainPress: 0, camIntro: 0 })
@@ -140,36 +198,59 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       let OPEN = SPOT + 0.25
       if (!short) {
         // something behind the cloth presses against it, once
-        tl.to(stage, { curtainPress: 1, duration: 0.45, ease: 'power2.out' }, SPOT + 0.35)
-          .to(stage, { curtainPress: 0, duration: 0.7, ease: 'power2.inOut' }, SPOT + 0.8)
-          // 2 · the announcement, in the spot, on the curtain
-          .fromTo(announce, { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, stagger: 0.28, duration: 0.6, ease: 'sine.out' }, SPOT + 0.45)
-          .to(announce, { autoAlpha: 0, duration: 0.45, stagger: 0.06, ease: 'sine.in' }, SPOT + 1.55)
+        tl.to(stage, { curtainPress: 1, duration: 0.45, ease: 'power2.out' }, SPOT + 0.35).to(stage, { curtainPress: 0, duration: 0.7, ease: 'power2.inOut' }, SPOT + 0.8)
+        // 2 · the announcement, in the spot, on the curtain: a CSS animation on the click's clock (bridge.css), so a
+        // compiling stage never stalls it
         OPEN = SPOT + 1.7
       }
+      let alive = true
+      tl.set({}, {}, OPEN)
+      tl.eventCallback('onComplete', () => {
+        performance.mark?.('intro:closed')
+        void stageShowing().then(() => {
+          if (!alive) return
+          performance.mark?.('intro:open')
+          tlRef.current = opening
+          // a skip asked for while the curtain was held: open at the skip's pace
+          if (useApp.getState().skipRequested && !short) gsap.to(opening, { progress: 1, duration: 0.9, ease: 'power2.inOut' })
+          else opening.play()
+        })
+      })
+
       // 3 · the curtain parts from the centre and gathers to the sides, settles into its tie-backs, and the
       // camera goes through as the drapes clear (MidwayCurtain maps stage.curtain to all three)
       const D = short ? 1.15 : 2.5
-      tl.addLabel('open', OPEN)
-        .call(() => emit('curtain'), [], 'open')
-        .to(stage, { curtain: 1, duration: D, ease: 'power3.inOut' }, 'open')
-        .to(stage, { seamSpot: 0, duration: D * 0.45, ease: 'sine.inOut' }, `open+=${D * 0.3}`)
+      opening
+        .call(() => emit('curtain'), [], 0)
+        .to(stage, { curtain: 1, duration: D, ease: 'power3.inOut' }, 0)
+        .to(stage, { seamSpot: 0, duration: D * 0.45, ease: 'sine.inOut' }, D * 0.3)
         // 4 · the midway is already alive behind it
-        .to(stage, { lights: 1, duration: D * 0.8, ease: 'sine.inOut' }, `open+=${D * 0.12}`)
-        .to(stage, { dust: 1, duration: 1.6, ease: 'power1.in' }, `open+=${D * 0.3}`)
-        .to(stage, { camIntro: 1, duration: D + 0.8, ease: 'sine.inOut' }, `open+=${D * 0.4}`)
-        .addLabel('title', `open+=${D * 0.5}`)
+        .to(stage, { lights: 1, duration: D * 0.8, ease: 'sine.inOut' }, D * 0.12)
+        .to(stage, { dust: 1, duration: 1.6, ease: 'power1.in' }, D * 0.3)
+        .to(stage, { camIntro: 1, duration: D + 0.8, ease: 'sine.inOut' }, D * 0.4)
+        .addLabel('title', D * 0.5)
         // the marquee drops on its chains and its bulbs sputter on (TitleSign), the clown is armed after it
         .to(stage, { signDrop: 1, duration: short ? 1.4 : 2.2, ease: 'back.out(1.15)' }, 'title')
         .to(date, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, `title+=${short ? 0.5 : 1}`)
         .to(ctas, { autoAlpha: 1, y: 0, duration: 0.8 }, `title+=${short ? 0.6 : 1.15}`)
+      return () => {
+        alive = false
+        opening.kill()
+      }
     },
     { scope: root, dependencies: [phase] },
   )
 
-  // skip: fast-forward whatever is playing
+  // the closed curtain's CSS clock (bridge.css) is done with once the show is up, or the page is left
+  useEffect(() => {
+    if (phase === 'ready') clearCurtainClock()
+  }, [phase])
+  useEffect(() => clearCurtainClock, [])
+
+  // skip: fast-forward whatever is playing (and drop the announcement, which plays on its own CSS clock)
   useEffect(() => {
     if (!skip || !tlRef.current || phase !== 'intro') return
+    document.documentElement.classList.add('intro-skipped')
     const tl = tlRef.current
     gsap.to(tl, { progress: 1, duration: 0.9, ease: 'power2.inOut' })
   }, [skip, phase])
@@ -547,10 +628,12 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   return (
     <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''} ${staticStage ? 'is-flat-stage' : ''}`} aria-label={`${fest.name} ${fest.year} — ${fest.theme}`}>
       <div className="hero__stage" tabIndex={phase === 'ready' && !useFallback ? 0 : -1} role="application" aria-label="3D circus stage. Up and down arrows move between scenes; left and right look around." onKeyDown={onStageKey}>
+        {bridgeOn && <HeroBridge waiting={holding} onGone={onBridgeGone} />}
         {useFallback ? (
           <HeroFallback />
         ) : (
-          images && (
+          images &&
+          !stageHeld && (
             <SceneBoundary onError={() => setFailed(true)}>
               <Suspense fallback={null}>
                 <StageScene quality={quality} images={images} active={active} onReady={() => useApp.getState().setSceneReady()} onContextLost={() => setFailed(true)} />

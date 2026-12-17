@@ -82,6 +82,19 @@ const WARM_LAYER = 31
 const WARM_BUDGET = 12
 
 /**
+ * What still compiles after the first frame (sceneReady): the inside's light set and the thrown card's overlay. The
+ * gate no longer waits for the stage, so both can land on the curtain's opening; the intro holds at the closed
+ * curtain until they are done (Hero, on `stageSettled`). Reset each time the stage mounts.
+ */
+const settling = { inside: false, card: false }
+function settle(part: keyof typeof settling) {
+  settling[part] = true
+  if (!settling.inside || !settling.card || useApp.getState().stageSettled) return
+  performance.mark?.('stage:settled')
+  useApp.getState().setStageSettled()
+}
+
+/**
  * The arena HDR, for image-based light only (it is never seen as a background). The 512 cut (scripts/hdr-half.mjs) is
  * a quarter of the 1k's bytes (417 KB against 1.6 MB, and Cloudflare sends .hdr uncompressed) and three.js filters a
  * 128 PMREM cube from it instead of 256: about a quarter of the GGX work that held up the warm-up by ~1.2 s.
@@ -266,6 +279,7 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       s.restore = null
       s.step = s.inside.length || s.late.length ? 'inside' : 'done'
       if (s.step === 'done') {
+        settle('inside')
         s.rt?.dispose()
         s.rt = null
       }
@@ -283,7 +297,11 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       s.step = 'inside-compiling'
       // what only the inside shows (left out before the gate), for the midway's light set (the flight through the door
       // draws it so) and the inside's: both compiled off the main thread
-      void Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)]).finally(() => (s.step = 'inside-drawing'))
+      void Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)]).finally(() => {
+        s.step = 'inside-drawing'
+        // compiled off the main thread: what is left is one first draw each, at a few ms a frame
+        settle('inside')
+      })
       gl.setRenderTarget(prev)
       return
     }
@@ -827,7 +845,11 @@ function CardRoot({ quality }: { quality: Quality }) {
     // the card's materials, compiled a few frames in (once its painted textures exist), not on the throw. The canvas
     // mounts once the stage is warm (StageScene), with the gate up: three frames in, this is done before the Enter
     // button has even slid into view (1.4 s), where twenty (frames slowed by the context's creation) met the click
-    if (warmed.current++ === 3) void warmAll(gl, scene, camera).finally(() => prerender(gl, scene, camera, false))
+    if (warmed.current++ === 3)
+      void warmAll(gl, scene, camera).finally(() => {
+        prerender(gl, scene, camera, false)
+        settle('card')
+      })
   }, -100)
   // R3F's own render is off (a positive priority): the overlay draws only while some of the card is showing, and
   // otherwise leaves the compositor (hidden), so the landing and the acts between throws pay nothing for it
@@ -989,6 +1011,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
   const ready = useApp((s) => s.sceneReady)
   const [cardOn, setCardOn] = useState(ready)
   if (ready && !cardOn) setCardOn(true)
+
+  useEffect(() => {
+    settling.inside = false
+    settling.card = false
+  }, [])
 
   const live = useRef({ dpr, post, bare })
   useEffect(() => {

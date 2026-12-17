@@ -10,6 +10,12 @@ interface AppState {
   loaded: boolean
   /** the WebGL scene has rendered its first frame (or fallback is mounted) */
   sceneReady: boolean
+  /** past sceneReady: the shaders the reveal needs next (the inside's, the thrown card's) are compiled too, so the
+   * curtain can open without a hitch (see Hero: the intro holds at the closed curtain until this) */
+  stageSettled: boolean
+  /** the loader keeps the 3D stage from mounting until its gate is on screen: mounting and compiling the stage hold
+   * the main thread for seconds at a time, and the gate could not appear under them (downloads are not held) */
+  stageHeld: boolean
   phase: Phase
   /** set by the hero when the visitor asks to skip the intro */
   skipRequested: boolean
@@ -18,6 +24,8 @@ interface AppState {
   setProgress: (p: number) => void
   setLoaded: () => void
   setSceneReady: () => void
+  setStageSettled: () => void
+  holdStage: (held: boolean) => void
   setPhase: (p: Phase) => void
   requestSkip: () => void
   openTicket: (t: TicketId) => void
@@ -32,6 +40,8 @@ export const useApp = create<AppState>((set) => ({
   progress: 0,
   loaded: false,
   sceneReady: false,
+  stageSettled: false,
+  stageHeld: false,
   phase: 'loading',
   replay: false,
   skipRequested: false,
@@ -39,13 +49,15 @@ export const useApp = create<AppState>((set) => ({
   setProgress: (progress) => set({ progress }),
   setLoaded: () => set({ loaded: true, progress: 1 }),
   setSceneReady: () => set({ sceneReady: true }),
+  setStageSettled: () => set({ stageSettled: true }),
+  holdStage: (stageHeld) => set({ stageHeld }),
   setPhase: (phase) => set({ phase }),
   requestSkip: () => set({ skipRequested: true }),
   openTicket: (ticket) => set({ ticket }),
   closeTicket: () => set({ ticket: null }),
   rearm: () => {
     Object.assign(stage, STAGE_START)
-    set({ sceneReady: false, phase: 'loading', skipRequested: false, ticket: null, replay: true })
+    set({ sceneReady: false, stageSettled: false, phase: 'loading', skipRequested: false, ticket: null, replay: true })
   },
 }))
 
