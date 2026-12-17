@@ -71,7 +71,7 @@ export default function Gallery() {
           <div>
             <p className="eyebrow">The Gallery</p>
             <h2 id="gallery-title" className="gallery__title display">
-              Postcards from the Big Top
+              Postcards from the Gala
             </h2>
           </div>
           <p className="gallery__note">

@@ -5,7 +5,7 @@ import TentEdge from './TentEdge'
 import './story.css'
 
 const STATEMENT: { w: string; accent?: 'red' | 'gold' | 'eerie' }[] = [
-  ...'Once a year the house lights die, the velvet parts, and something in the big top starts to'.split(' ').map((w) => ({ w })),
+  ...'Once a year the house lights die, the velvet parts, and something in the grand hall starts to'.split(' ').map((w) => ({ w })),
   { w: 'smile.', accent: 'red' },
   ...'Music and mayhem, machines and marvels —'.split(' ').map((w) => ({ w })),
   { w: 'three', accent: 'gold' },
@@ -133,7 +133,7 @@ export function Note() {
           <h2 className="story__note-title display">Step inside. The exits are only decorative.</h2>
           <p className="story__note-copy">
             {fest.name} is where every corner of campus takes the ring — the bands and the coders, the dancers and the debaters, the painters, players and
-            pranksters. This edition the big top goes dark: a circus of cracked porcelain, painted grins and laughter that doesn’t stop when it should.
+            pranksters. This edition the house throws a gala of the grotesque: velvet and gilt, cracked porcelain, painted grins and laughter that doesn’t stop when it should.
           </p>
           <ol className="story__acts">
             {ACTS.map(({ day, text }) => (

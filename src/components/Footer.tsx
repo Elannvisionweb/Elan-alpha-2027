@@ -49,7 +49,7 @@ export default function Footer() {
             <span className="finale__title-a display">The Curtain Falls</span>
             <span className="finale__title-b script">but the show never ends</span>
           </h2>
-          <p className="finale__lede">The tent is pitched, the candles are lit and the doors lock at midnight. All that is missing is you.</p>
+          <p className="finale__lede">The hall is dressed, the candles are lit and the doors lock at midnight. All that is missing is you.</p>
 
           <div id="tickets" className="boxoffice" aria-labelledby="boxoffice-title">
             <div className="boxoffice__main">

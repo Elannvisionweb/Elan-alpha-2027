@@ -47,9 +47,9 @@ function framePoints(n: number) {
 
 const STATUS: [number, string][] = [
   [0, 'Unlocking the gates'],
-  [0.25, 'Waking the clowns'],
+  [0.25, 'Waking the grotesques'],
   [0.5, 'Polishing the masks'],
-  [0.75, 'Hanging the velvet'],
+  [0.75, 'Lighting the chandeliers'],
   [0.88, 'Raising the stage'],
   [1, 'Places, please'],
 ]

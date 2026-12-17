@@ -10,12 +10,12 @@ export default function NotFound() {
         <div className="wrap lost__inner">
           <p className="eyebrow">Error 404</p>
           <h1 id="page-title" className="lost__title display">
-            This Tent Is Empty
+            This Hall Is Empty
           </h1>
-          <p className="lost__script script">the act you came for has left town</p>
+          <p className="lost__script script">the guest you came for has left the ball</p>
           <Ornament className="phero__orn" />
           <Link className="btn" to="/">
-            Back to the big top
+            Back to the gala
           </Link>
           <ul className="lost__links">
             {NAV_LINKS.map((l) => (

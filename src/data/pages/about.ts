@@ -16,8 +16,8 @@ export const aboutText =
 
 /** The theme for this edition. */
 export const themeNote = {
-  title: 'This year: The Evil Circus',
-  text: 'A travelling circus that arrived one night and never quite left. Cracked porcelain, painted grins, a marquee that hums with the wrong kind of electricity.',
+  title: 'This year: Gala of the Grotesque',
+  text: 'A grand gala that opened one night and never quite closed. Velvet and gilt, masks that grin back, cracked porcelain under the chandeliers, and a cast of performers too strange to be beautiful and too beautiful to look away from.',
 }
 
 /** Where a head can be reached; each one, when set, lights the matching icon on their card. */

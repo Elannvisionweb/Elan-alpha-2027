@@ -93,7 +93,7 @@ const builders: Record<StationId, () => PanelContent> = {
     page: { to: '/accommodation', label: 'Open the accommodation page' },
   }),
   sponsors: () => ({
-    kicker: kicker('Patrons of the Circus'),
+    kicker: kicker('Patrons of the Gala'),
     title: sponsorsIntro.title,
     script: sponsorsIntro.script,
     lede: sponsorsIntro.intro,

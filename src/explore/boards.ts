@@ -63,7 +63,7 @@ const stay: Slide[] = [
 ]
 
 const sponsors: Slide[] = [
-  { kicker: 'Patrons of the Circus', title: 'Partner with us', sub: clip(sponsorsIntro.intro, 120), img: sponsorsIntro.art.src },
+  { kicker: 'Patrons of the Gala', title: 'Partner with us', sub: clip(sponsorsIntro.intro, 120), img: sponsorsIntro.art.src },
   ...festHighlights.map((h) => ({ kicker: h.label, title: h.value, sub: clip(h.detail, 100) })),
 ]
 
@@ -83,4 +83,4 @@ export const BOARD_Y = GROUND
 /** how close the visitor must be to a kiosk for its prompt to show (world metres) */
 export const REACH = 8.5
 /** the line under the marquee on every screen */
-export const TICKER = `${fest.name.toUpperCase()} ${fest.year}  ·  ${fest.datesLabel.toUpperCase()}  ·  ${fest.institute.toUpperCase()}  ·  `
+export const TICKER = `${fest.name.toUpperCase()} ${fest.year}  ·  ${fest.theme.toUpperCase()}  ·  ${fest.datesLabel.toUpperCase()}  ·  ${fest.institute.toUpperCase()}  ·  `

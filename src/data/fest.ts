@@ -21,11 +21,11 @@ export const fest = {
   name: 'Elan & nVision',
   institute: 'IIT Hyderabad',
   instituteUrl: 'https://www.iith.ac.in/',
-  /** PLACEHOLDER: edition year and theme title */
+  /** edition year; theme title confirmed by the organisers (2026-12-18) */
   year: '2027',
   yearRoman: 'MMXXVII',
-  theme: 'The Evil Circus',
-  tagline: 'The Greatest Nightmare On Campus',
+  theme: 'Gala of the Grotesque',
+  tagline: 'Where the Beautiful Turn Grotesque',
   /** from the design. The countdown runs to `startsAt` (midnight, India time): change both together */
   datesLabel: 'January 8, 9, 10',
   startsAt: '2027-01-08T00:00:00+05:30',

@@ -4,7 +4,7 @@ import type { PageIntro } from './types'
 export const sponsorsIntro: PageIntro = {
   act: 'Act VII',
   eyebrow: 'Sponsors',
-  title: 'Patrons of the Circus',
+  title: 'Patrons of the Gala',
   script: 'who keeps the lamps burning',
   intro: 'The partners who make the fest possible. Sponsors for this edition will be announced here.',
   art: { src: '/assets/jester-mask.webp', alt: 'An antique Venetian jester mask in gold and oxblood with bells', w: 536, h: 668 },

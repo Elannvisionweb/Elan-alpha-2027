@@ -418,7 +418,7 @@ function Place() {
     <section className="ctplace" aria-labelledby="ctplace-title">
       <div className="wrap ctplace__grid">
         <div>
-          <Head id="ctplace-title" kicker="Find us" title="Where the Tent Stands" />
+          <Head id="ctplace-title" kicker="Find us" title="Where the Gala Stands" />
           <address className="ctplace__address">
             {fest.address.map((l) => (
               <span key={l}>{l}</span>

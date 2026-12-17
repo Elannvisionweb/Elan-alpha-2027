@@ -16,7 +16,7 @@ const ROUTES = [
   ['/competitions', 'The Stage Is Yours'],
   ['/workshops', 'The Apprentice Hall'],
   ['/accommodation', 'Accommodation'],
-  ['/sponsors', 'Patrons of the Circus'],
+  ['/sponsors', 'Patrons of the Gala'],
   ['/contact', 'Deal Us In'],
 ]
 const results = []
@@ -142,7 +142,7 @@ for (const [label, viewport, extra] of [
   await p.goto(base + '/no-such-tent', { waitUntil: 'networkidle' })
   await p.waitForTimeout(600)
   const nf = await p.evaluate(() => ({ h1: document.querySelector('h1')?.textContent, title: document.title }))
-  ok(nf.h1 === 'This Tent Is Empty', `404 page: "${nf.h1}" / ${nf.title}`)
+  ok(nf.h1 === 'This Hall Is Empty', `404 page: "${nf.h1}" / ${nf.title}`)
   ok(p.errors.length === 0, `navigation run: no console errors ${p.errors.slice(0, 2).join(' | ')}`)
   await p.context().close()
 }

@@ -1056,9 +1056,9 @@ export function cardFrontPlain(card: ShowCard, idx: number) {
     // the footer: the same pip between rules, and the show's name in small capitals
     pipRule(x, w / 2, h - 262, card.suit, 250)
     x.fillStyle = rgba(INK, 0.55)
-    x.font = '600 30px "DM Sans Variable", sans-serif'
-    x.letterSpacing = '12px'
-    x.fillText('THE EVIL CIRCUS', w / 2 + 6, h - 196)
+    x.font = '600 28px "DM Sans Variable", sans-serif'
+    x.letterSpacing = '10px'
+    x.fillText('GALA OF THE GROTESQUE', w / 2 + 5, h - 196)
     x.letterSpacing = '0px'
     x.restore()
   }

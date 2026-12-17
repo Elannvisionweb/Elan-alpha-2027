@@ -28,7 +28,7 @@ export const tickets: Record<TicketId, Ticket> = {
   },
   theme: {
     sign: 'Theme',
-    title: 'The Evil Circus',
+    title: 'Gala of the Grotesque',
     body: [themeNote.text],
     link: { to: '/contact#domains', label: 'Behind the curtain' },
   },
