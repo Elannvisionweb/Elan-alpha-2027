@@ -12,7 +12,7 @@ import { LAYER } from '../three/show/Zone'
 
 // dev only: lets a test script teleport the player (window.__walk.x = …)
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
-import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
+import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, SPRINT_SPEED, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 import { onEvictLanding } from '../lib/evict'
 
 /**
@@ -265,10 +265,11 @@ function Rig() {
     const mx = fx * iy + -fz * ix
     const mz = fz * iy + fx * ix
     const len = Math.hypot(mx, mz)
-    const running = k.has('ShiftLeft') || k.has('ShiftRight') || (stick && push > STICK.run)
-    const top = running ? RUN_SPEED : WALK_SPEED * (stick ? lerp(0.4, 1, clamp(push / 0.7, 0, 1)) : 1)
+    // he runs by default (a stroll felt like wading); Shift, or the stick at its rim, is a flat-out sprint
+    const sprinting = k.has('ShiftLeft') || k.has('ShiftRight') || (stick && push > STICK.run)
+    const top = sprinting ? SPRINT_SPEED : RUN_SPEED * (stick ? lerp(0.35, 1, clamp(push / 0.7, 0, 1)) : 1)
     const grip = walk.grounded ? 1 : AIR_CONTROL
-    const runK = clamp(v.fwd / RUN_SPEED, 0, 1)
+    const runK = clamp(v.fwd / SPRINT_SPEED, 0, 1)
     let target = 0
     let turn = 0
     if (len > 0) {
@@ -392,7 +393,7 @@ function Rig() {
     // so he isn't a giant filling the screen and the midway still shows either side of him
     const tall = clamp((1.15 - camera.aspect) / 0.65, 0, 1)
     // a little further back at a run, plus whatever the wheel asked for
-    const reach = CAM_DIST * (1 + 0.28 * tall) + v.zoom + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 0.9
+    const reach = CAM_DIST * (1 + 0.28 * tall) + v.zoom + clamp((walk.speed - RUN_SPEED) / (SPRINT_SPEED - RUN_SPEED), 0, 1) * 1.1
     let free = reach
     for (let i = 1; i <= 24; i++) {
       const t = (i / 24) * reach
@@ -416,7 +417,7 @@ function Rig() {
     camera.position.lerp(v.want, b)
     camera.quaternion.slerp(v.q, b)
     // the view opens a little at a run: speed you feel rather than read off a number
-    const fov = lerp(camera.fov, CAM_FOV + 18 * tall + clamp((walk.speed - WALK_SPEED) / (RUN_SPEED - WALK_SPEED), 0, 1) * 5.5, b)
+    const fov = lerp(camera.fov, CAM_FOV + 18 * tall + clamp((walk.speed - WALK_SPEED) / (SPRINT_SPEED - WALK_SPEED), 0, 1) * 6.5, b)
     // the follow camera sits ~5 m behind him, among festoon bulbs, lamp posts and awnings: a lens that sees from
     // 0.15 m filled the frame with a giant white bulb or a black slab whenever one swung past. Push the near plane
     // out (the ground under the frame starts ~3.5 m away, so nothing wanted is lost), and depth gets sharper too
@@ -844,7 +845,7 @@ function Player() {
      * both clips read at that phase. Their contact frames then line up whatever the blend is, and no amount of
      * speed makes the feet slide - which is what the old "scale the walk clip's playback" could never manage.
      */
-    const stride = lerp(WALK_STRIDE, RUN_STRIDE, rw)
+    const stride = lerp(WALK_STRIDE, RUN_STRIDE, rw) * (1 + 0.22 * clamp((sp - RUN_SPEED) / (SPRINT_SPEED - RUN_SPEED), 0, 1))
     // in the air the legs hold their stride (a leap), instead of running on nothing
     let cadence = Math.max((sp / stride) * (walk.grounded ? 1 : 0.12), spin * 1.25)
     let step = cadence * dt

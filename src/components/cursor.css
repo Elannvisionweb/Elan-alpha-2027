@@ -66,6 +66,15 @@ html.has-cursor * {
 .cursor-ring.is-drag span {
   opacity: 1;
 }
+/* in the walkable carnival the big DRAG disc sat over the play area: a small ring is enough there */
+html[data-explore] .cursor-ring.is-drag {
+  scale: 0.4;
+  background: transparent;
+  border-color: color-mix(in srgb, var(--p-text) 55%, transparent);
+}
+html[data-explore] .cursor-ring.is-drag span {
+  opacity: 0;
+}
 .cursor-ring.is-torch {
   border-color: transparent;
 }

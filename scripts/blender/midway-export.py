@@ -1,6 +1,7 @@
 """Export the road props from the user's 'tent send.blend' as one GLB for the landing.
 
-Run: blender -b "tent send.blend" --factory-startup -P scripts/blender/midway-export.py -- <out.glb>
+Run: blender -b "tent send.blend" --factory-startup -P scripts/blender/midway-export.py -- <raw.glb>
+then: node scripts/blender/midway-pack.mjs <raw.glb> asset-src/backup-pre-ground/midway.glb public/models/midway.glb
 The .blend is laid out in the site's own world (tent radius 80, door on Blender -Y = three +Z), so
 everything keeps its place. Props are joined into a few objects: the static set, and the rides that
 turn (carousel, swing ride, teacups), each with its origin on its own axis so the site can spin it.
@@ -17,6 +18,64 @@ def in_road(o):
 
 meshes = [o for o in S.objects if o.type == 'MESH' and in_road(o)
           and not any(c.name in SKIP for c in o.users_collection) and not o.name.startswith('Plane')]
+
+# Settle every prop onto the site's flat ground. In the .blend the kit props stand on the kit's ground mounds
+# (SM_Env_Ground*, up to ~2.4 m high) and many hover 0.3-0.9 m above even those, but the site hides the
+# mounds and draws its own flat dirt at GROUND_Y, so wagons, crates and poles floated. Each prefab (an
+# object with all its parts: a wagon with its wheels, a ride with its seats) moves as one: a standing prop
+# drops until its lowest point meets the ground; something hung (flags, a sign up a pole) drops as much as
+# the standing props around it, so a string of flags stays on its poles.
+SITE_Z = 12.8  # three's GROUND_Y (src/three/show/state.ts); the .blend's z is three's y
+from mathutils import Vector
+mesh_set = set(meshes)
+def is_ground(o): return o.name.startswith('SM_Env_Ground') or o.name.startswith('SM_Env_Road')
+def unit_of(o):
+    # the topmost ancestor that still is one prop (its parts span less than 40 m)
+    best, p = o, o.parent
+    while p is not None:
+        kids = [c for c in p.children_recursive if c in mesh_set]
+        if kids:
+            xs = [c.matrix_world.translation.x for c in kids]; ys = [c.matrix_world.translation.y for c in kids]
+            if max(xs) - min(xs) > 40 or max(ys) - min(ys) > 40: break
+        best, p = p, p.parent
+    return best
+units = {}
+for o in meshes:
+    if is_ground(o): continue
+    units.setdefault(unit_of(o).name, []).append(o)
+info = {}
+for k, objs in units.items():
+    lo, foot = 1e9, None
+    for o in objs:
+        mw = o.matrix_world
+        for v in o.data.vertices:
+            w = mw @ v.co
+            if w.z < lo: lo, foot = w.z, w
+    if foot is not None: info[k] = (lo, foot)
+drop = {}
+for k, (lo, foot) in info.items():
+    if -0.5 < lo - SITE_Z < 1.6: drop[k] = max(0.0, lo - SITE_Z)
+for k, (lo, foot) in info.items():
+    if k in drop: continue
+    near = [drop[j] for j, (l2, f2) in info.items() if j in drop and (f2.xy - foot.xy).length < 6]
+    drop[k] = sum(near) / len(near) if near else 0.0
+roots = set()
+for k, objs in units.items():
+    d = drop.get(k, 0.0)
+    if d < 0.01: continue
+    for o in objs:  # move each part in world space; parents are cleared below, so nothing moves twice
+        mw = o.matrix_world.copy(); mw.translation.z -= d
+        o['_mw'] = [list(r) for r in mw]
+for o in meshes:
+    mw = o.matrix_world.copy()
+    o.parent = None
+    if '_mw' in o:
+        from mathutils import Matrix
+        mw = Matrix(o['_mw']); del o['_mw']
+    o.matrix_world = mw
+bpy.context.view_layer.update()
+moved = sorted(((round(d, 2), k[:40]) for k, d in drop.items() if d > 0.01), reverse=True)
+print('prefabs', len(units), 'settled', len(moved), 'largest drops', moved[:8])
 
 RIDE_C = {}  # blender xy of each ride's axis, read before anything is joined
 for o in meshes:

@@ -182,10 +182,10 @@ export default function ExploreUI() {
             <kbd>W</kbd>
             <kbd>A</kbd>
             <kbd>S</kbd>
-            <kbd>D</kbd> walk
+            <kbd>D</kbd> run
           </li>
           <li>
-            <kbd>Shift</kbd> run
+            <kbd>Shift</kbd> sprint
           </li>
           <li>
             <kbd>Space</kbd> jump

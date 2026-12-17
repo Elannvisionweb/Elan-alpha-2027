@@ -25,6 +25,8 @@ export const WALK_CLIP_SPEED = 1.6695 * PLAYER_SCALE
 export const RUN_CLIP_SPEED = 4.9653 * PLAYER_SCALE
 export const WALK_SPEED = 2.4
 export const RUN_SPEED = 6.4
+/** Shift: flat out. The run clip carries it with a longer stride (see Player), so the legs do not blur */
+export const SPRINT_SPEED = 8.8
 /** how hard he can push off, and how hard he can stop, in m/s² */
 export const ACCEL = 13
 export const BRAKE = 21
@@ -105,7 +107,11 @@ export function buildSolidAsync(root: THREE.Object3D) {
   const it = solidSteps(root)
   const tick = () => {
     const t0 = performance.now()
-    while (performance.now() - t0 < 4) if (it.next().done) return
+    while (performance.now() - t0 < 4)
+      if (it.next().done) {
+        if (import.meta.env.DEV) console.info('[solid] built', SOLID.data?.reduce((n, v) => n + (v & 1), 0), 'blocking cells')
+        return
+      }
     window.setTimeout(tick, 0)
   }
   tick()
@@ -134,10 +140,11 @@ function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
     for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noSolid) return true
     return false
   }
-  const list: THREE.Mesh[] = []
+  const list: { m: THREE.Mesh; mw: THREE.Matrix4 }[] = []
+  const im = new THREE.Matrix4()
   root.traverse((o) => {
     const m = o as THREE.Mesh
-    if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || (m as THREE.InstancedMesh).isInstancedMesh || skipped(m)) return
+    if (!m.isMesh || (m as THREE.SkinnedMesh).isSkinnedMesh || skipped(m)) return
     const mat = m.material as THREE.Material | THREE.Material[]
     const one = Array.isArray(mat) ? mat[0] : mat
     // light pools, fog sheets, halos: drawn, but nothing to bump into
@@ -146,6 +153,22 @@ function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
     const pos = geo.getAttribute('position')
     if (!pos) return
     if (!geo.boundingBox) geo.computeBoundingBox()
+    const inst = m as THREE.InstancedMesh
+    if (inst.isInstancedMesh) {
+      // lamp posts, poles, trees: drawn instanced, which this grid used to skip, so the camera flew through
+      // every post (a black slab across the screen) and the walker through some of them. One entry per copy.
+      const tris = (geo.index ? geo.index.count : pos.count) / 3
+      if (tris > 600) return
+      for (let i = 0; i < inst.count; i++) {
+        inst.getMatrixAt(i, im)
+        const mw = new THREE.Matrix4().multiplyMatrices(m.matrixWorld, im)
+        const wb = geo.boundingBox!.clone().applyMatrix4(mw)
+        if (wb.max.y < lo || wb.min.y > hi || wb.max.x < x0 || wb.min.x > x0 + nx * cell || wb.max.z < z0 || wb.min.z > z0 + nz * cell) continue
+        if (wb.max.x - wb.min.x > 30 || wb.max.z - wb.min.z > 30) continue
+        list.push({ m, mw })
+      }
+      return
+    }
     const wb = geo.boundingBox!.clone().applyMatrix4(m.matrixWorld)
     if (wb.max.y < lo || wb.min.y > hi) return
     // the big top is a circle of its own, and nothing inside it is reachable
@@ -153,19 +176,19 @@ function* solidSteps(root: THREE.Object3D): Generator<void, void, void> {
     const idx = geo.index
     const tris = idx ? idx.count / 3 : pos.count / 3
     if (tris > 400000) return
-    list.push(m)
+    list.push({ m, mw: m.matrixWorld })
   })
   SOLID.data = data
-  for (const m of list) {
+  for (const { m, mw } of list) {
     const geo = m.geometry
     const pos = geo.getAttribute('position')
     const idx = geo.index
     const tris = idx ? idx.count / 3 : pos.count / 3
     for (let t = 0; t < tris; t++) {
       if (t % 4000 === 3999) yield
-      a.fromBufferAttribute(pos, idx ? idx.getX(t * 3) : t * 3).applyMatrix4(m.matrixWorld)
-      b.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(m.matrixWorld)
-      c.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(m.matrixWorld)
+      a.fromBufferAttribute(pos, idx ? idx.getX(t * 3) : t * 3).applyMatrix4(mw)
+      b.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 1) : t * 3 + 1).applyMatrix4(mw)
+      c.fromBufferAttribute(pos, idx ? idx.getX(t * 3 + 2) : t * 3 + 2).applyMatrix4(mw)
       if (Math.max(a.y, b.y, c.y) < lo || Math.min(a.y, b.y, c.y) > hi) continue
       // upright faces only: floors, lids and ground sheets are not walls
       ab.subVectors(b, a)
