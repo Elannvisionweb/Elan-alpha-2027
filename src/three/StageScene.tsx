@@ -980,6 +980,13 @@ export default function StageScene({ quality, images, active, onReady, onContext
   const [bare, setBare] = useState(false)
   // resolution changes reallocate render targets — never during the choreographed intro
   const tuning = useApp((s) => s.phase === 'ready')
+  // the thrown card's overlay canvas (a second WebGL context, and its own shader compile twenty frames in) waits for
+  // the stage's warm-up: on the same GPU process it only queued behind it. Nothing it draws is file-loaded, and the
+  // first card is thrown well after the gate, so it is warm in time. Latched: a replay resets sceneReady, and
+  // unmounting would throw the context away
+  const ready = useApp((s) => s.sceneReady)
+  const [cardOn, setCardOn] = useState(ready)
+  if (ready && !cardOn) setCardOn(true)
 
   const live = useRef({ dpr, post, bare })
   useEffect(() => {
@@ -1066,7 +1073,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
         <ShareCamera />
         <ScanPitch />
       </Canvas>
-      <CardCanvas quality={quality} active={active} />
+      {cardOn && <CardCanvas quality={quality} active={active} />}
     </>
   )
 }
