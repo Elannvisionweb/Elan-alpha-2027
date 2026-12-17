@@ -12,11 +12,18 @@ import { goToScene, useScenes } from '../lib/scenes'
 import { useApp } from '../lib/store'
 import { loadHero, webgl } from './homeLoad'
 
+/**
+ * Whether Home has been shown before on this visit. Not "the assets are loaded": main.tsx starts loading them before
+ * this page has mounted, and on a slow line they finish first, which made a first visit look like a return and skip
+ * the loader (no gate, the boot backdrop left up).
+ */
+let shownBefore = false
+
 /** The only page with the 3D stage: loader → curtain intro → scroll story. */
 export default function Home() {
   // a return visit (the loader already ran on this visit) skips the loader and replays the short intro
   const [returning] = useState(() => {
-    const back = useApp.getState().loaded
+    const back = shownBefore
     // back from another page: start out on the midway, not wherever the visitor left the show (the last act
     // or the "come back" board). Done before the hero mounts, so it never builds that scene's overlay state
     if (back) {
@@ -30,6 +37,8 @@ export default function Home() {
   const sceneReady = useApp((s) => s.sceneReady)
 
   useEffect(() => {
+    // set on mount, not in the state initialiser above (StrictMode runs initialisers twice in development)
+    shownBefore = true
     let alive = true
     if (returning) {
       // back from another page: the whole landing again, from the top and out on the midway, not wherever
