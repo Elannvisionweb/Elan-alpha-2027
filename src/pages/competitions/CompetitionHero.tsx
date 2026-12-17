@@ -104,7 +104,7 @@ export default function CompetitionHero({ onJump }: { onJump: (id: 'stages' | 'd
         <div className="chero__collage">
           {collage.map((c, i) => (
             <figure key={c.id} className={`chero__frame chero__frame--${i}`}>
-              <img src={c.image!.src} alt="" width={c.image!.w} height={c.image!.h} loading="eager" decoding="async" fetchPriority={i === 0 ? 'high' : 'auto'} draggable={false} />
+              <img src={c.image!.src} alt="" width={c.image!.w} height={c.image!.h} style={c.image!.pos ? { objectPosition: c.image!.pos } : undefined} loading="eager" decoding="async" fetchPriority={i === 0 ? 'high' : 'auto'} draggable={false} />
               <figcaption>{c.title}</figcaption>
             </figure>
           ))}

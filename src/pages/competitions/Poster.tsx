@@ -16,7 +16,7 @@ export default function Poster({ c, stage, eager = false, sizes, className = '' 
   if (image)
     return (
       <div className={`poster ${className}`}>
-        <img src={image.src} alt={image.alt} width={image.w} height={image.h} sizes={sizes} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'} draggable={false} />
+        <img src={image.src} alt={image.alt} width={image.w} height={image.h} style={image.pos ? { objectPosition: image.pos } : undefined} sizes={sizes} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'} draggable={false} />
       </div>
     )
   const h = seedOf(c?.id ?? stage.id)

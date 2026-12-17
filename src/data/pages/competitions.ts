@@ -163,6 +163,8 @@ export interface CompetitionImage {
   alt: string
   w: number
   h: number
+  /** which part stays in frame when a card crops it (CSS object-position) */
+  pos?: string
 }
 
 /** Where registration stands. Leave unset until it's known: the status filter only appears once some competition has one. */
@@ -216,14 +218,22 @@ const entry = (category: CompetitionCategoryId, group: string, title: string, ty
   placeholder: false,
 })
 
-/** Photos the team already made for these competitions (the South Zonals posters). */
-const zonal = (slug: string, alt: string): CompetitionImage => ({ src: `/assets/site/zonals/${slug}.webp`, alt, w: 620, h: 660 })
+/** Each competition's photo, cut from the team's Cultural brochure (the slide's red velvet kept behind it). */
+const photo = (slug: string, alt: string, w: number, h: number, pos: string): CompetitionImage => ({ src: `/assets/competitions/cultural/${slug}.webp`, alt, w, h, pos })
 const images: Record<string, CompetitionImage> = {
-  breakfree: zonal('breakfree', 'A dance crew on a dark stage, one dancer flipping overhead'),
-  'vivid-motion': zonal('vivid-motion', 'A dancer caught mid-move in a blur of pink and blue light'),
-  'sync-d-souls': zonal('syncd-souls', 'Two classical dancers in saris holding a mirrored pose'),
-  'campus-idol': zonal('campus-idol', 'A singer with a raised hand and a microphone, lit through stage smoke'),
-  'glitz-and-glamour': zonal('glitz-and-glamour', 'A model on a runway in a white tweed jacket and red beads'),
+  nrityanjali: photo('nrityanjali', 'A Bharatanatyam dancer in a red and gold costume and temple jewellery', 700, 940, '50% 22%'),
+  'vivid-motion': photo('vivid-motion', 'A dancer mid-leap in a flowing dress lit pink, teal and gold', 830, 940, '50% 28%'),
+  'sync-d-souls': photo('sync-d-souls', 'Two contemporary dancers in white moving together in the air', 720, 940, '50% 38%'),
+  breakfree: photo('breakfree', 'A dance crew on stage, one dancer flipping overhead', 800, 940, '50% 45%'),
+  'filmfare-fiesta': photo('filmfare-fiesta', 'Hands snapping a film clapperboard shut', 730, 920, '50% 50%'),
+  'chronicles-and-clicks': photo('chronicles-and-clicks', 'A classic black film camera', 990, 700, '50% 50%'),
+  'tales-in-a-frame': photo('tales-in-a-frame', 'Hands framing a shot on the screen of a camera', 760, 930, '50% 50%'),
+  'campus-idol': photo('campus-idol', 'A singer with a microphone and one hand raised high', 660, 940, '50% 30%'),
+  'battle-of-bands': photo('battle-of-bands', 'A drummer mid-beat behind his kit and cymbals', 840, 840, '50% 35%'),
+  'glitz-and-glamour': photo('glitz-and-glamour', 'A model on the runway in a cream jacket, red beads and a tiered white skirt', 610, 930, '50% 18%'),
+  'clay-mosaic': photo('clay-mosaic', 'Hands shaping a clay pot', 860, 930, '50% 50%'),
+  'face-painting': photo('face-painting', 'A face being painted with a fine brush, white and gold around the eye', 730, 830, '45% 45%'),
+  'curtain-call': photo('curtain-call', 'An actor on stage, arms flung wide mid-line', 1080, 800, '50% 38%'),
 }
 
 export const competitions: Competition[] = [

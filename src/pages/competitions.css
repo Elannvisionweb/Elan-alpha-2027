@@ -100,7 +100,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  scale: 1.12; /* trims the patterned border the team's posters carry */
 }
 .poster--art {
   container-type: size;
@@ -198,7 +197,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  scale: 1.14;
 }
 .chero__frame figcaption {
   position: absolute;
@@ -1550,13 +1548,9 @@ html.has-cursor .cdetail :is(a, button) {
   }
 }
 
-/* touch-ups: the drawn poster's label repeats the card's own type line; the detail frame
-   is tall enough that the photos' patterned corners need a deeper crop */
+/* touch-up: the drawn poster's label repeats the card's own type line */
 .ccard .poster__type {
   display: none;
-}
-.cdetail__frame .poster img {
-  scale: 1.22;
 }
 @media (max-width: 1023.98px) {
   .chero__cue {
