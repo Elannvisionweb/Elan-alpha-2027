@@ -412,7 +412,10 @@ export function MidwayCurtain() {
     const halfW = halfH * aspect
     u.uHalf.value.set(halfW, halfH)
     u.uLambda.value = halfH * 0.15 * THREE.MathUtils.clamp(aspect / 1.6, 0.62, 1)
-    u.uSwags.value = Math.max(2, Math.round((halfW * 2.24) / (halfH * 0.62)))
+    const swags = Math.max(2, Math.round((halfW * 2.24) / (halfH * 0.62)))
+    // landscape stills (mid: 5, wide: 9) put a swag belly at centre; snap landscape counts odd so 16:10 / 16:9
+    // screens don't pop a centre tassel during HeroBridge's closed-curtain cross-fade
+    u.uSwags.value = aspect >= 1.1 && swags % 2 === 0 ? swags + 1 : swags
     u.uTime.value = clock.elapsedTime
 
     const part = clamp01(c / 0.76)

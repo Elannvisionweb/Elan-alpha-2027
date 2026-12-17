@@ -113,14 +113,14 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   // Only time the page is actually visible counts — background tabs get no frames,
   // and they must not come back to the fallback stage.
   useEffect(() => {
-    if (!loaded || sceneReady || useFallback) return
+    if (!loaded || stageHeld || sceneReady || useFallback) return
     let waited = 0
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') waited += 500
       if (waited >= FIRST_FRAME_MS) setFailed(true)
     }, 500)
     return () => window.clearInterval(id)
-  }, [loaded, sceneReady, useFallback])
+  }, [loaded, stageHeld, sceneReady, useFallback])
 
   // pause rendering when the hero is off-screen
   useEffect(() => {

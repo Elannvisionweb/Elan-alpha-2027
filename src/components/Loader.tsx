@@ -273,7 +273,7 @@ export default function Loader() {
     // the whole way out is set going here, on the click, as CSS animations: the stage may be compiling (a main
     // thread held for a second or two), and what the compositor plays never stalls with it
     goDark(TEAR_MS)
-    window.setTimeout(() => setOpened(true), TEAR_MS)
+    timers.current.push(window.setTimeout(() => setOpened(true), TEAR_MS))
   }, [goDark])
   useEffect(() => {
     if (gate !== 'shown') return
