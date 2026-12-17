@@ -17,6 +17,8 @@ const BROKEN = 22 // this one won't stop stuttering
  * the gate waits for the stage anyway, and on a fast machine (warmed in ~2 s) a longer floor was pure waiting.
  */
 const MIN_SHOW = introSeen() || prefersReducedMotion() ? 500 : 650
+/** when the gate's Enter button starts sliding in (gate.css: `.gate__enter`, delay 1.4s); input before it is held */
+const GATE_ARM_MS = 1400
 /** However things go, the curtain rises by then. */
 const HARD_CAP = 25000
 
@@ -204,8 +206,21 @@ export default function Loader() {
   // the moment the visitor arrived, stamped on their ticket
   const [stamp] = useState(() => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }))
   const tornRef = useRef(false)
-  const tear = useCallback(() => {
+  // Input in the gate's first moments (a key on the focused button, or a wheel still turning from the wait) is held
+  // until the Enter button has slid in, then honoured. The stage mounts the thrown card's canvas once it is warm,
+  // which is when the gate appears: torn at once, that setup lands in the curtain's first second (rough on phones)
+  const armAt = useRef(0)
+  const held = useRef(0)
+  const tear = useCallback(function tearNow() {
     if (tornRef.current) return
+    const wait = armAt.current - performance.now()
+    if (wait > 0) {
+      if (!held.current) held.current = window.setTimeout(() => {
+        held.current = 0
+        tearNow()
+      }, wait)
+      return
+    }
     tornRef.current = true
     setTorn(true)
     emit('curtain')
@@ -213,6 +228,7 @@ export default function Loader() {
   }, [])
   useEffect(() => {
     if (gate !== 'shown') return
+    armAt.current = performance.now() + GATE_ARM_MS
     // nobody is kept at the gate: a hand tears it for them if they wait
     const id = window.setTimeout(tear, 4200)
     const any = (e: Event) => {
@@ -225,6 +241,8 @@ export default function Loader() {
     window.addEventListener('pointerdown', any, { passive: true })
     return () => {
       window.clearTimeout(id)
+      window.clearTimeout(held.current)
+      held.current = 0
       window.removeEventListener('wheel', any)
       window.removeEventListener('keydown', any)
       window.removeEventListener('pointerdown', any)

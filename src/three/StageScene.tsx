@@ -824,8 +824,10 @@ function CardRoot({ quality }: { quality: Quality }) {
       }
       cam.updateMatrixWorld()
     }
-    // the card's materials, compiled a few frames in (once its textures exist), not on the throw
-    if (warmed.current++ === 20) void warmAll(gl, scene, camera).finally(() => prerender(gl, scene, camera, false))
+    // the card's materials, compiled a few frames in (once its painted textures exist), not on the throw. The canvas
+    // mounts once the stage is warm (StageScene), with the gate up: three frames in, this is done before the Enter
+    // button has even slid into view (1.4 s), where twenty (frames slowed by the context's creation) met the click
+    if (warmed.current++ === 3) void warmAll(gl, scene, camera).finally(() => prerender(gl, scene, camera, false))
   }, -100)
   // R3F's own render is off (a positive priority): the overlay draws only while some of the card is showing, and
   // otherwise leaves the compositor (hidden), so the landing and the acts between throws pay nothing for it
@@ -980,10 +982,10 @@ export default function StageScene({ quality, images, active, onReady, onContext
   const [bare, setBare] = useState(false)
   // resolution changes reallocate render targets — never during the choreographed intro
   const tuning = useApp((s) => s.phase === 'ready')
-  // the thrown card's overlay canvas (a second WebGL context, and its own shader compile twenty frames in) waits for
-  // the stage's warm-up: on the same GPU process it only queued behind it. Nothing it draws is file-loaded, and the
-  // first card is thrown well after the gate, so it is warm in time. Latched: a replay resets sceneReady, and
-  // unmounting would throw the context away
+  // the thrown card's overlay canvas (a second WebGL context and its own shader compile) waits for the stage's
+  // warm-up: on the same GPU process it only queued behind it, ~0.65 s on the gate (measured, desktop). Nothing it
+  // draws is file-loaded and it warms in its first frames, behind the gate. Latched: a replay resets sceneReady,
+  // and unmounting would throw the context away
   const ready = useApp((s) => s.sceneReady)
   const [cardOn, setCardOn] = useState(ready)
   if (ready && !cardOn) setCardOn(true)
