@@ -16,6 +16,13 @@
  * Old token names (ink, cream, gold, velvet…) are kept and re-pointed so existing
  * styles keep working.
  */
+/* Honey Star: the fest's lettering (the Register ticket, the brochures). Headings, the nav and highlights only;
+   it has no rupee sign, so a ₹ falls through to Pirata One */
+@font-face {
+  font-family: 'Honey Star';
+  src: url('/fonts/honey-star.woff2') format('woff2');
+  font-display: swap;
+}
 /* Pirata One's zero has an inner stroke and reads as an 8 ("Jan 10" as "Jan 18"), so digits come from this */
 @font-face {
   font-family: 'Gothic Digits';
@@ -171,8 +178,8 @@
   --glow-uv: 0 0 26px color-mix(in srgb, var(--p-signal) 55%, transparent);
 
   /* type */
-  --f-display: 'Gothic Digits', 'Pirata One', 'Georgia', serif;
-  --f-gothic: 'Gothic Digits', 'Pirata One', 'Georgia', serif; /* closest match to the design's lettering */
+  --f-display: 'Honey Star', 'Pirata One', 'Georgia', serif;
+  --f-gothic: 'Honey Star', 'Pirata One', 'Georgia', serif; /* the design's own lettering */
   --f-ticket: 'Rye', 'Georgia', serif; /* ticket-stub details only */
   --f-editorial: 'Cormorant Garamond', 'Georgia', serif;
   --f-script: 'Pinyon Script', cursive;

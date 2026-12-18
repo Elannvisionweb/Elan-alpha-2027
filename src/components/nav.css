@@ -46,15 +46,17 @@
 }
 .nav__links {
   display: flex;
-  gap: clamp(14px, 2vw, 32px);
+  gap: clamp(12px, 1.5vw, 28px);
 }
 .nav__links a {
   position: relative;
   display: inline-block;
   padding: 8px 0;
-  font-size: var(--t-xs);
-  font-weight: 600;
-  letter-spacing: 0.2em;
+  font-family: var(--f-display);
+  font-size: clamp(0.92rem, 0.78rem + 0.25vw, 1.08rem);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
   text-transform: uppercase;
   color: var(--text-dim);
   transition: color var(--d-micro);
@@ -86,9 +88,29 @@
 .nav__links a[aria-current]::after {
   transform: translateX(-50%) rotate(45deg) scale(1);
 }
-.nav__cta {
-  min-height: 42px;
-  padding: 0.6em 1.4em;
+/* Register: the team's ticket art itself, lifting a little under the pointer */
+.reg-art {
+  display: inline-block;
+  line-height: 0;
+  transition: transform 0.35s var(--ease-out), filter 0.35s;
+}
+.reg-art img {
+  display: block;
+  width: auto;
+  height: 46px;
+}
+.reg-art:hover,
+.reg-art:focus-visible {
+  transform: translateY(-2px) rotate(-1.5deg);
+  filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.45)) drop-shadow(0 0 12px color-mix(in srgb, var(--candy-lit) 45%, transparent));
+}
+.reg-art:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+.menu__links .reg-art img {
+  height: 58px;
 }
 
 .nav__burger {
@@ -219,4 +241,7 @@ html[data-quality='low'] .nav.is-scrolled {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   background: color-mix(in srgb, var(--p-bg) 95%, transparent);
+}
+.boxoffice .reg-art img {
+  height: 64px;
 }

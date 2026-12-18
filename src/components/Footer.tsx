@@ -59,8 +59,8 @@ export default function Footer() {
               </h3>
               <p className="boxoffice__status">{registrationOpen ? 'Registrations are open.' : 'Registrations open soon. Links will be announced here.'}</p>
               {registrationOpen ? (
-                <a className="btn" href={fest.registrationUrl} target="_blank" rel="noreferrer">
-                  Register now
+                <a className="reg-art" href={fest.registrationUrl} target="_blank" rel="noreferrer">
+                  <img src="/assets/ui/register.webp" alt="Register now" width={738} height={233} loading="lazy" />
                 </a>
               ) : (
                 <button className="btn" disabled aria-disabled="true">

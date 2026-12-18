@@ -2357,3 +2357,18 @@ html.has-cursor .cdetail :is(a, button) {
 .cpanel .poster--wide img {
   object-fit: cover;
 }
+
+/* Honey Star's tall capitals and flourishes need a little more room between lines */
+.chero__title,
+.ctitle,
+.cpanel__title,
+.csub__title,
+.carena__name,
+.cfind__title,
+.cdetail__title,
+.ccard__title,
+.cdrill__name,
+.cstack__title,
+.cclose__title {
+  line-height: 1.08;
+}

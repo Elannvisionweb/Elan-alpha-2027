@@ -89,8 +89,8 @@ export default function Nav() {
         </ul>
       </nav>
       <SoundToggle />
-      <a className="nav__cta btn btn--gold ticket-btn" href="#tickets" onClick={tickets}>
-        Register
+<a className="nav__cta reg-art" href="#tickets" onClick={tickets}>
+        <img src="/assets/ui/register.webp" alt="Register" width={738} height={233} />
       </a>
       <button className="nav__burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
         <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
@@ -111,8 +111,8 @@ export default function Nav() {
               </li>
             ))}
             <li style={{ '--i': ROUTES.length } as React.CSSProperties}>
-              <a className="btn btn--gold ticket-btn" href="#tickets" onClick={tickets}>
-                Register
+              <a className="reg-art" href="#tickets" onClick={tickets}>
+                <img src="/assets/ui/register.webp" alt="Register" width={738} height={233} />
               </a>
             </li>
           </ul>
