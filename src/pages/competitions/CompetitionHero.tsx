@@ -113,7 +113,6 @@ export default function CompetitionHero({ onJump }: { onJump: (id: 'stages' | 'd
 
       <div className="wrap chero__inner">
         <p className="chero__label">
-          <span className="chero__pulse" aria-hidden />
           Elan &amp; nVision 2027 · {P.venue}
         </p>
         <h1 id="page-title" className="chero__title">

@@ -71,12 +71,6 @@
   text-transform: uppercase;
   color: var(--gilt-lit);
 }
-.wkicker::before {
-  content: "";
-  width: 2.4em;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gilt));
-}
 .gilt__text,
 .whero__title,
 .whead__title,

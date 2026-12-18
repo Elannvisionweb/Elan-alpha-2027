@@ -14,7 +14,6 @@ export default function Faq({ items }: { items: { q: string; a: string }[] }) {
           <li key={it.q} className={`faq__item ${on ? 'is-open' : ''}`}>
             <h3>
               <button aria-expanded={on} aria-controls={`${id}-${i}`} id={`${id}-q${i}`} onClick={() => setOpen(on ? null : i)}>
-                <span className="faq__no">{String(i + 1).padStart(2, '0')}</span>
                 <span className="faq__q">{it.q}</span>
                 <span className="faq__icon" aria-hidden />
               </button>

@@ -1,8 +1,8 @@
 import { memo, useImperativeHandle, useRef, type CSSProperties, type Ref } from 'react'
-import { arenas, competitions, competitionsPage as P, rupees } from '../../data/pages/competitions'
+import { competitions, competitionsPage as P, rupees } from '../../data/pages/competitions'
 import { gsap, ScrollTrigger, scrollToTarget, useGSAP } from '../../lib/motion'
 import CategoryPanel, { Arrow } from './CategoryPanel'
-import { arenaStages, ROMAN, subsOf, type Stage } from './model'
+import { arenaStages, subsOf, type Stage } from './model'
 import { Flip, MQ, reducedMotion, type Conditions } from './motion'
 
 export interface StagesApi {
@@ -27,7 +27,6 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
   const run = useRef<gsap.core.Timeline | null>(null)
 
   const current = arena ? arenaStages.find((s) => s.id === arena) : undefined
-  const ai = current ? arenas.findIndex((a) => a.id === current.id) : -1
   const subs = current ? subsOf(current.id) : []
 
   /** the change itself: old pieces leave, the cover and banner morph into each other, new pieces are dealt in */
@@ -126,7 +125,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
     { scope: root },
   )
 
-  // on whichever covers are showing: the photo drifts in its frame, the numeral slides, the picture leans to the pointer
+  // on whichever covers are showing: the photo drifts in its frame and the picture leans to the pointer
   useGSAP(
     () => {
       const sec = root.current!
@@ -138,7 +137,6 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
         const panels = [...sec.querySelectorAll<HTMLElement>('.cstages__grid .cpanel')]
         panels.forEach((p) => {
           gsap.fromTo(p.querySelector('.cpanel__img'), { yPercent: -6 }, { yPercent: 6, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
-          gsap.fromTo(p.querySelector('.cpanel__no'), { y: 24 }, { y: -24, ease: 'none', scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true } })
           if (!fine) return
           const art = p.querySelector('.poster')
           const x = gsap.quickTo(art, 'x', { duration: 0.8, ease: 'power3' })
@@ -174,7 +172,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
     <section className="cstages" id="stages" ref={root} aria-labelledby="stages-title" data-open={arena ?? undefined}>
       <header className="wrap cstages__head">
         <div>
-          <p className="eyebrow">{current ? `Arena ${ROMAN[ai]} of ${ROMAN[arenas.length - 1]} · ${current.arena.label}` : 'Three arenas'}</p>
+          <p className="eyebrow">{current ? current.arena.label : 'Three arenas'}</p>
           <h2 id="stages-title" className="ctitle">
             {P.arenasTitle}
           </h2>
@@ -190,7 +188,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
             <ol className="wrap cstages__grid">
               {arenaStages.map((s, i) => (
                 <li key={s.id}>
-                  <CategoryPanel stage={s} index={i} no={ROMAN[i]} lineup={subsOf(s.arena.id).map((g) => g.short)} href={`?arena=${s.id}`} flipId={`arena-${s.id}`} onChoose={(st) => open(st.id)} />
+                  <CategoryPanel stage={s} index={i} lineup={subsOf(s.arena.id).map((g) => g.short)} href={`?arena=${s.id}`} flipId={`arena-${s.id}`} onChoose={(st) => open(st.id)} />
                 </li>
               ))}
             </ol>
@@ -202,9 +200,6 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
                 <button type="button" className="cdrill__back" onClick={() => open(null)}>
                   <Arrow /> All arenas
                 </button>
-                <span className="cdrill__no" aria-hidden>
-                  {ROMAN[ai]}
-                </span>
                 <div className="cdrill__text">
                   <h3 className="cdrill__name" tabIndex={-1}>
                     {current.title}
@@ -242,7 +237,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
                 <ol className="wrap cstages__grid cstages__grid--subs" aria-label={`${current.title} categories`}>
                   {subs.map((g, i) => (
                     <li key={g.id}>
-                      <CategoryPanel stage={g} index={i} no={`${ai + 1}.${i + 1}`} onChoose={onChoose} />
+                      <CategoryPanel stage={g} index={i} onChoose={onChoose} />
                     </li>
                   ))}
                 </ol>

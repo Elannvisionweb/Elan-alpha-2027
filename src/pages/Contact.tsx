@@ -10,7 +10,6 @@ import './contact.css'
 const HEADS = '/assets/contact/heads'
 const BANNERS = '/assets/contact/banners'
 const headCount = domains.reduce((n, d) => n + d.heads.length, 0)
-const pad = (n: number) => String(n).padStart(2, '0')
 /* the opening fan: three cards, face down, offset from the middle */
 const HAND = [-1, 0, 1]
 
@@ -331,9 +330,6 @@ function Table() {
       </div>
 
       <div className="cteam__panel" aria-live="polite">
-        <p className="cteam__no cteam__line">
-          {pad(shown + 1)} <span>/ {pad(domains.length)}</span>
-        </p>
         <h3 className="cteam__name cteam__line">{d.name}</h3>
         <p className="cteam__tagline cteam__line">{d.tagline}</p>
         <p className="cteam__desc cteam__line">{d.description}</p>

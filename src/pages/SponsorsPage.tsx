@@ -80,9 +80,8 @@ export default function SponsorsPage() {
               </p>
             </header>
             <ul className="why-boxes" data-reveal="stagger">
-              {whyPartner.map((w, i) => (
+              {whyPartner.map((w) => (
                 <li key={w.title} className="why-box">
-                  <span className="why-box__no">{String(i + 1).padStart(2, '0')}</span>
                   <h3 className="why-box__title">{w.title}</h3>
                   <p>{w.text}</p>
                 </li>

@@ -3,7 +3,7 @@ import CategoryIcon from '../../components/CategoryIcon'
 import { arenas, competitions, rupees } from '../../data/pages/competitions'
 import { gsap, ScrollTrigger, scrollToTarget, useGSAP } from '../../lib/motion'
 import CompetitionCard, { type CardSize } from './CompetitionCard'
-import { arenaAccent, matches, ROMAN, stages, type Filter, type Stage } from './model'
+import { arenaAccent, matches, stages, type Filter, type Stage } from './model'
 import { Flip, MQ, reducedMotion, type Conditions } from './motion'
 
 export interface GridApi {
@@ -126,7 +126,6 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
               draw.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, ease: 'none', duration: 1 }, i * 0.15)
             })
           }
-          gsap.fromTo(head.querySelector('.carena__no'), { yPercent: 35 }, { yPercent: -35, ease: 'none', scrollTrigger: { trigger: head, start: 'top bottom', end: 'bottom top', scrub: true } })
           gsap.from(q(head, '.carena__kicker, .carena__tag, .carena__pitch, .carena__subs > *'), { y: 26, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: head, start: 'top 80%', once: true } })
         })
 
@@ -134,7 +133,7 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
           const side = sub.querySelector<HTMLElement>('.csub__side')
           if (side) {
             const tl = gsap.timeline({ scrollTrigger: { trigger: sub, start: 'top 80%', once: true } })
-            tl.from(q(side, '.csub__no, .csub__title, .csub__headline, .csub__text, .csub__meta'), { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07 }, 0)
+            tl.from(q(side, '.csub__title, .csub__headline, .csub__text, .csub__meta'), { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07 }, 0)
             // the category's line emblem draws itself
             q(side, '.csub__icon path, .csub__icon circle, .csub__icon ellipse').forEach((p, i) => {
               const len = Math.ceil((p as unknown as SVGGeometryElement).getTotalLength())
@@ -195,18 +194,15 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
 
   return (
     <div className="carenas" ref={root} data-single={filter.stage !== 'all' || undefined}>
-      {arenas.map((a, ai) => {
+      {arenas.map((a) => {
         const subs = stages.filter((s) => s.arena.id === a.id)
         const total = competitions.filter((c) => c.category === a.id).length
         const visible = subs.some(subShown)
         return (
           <section key={a.id} className="carena" id={`arena-${a.id}`} data-arena={a.id} hidden={!visible} aria-labelledby={`arena-title-${a.id}`} style={{ '--a': arenaAccent(a.id) } as CSSProperties}>
             <header className="carena__head">
-              <span className="carena__no" aria-hidden>
-                {ROMAN[ai]}
-              </span>
               <p className="carena__kicker">
-                Arena {ai + 1} of {arenas.length} · {total ? `${total} competitions in ${a.groups.length} categories` : 'Line-up soon'}
+                {total ? `${total} competitions in ${a.groups.length} categories` : 'Line-up soon'}
               </p>
               <h3 className="carena__name" id={`arena-title-${a.id}`}>
                 <span className="carena__ghost">{a.label}</span>
@@ -247,13 +243,9 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
                 )
               const items = s.items.filter((c) => shown.has(c.id))
               const sizes = sizesFor(items.length)
-              const si = subs.indexOf(s)
               return (
                 <div key={s.id} className="csub" id={`sub-${s.id}`} data-stage={s.id} hidden={!items.length} style={{ '--a': s.accent } as CSSProperties}>
                   <aside className="csub__side">
-                    <span className="csub__no">
-                      {ai + 1}.{si + 1}
-                    </span>
                     <CategoryIcon id={s.icon} className="csub__icon" />
                     <h4 className="csub__title">{s.title}</h4>
                     <p className="csub__headline">{s.headline}</p>

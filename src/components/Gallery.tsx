@@ -84,7 +84,6 @@ export default function Gallery() {
               <button onClick={() => show(i)} aria-label={`Open image: ${g.alt}`}>
                 <img src={g.src} alt="" loading="lazy" width={g.w} height={g.h} />
                 <span className="gallery__cap">
-                  <span>{String(i + 1).padStart(2, '0')}</span>
                   {g.alt}
                 </span>
               </button>

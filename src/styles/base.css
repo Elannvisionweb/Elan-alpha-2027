@@ -162,13 +162,6 @@ html[data-stage-active='1'] .grain {
   text-transform: uppercase;
   color: var(--moon);
 }
-.eyebrow::before {
-  content: '';
-  width: 2.4em;
-  height: 1px;
-  background: var(--candy);
-  box-shadow: 0 0 6px color-mix(in srgb, var(--p-hot) 80%, transparent);
-}
 
 .display {
   font-family: var(--f-display);

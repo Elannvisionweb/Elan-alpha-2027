@@ -12,7 +12,6 @@ import { Link } from "../lib/router";
 import { setupWorkshopsMotion } from "./workshopsMotion";
 import "./workshops.css";
 
-const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
 
 function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
   e.preventDefault();
@@ -90,7 +89,6 @@ function Hero() {
             <p className="whero__script">{workshopsIntro.script}</p>
             <p className="whero__lede">{workshopsIntro.intro}</p>
             <p className="whero__plate">
-              <span className="whero__live" aria-hidden />
               {workshopsBadge}
             </p>
             <div className="whero__cta">
@@ -186,10 +184,9 @@ function Tracks() {
             Upcoming Workshops
           </h2>
           <ul className="windex" aria-label="Jump to a workshop">
-            {workshops.map((w, i) => (
+            {workshops.map((w) => (
               <li key={w.id}>
                 <a href={`#${w.id}`} onClick={(e) => jump(e, w.id)}>
-                  <span>{ROMAN[i]}</span>
                   {w.domain}
                 </a>
               </li>
@@ -234,14 +231,13 @@ function Exhibit({ w, i }: { w: Workshop; i: number }) {
             </span>
           </a>
           <p className="wex__plaque" aria-hidden>
-            No. {ROMAN[i]} · {w.domain}
+            {w.domain}
           </p>
         </div>
       </div>
 
       <div className="wex__body">
         <p className="wex__domain">
-          <span>{ROMAN[i]}</span>
           {w.domain}
         </p>
         <h3 className="wex__title display">{w.title}</h3>

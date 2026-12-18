@@ -38,7 +38,6 @@ import '../components/page/page.css'
 import './accommodation.css'
 import { setText } from '../lib/format'
 
-const pad = (n: number) => String(n).padStart(2, '0')
 
 function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
   e.preventDefault()
@@ -89,7 +88,7 @@ export default function Accommodation() {
       <Contacts />
       <Closing />
       <a className="afloat" href={bookingUrl} target="_blank" rel="noreferrer" aria-label="Book your stay on Unstop">
-        <span className="afloat__dot" aria-hidden /> Book your stay <span aria-hidden>↗</span>
+        Book your stay <span aria-hidden>↗</span>
       </a>
     </div>
   )
@@ -127,7 +126,6 @@ function Hero() {
 
       <div className="wrap ahero__inner">
         <p className="ahero__tag">
-          <span className="ahero__live" aria-hidden />
           {hero.tag}
         </p>
         <h1 id="page-title" className="ahero__title display">
@@ -193,9 +191,8 @@ function Welcome() {
         </p>
         <p className="awelcome__text">{welcome.text}</p>
         <div className="awelcome__perks">
-          {perks.map((p, i) => (
+          {perks.map((p) => (
             <article key={p.title} className="aperk">
-              <span className="aperk__no">{pad(i + 1)}</span>
               <h3>{p.title}</h3>
               <p>{p.text}</p>
             </article>
@@ -371,7 +368,6 @@ function Terms() {
           {bookingNotes.map((b, i) => (
             <li key={b.title} className="aterm" style={{ '--i': i } as CSSProperties}>
               <div className="aterm__card">
-                <span className="aterm__no">{pad(i + 1)}</span>
                 <h3>{b.title}</h3>
                 <p>{b.text}</p>
               </div>
@@ -428,9 +424,8 @@ function Pack() {
         </div>
 
         <ol className="arules">
-          {rules.map((r, i) => (
+          {rules.map((r) => (
             <li key={r}>
-              <span className="arules__no">{pad(i + 1)}</span>
               <p>{r}</p>
             </li>
           ))}

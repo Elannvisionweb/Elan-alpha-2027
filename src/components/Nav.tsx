@@ -106,7 +106,6 @@ export default function Nav() {
             {ROUTES.map((l, i) => (
               <li key={l.path} style={{ '--i': i } as React.CSSProperties}>
                 <Link to={l.path} aria-current={isCurrent(l.path)} onClick={() => path === l.path && setOpen(false)}>
-                  <span className="menu__no">{String(i + 1).padStart(2, '0')}</span>
                   {l.label}
                 </Link>
               </li>

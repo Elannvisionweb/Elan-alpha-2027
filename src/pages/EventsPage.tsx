@@ -94,7 +94,6 @@ export default function EventsPage() {
                     <figure className="hbill__art" aria-hidden>
                       <img src={k.art.src} alt="" width={k.art.w} height={k.art.h} loading="lazy" />
                     </figure>
-                    <p className="hbill__kicker">No. {String(i + 1).padStart(2, '0')}</p>
                     <h2 id={`kind-${k.id}`} className="hbill__title">
                       {k.title}
                     </h2>

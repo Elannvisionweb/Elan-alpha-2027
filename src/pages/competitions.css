@@ -2147,11 +2147,11 @@ html.has-cursor .cdetail :is(a, button) {
 .cdrill__banner {
   position: relative;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    'back back back'
-    'no text all'
-    'no meta all';
+    'back back'
+    'text all'
+    'meta all';
   column-gap: clamp(14px, 2vw, 28px);
   row-gap: 6px;
   align-items: end;
@@ -2301,12 +2301,12 @@ html.has-cursor .cdetail :is(a, button) {
 }
 @media (max-width: 860px) {
   .cdrill__banner {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      'back back'
-      'no text'
-      'meta meta'
-      'all all';
+      'back'
+      'text'
+      'meta'
+      'all';
   }
   .cdrill__all {
     justify-self: start;

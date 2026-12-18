@@ -213,14 +213,6 @@
   border-radius: 2px;
   white-space: nowrap;
 }
-.tba::before {
-  content: '';
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--blood);
-  box-shadow: 0 0 6px var(--blood);
-}
 .shead {
   display: grid;
   gap: 12px;
