@@ -131,6 +131,14 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     return () => io.disconnect()
   }, [])
 
+  // the home page is up (hero.css thins the site's grain on it)
+  useEffect(() => {
+    document.documentElement.dataset.home = ''
+    return () => {
+      delete document.documentElement.dataset.home
+    }
+  }, [])
+
   // hide the CSS film grain while the live WebGL post-processing stack (which has its own grain) is active
   useEffect(() => {
     const on = active && !useFallback && quality !== 'low' && phase !== 'loading'

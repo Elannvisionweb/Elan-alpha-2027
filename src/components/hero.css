@@ -741,8 +741,9 @@
   }
 }
 
-/* the site-wide grain is drawn over the canvas: on the 3D home page it is thinned so the stage stays crisp */
-html:has(.hero__stage) .grain {
+/* the site-wide grain is drawn over the canvas: on the 3D home page it is thinned so the stage stays crisp. (Hero
+   marks <html> while it is mounted: an html:has() rule here made every text change anywhere restyle the whole page) */
+html[data-home] .grain {
   opacity: 0.045;
 }
 

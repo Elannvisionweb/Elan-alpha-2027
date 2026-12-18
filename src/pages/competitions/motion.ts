@@ -1,5 +1,6 @@
 import { Flip } from 'gsap/Flip'
 import { gsap, ScrollTrigger } from '../../lib/motion'
+import { setText } from '../../lib/format'
 
 gsap.registerPlugin(Flip)
 export { Flip }
@@ -34,21 +35,21 @@ export function roll(el: HTMLElement, start = 'top 88%') {
   const decimals = num.includes('.') ? num.split('.')[1].length : 0
   const fmt = (v: number) => pre + v.toLocaleString('en-IN', { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + post
   const o = { v: 0 }
-  el.textContent = fmt(0)
+  setText(el, fmt(0))
   gsap.to(o, {
     v: target,
     duration: 1.6,
     ease: 'power3.out',
     onUpdate: () => {
-      el.textContent = fmt(decimals ? o.v : Math.round(o.v))
+      setText(el, fmt(decimals ? o.v : Math.round(o.v)))
     },
     onComplete: () => {
-      el.textContent = final
+      setText(el, final)
     },
     scrollTrigger: { trigger: el, start, once: true },
   })
   return () => {
-    el.textContent = final
+    setText(el, final)
   }
 }
 

@@ -23,3 +23,16 @@ export function dayLabel(day?: 1 | 2 | 3) {
 
 /** Fill-in helper: shows the value, or "To be announced" when it is empty. */
 export const orTba = (v?: string | null) => (v && v.trim() ? v : TBA)
+
+/**
+ * Sets an element's text in place: the text node it already has keeps its identity and only its characters change.
+ * `textContent =` replaces the node, which is a change to the page's structure; with an `:has()` rule anywhere in the
+ * styles, Chrome then restyles from the root down (~400 elements on Competitions), and a number rolling up did that
+ * every frame. Changing a text node's data is not structural.
+ */
+export function setText(el: Element, text: string) {
+  const t = el.firstChild
+  if (t && t === el.lastChild && t.nodeType === Node.TEXT_NODE) {
+    if ((t as Text).data !== text) (t as Text).data = text
+  } else el.textContent = text
+}

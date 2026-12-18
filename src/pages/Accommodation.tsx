@@ -36,6 +36,7 @@ import { prefersReducedMotion } from '../lib/device'
 import { setupAccommodationMotion } from './accommodationMotion'
 import '../components/page/page.css'
 import './accommodation.css'
+import { setText } from '../lib/format'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -254,12 +255,12 @@ function Picker() {
       ease: 'power3.out',
       overwrite: 'auto',
       onUpdate: () => {
-        if (price.current) price.current.textContent = rupees(Math.round(shown.current.price))
-        if (group.current) group.current.textContent = rupees(Math.round(shown.current.group))
+        if (price.current) setText(price.current, rupees(Math.round(shown.current.price)))
+        if (group.current) setText(group.current, rupees(Math.round(shown.current.group)))
       },
       onComplete: () => {
-        if (price.current) price.current.textContent = rupees(next.price)
-        if (group.current) group.current.textContent = rupees(next.group)
+        if (price.current) setText(price.current, rupees(next.price))
+        if (group.current) setText(group.current, rupees(next.group))
       },
     })
   }

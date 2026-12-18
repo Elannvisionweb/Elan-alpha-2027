@@ -125,11 +125,24 @@
   color: var(--text-dim);
 }
 .lbox__lights {
+  position: relative;
   font-family: var(--f-display);
   font-size: clamp(1rem, 0.8rem + 0.6vw, 1.4rem);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--bone);
+}
+/* the empty slot's name waits, glowing on and off: the glow is a copy of the words drawn once at full strength and
+   only faded (opacity runs on the compositor). Animating text-shadow itself laid out and repainted all ten slots
+   every frame (60 layouts a second with the page standing still: ~80 ms a second on a phone) */
+.lbox__lights::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: 0 0 14px color-mix(in srgb, var(--p-text) 45%, transparent);
+  pointer-events: none;
+  opacity: 0;
   animation: lbox-wait 6s ease-in-out infinite;
 }
 .tier-title .lbox__script {
@@ -139,11 +152,11 @@
   font-size: clamp(1.4rem, 1rem + 1.4vw, 2.4rem);
 }
 @keyframes lbox-wait {
-  0%, 100% { text-shadow: 0 0 0 transparent; }
-  50% { text-shadow: 0 0 14px color-mix(in srgb, var(--p-text) 45%, transparent); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
-.lbox:nth-child(2) .lbox__lights { animation-delay: -2s; }
-.lbox:nth-child(3) .lbox__lights { animation-delay: -4s; }
+.lbox:nth-child(2) .lbox__lights::after { animation-delay: -2s; }
+.lbox:nth-child(3) .lbox__lights::after { animation-delay: -4s; }
 
 /* ── why: three milk-glass boxes with stencil numbers ── */
 .why-boxes {
@@ -265,7 +278,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lbox__lights {
+  .lbox__lights::after {
     animation: none;
   }
 }

@@ -51,7 +51,7 @@ export default function SponsorsPage() {
                             ) : (
                               <span className="lbox__glass">
                                 <span className="lbox__script">your name</span>
-                                <span className="lbox__lights">in lights</span>
+                                <span className="lbox__lights" data-text="in lights">in lights</span>
                                 <span className="sr-only"> — open slot</span>
                               </span>
                             )}

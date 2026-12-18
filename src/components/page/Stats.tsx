@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { prefersReducedMotion } from '../../lib/device'
 import { gsap, useGSAP } from '../../lib/motion'
+import { setText } from '../../lib/format'
 
 /** "50,000+" → 50000, "+"; "1.2M+" → 1.2, "M+" */
 function parse(value: string) {
@@ -15,7 +16,7 @@ export function countUp(el: HTMLElement, value: string, locale = 'en-US', prefix
   if (!p || prefersReducedMotion()) return
   const n = { v: 0 }
   const write = () => {
-    el.textContent = prefix + n.v.toLocaleString(locale, { minimumFractionDigits: p.decimals, maximumFractionDigits: p.decimals }) + p.suffix
+    setText(el, prefix + n.v.toLocaleString(locale, { minimumFractionDigits: p.decimals, maximumFractionDigits: p.decimals }) + p.suffix)
   }
   write()
   gsap.to(n, {
@@ -23,7 +24,7 @@ export function countUp(el: HTMLElement, value: string, locale = 'en-US', prefix
     duration: 2.1,
     ease: 'power3.out',
     onUpdate: write,
-    onComplete: () => void (el.textContent = prefix + value),
+    onComplete: () => setText(el, prefix + value),
     scrollTrigger: { trigger: el, start: 'top 88%', once: true },
   })
 }

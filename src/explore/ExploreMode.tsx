@@ -14,6 +14,7 @@ import { LAYER } from '../three/show/Zone'
 if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk = walk
 import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, SPRINT_SPEED, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 import { onEvictLanding } from '../lib/evict'
+import { useScenes } from '../lib/scenes'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -492,6 +493,26 @@ function dressPlayer(scene: THREE.Object3D) {
 
 /* ───────────────────────── warm-up: entering the walk costs no frames ───────────────────────── */
 
+/**
+ * The landing is still: no scene move playing, none for a beat, and the visitor not scrolling, swiping or pressing.
+ * Each step of the warm-up (a prop built, textures uploaded, a few first draws) can take a frame of 30-160 ms on a
+ * phone; landed in the flight through the door or a card throw, that is a visible stall. In a still moment the stage
+ * is only idling, and the steps wait for one (measured: phone Scene 1 move 40 fps with the warm-up landing in it).
+ */
+const STILL_MS = 1500
+let movedAt = 0
+let inputAt = 0
+useScenes.subscribe((s, p) => {
+  if (s.playing !== p.playing || s.scene !== p.scene) movedAt = performance.now()
+})
+if (typeof window !== 'undefined')
+  for (const type of ['wheel', 'touchstart', 'touchmove', 'keydown', 'pointerdown'])
+    window.addEventListener(type, () => (inputAt = performance.now()), { passive: true, capture: true })
+const showStill = () => {
+  const now = performance.now()
+  return !useScenes.getState().playing && now - movedAt > STILL_MS && now - inputAt > STILL_MS
+}
+
 /** the hidden yard and kiosks (ExploreMode mounts them once warmed), and whether all of them are built yet */
 let heldProps: THREE.Group | null = null
 let propsBuilt = false
@@ -508,13 +529,16 @@ onEvictLanding(() => {
  * come one a frame (each is a few ms of geometry and canvas painting), so the idle landing never drops a frame for it.
  */
 function Props({ live }: { live: boolean }) {
-  // 1 the yard, 2 the fence, then a kiosk a frame
+  // 1 the yard, 2 the fence, then a kiosk a frame; ahead of the walk, from nothing (the first piece waits for a still
+  // moment too)
   const all = BOARDS.length + 2
-  const [n, setN] = useState(() => (live ? all : 1))
+  const [n, setN] = useState(() => (live ? all : 0))
   const asked = useRef(n)
   useFrame(() => {
     const want = live ? all : Math.min(all, asked.current + 1)
     if (want === asked.current) return
+    // ahead of the walk, a piece only in a still moment (the walk itself builds whatever is left at once)
+    if (!live && !showStill()) return
     asked.current = want
     holdFrames(250)
     setN(want)
@@ -535,8 +559,10 @@ function Props({ live }: { live: boolean }) {
       }}
       visible={live}
     >
-      <ExploreWorld fence={n >= 2} />
-      {BOARDS.slice(0, n - 2).map((b) => (
+      {n >= 1 && <ExploreWorld fence={n >= 2} />}
+      {/* (max: a slice to a negative end counts from the back, which mounted all but two kiosks at the first step and
+          took them down again at the second) */}
+      {BOARDS.slice(0, Math.max(0, n - 2)).map((b) => (
         <Kiosk key={b.id} board={b} />
       ))}
     </group>
@@ -569,7 +595,7 @@ export function ExploreWarm({ offscreen }: { offscreen: boolean }) {
     let t = 0
     const ask = () => {
       // only while the stage is on screen: scrolled down to the page, a build would land in the middle of a scroll
-      if (getThree().frameloop !== 'always') t = window.setTimeout(later, 2000)
+      if (getThree().frameloop !== 'always' || !showStill()) t = window.setTimeout(later, 2000)
       else useExplore.getState().prewarm()
     }
     const later = () => {
@@ -612,7 +638,7 @@ function WarmRun({ offscreen }: { offscreen: boolean }) {
       return
     }
     const props = heldProps
-    if (!props || !propsBuilt || !scene.visible) return
+    if (!props || !propsBuilt || !scene.visible || !showStill()) return
     const t0 = performance.now()
     // every step below can stall a frame once (an upload, a first draw): not a reason to drop the resolution
     holdFrames(300)

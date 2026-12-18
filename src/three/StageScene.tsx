@@ -61,6 +61,7 @@ import { ghostTextures, plazaTextures } from './show/Outside'
 import { PRONITE_LOGO } from './show/Pronite'
 import { BRASS_TEXTURES } from './show/PlazaInlays'
 import { onEvictLanding } from '../lib/evict'
+import { useScenes } from '../lib/scenes'
 import { BitmapTextureLoader } from './bitmapTexture'
 
 /** `?capture` keeps the drawing buffer so automated screenshots include the canvas */
@@ -929,7 +930,7 @@ const govZone = (c: THREE.Camera): GovZone => {
  * in (the ring is reached at the midway's resolution, and the drops were piling up while it took two-second looks).
  */
 function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () => boolean; onIncline: () => boolean; onSet: (dpr: number) => boolean; level: () => number }) {
-  const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 } })
+  const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 }, pending: 0 })
   useFrame(({ camera }) => {
     // the frame's own timestamp (vsync-aligned, as rAF gets it), not the clock now: a frame that costs a little
     // over the budget runs every callback ~1ms late, so performance.now() steps a steady 17.5ms while the display
@@ -944,9 +945,22 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
       st.zone = zone
       st.deltas.length = 0
       st.cleanWindows = 0
-      if (!first && zone !== 'mixed' && st.held[zone]) {
-        const to = Math.min(st.held[zone], st.ceiling[zone])
-        if (Math.abs(to - level()) > 0.02 && onSet(to)) st.quiet = now + 1500
+      st.pending = !first && zone !== 'mixed' && st.held[zone] ? Math.min(st.held[zone], st.ceiling[zone]) : 0
+    }
+    // A resolution change reallocates every render target and re-renders the stage's React tree (~40 ms on a desktop,
+    // more on a phone): never in the middle of a scene's move (the flight through the door crosses all three zones),
+    // and the move's own frames, the door's heavier ones included, are not a reading of the resting rate either. A
+    // zone's own resolution is put back once the camera comes to rest in it.
+    if (useScenes.getState().playing) {
+      st.deltas.length = 0
+      return
+    }
+    if (st.pending) {
+      const to = st.pending
+      st.pending = 0
+      if (Math.abs(to - level()) > 0.02 && onSet(to)) {
+        st.quiet = now + 1500
+        return
       }
     }
     // tab switches and long stalls (asset uploads) are not the render rate; nor is one-off work that said so

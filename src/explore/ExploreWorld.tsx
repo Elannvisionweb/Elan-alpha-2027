@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { BitmapTextureLoader } from '../three/bitmapTexture'
 import { TENT_R } from '../three/show/state'
 import { BOUNDS, GROUND } from './world'
 
@@ -16,41 +16,14 @@ import { BOUNDS, GROUND } from './world'
 const FENCE_PAD = 1.6
 const POST_GAP = 3.2
 
+/**
+ * The yard's pavers: running-bond slabs, each a slightly different dark, a faint grain, the texel edges softened. Baked
+ * (public/assets/explore-yard.webp, 21 KB) from the seeded canvas painting that made them here until 2026-12-18 (it is
+ * in git history): that painting, 9,000 small fills and a blur over 1024², took ~80 ms on a 4x-throttled
+ * phone profile, in one frame of the walk's warm-up while the landing runs. Now it is decoded off the main thread.
+ */
 function yardTexture() {
-  const S = 1024
-  const c = document.createElement('canvas')
-  c.width = c.height = S
-  const g = c.getContext('2d')!
-  g.fillStyle = '#0a070d'
-  g.fillRect(0, 0, S, S)
-  // running-bond pavers, each a slightly different dark, with a faint grain
-  const rows = 8
-  const h = S / rows
-  let seed = 7
-  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
-  for (let r = 0; r < rows; r++) {
-    const cols = 4
-    const w = S / cols
-    for (let i = 0; i <= cols; i++) {
-      const x = i * w + (r % 2) * (w / 2) - w / 2
-      const k = 20 + rnd() * 16
-      g.fillStyle = `rgb(${k + 4},${k},${k + 10})`
-      g.fillRect(x + 4, r * h + 4, w - 8, h - 8)
-      g.fillStyle = `rgba(0,0,0,${0.1 + rnd() * 0.2})`
-      g.fillRect(x + 4, r * h + 4, w - 8, 6)
-    }
-  }
-  for (let i = 0; i < 9000; i++) {
-    g.fillStyle = `rgba(${rnd() < 0.5 ? '255,255,255' : '0,0,0'},${0.02 + rnd() * 0.04})`
-    g.fillRect(rnd() * S, rnd() * S, 2 + rnd() * 3, 2 + rnd() * 3)
-  }
-  // soften the stair-stepped texel edges
-  const soft = document.createElement('canvas')
-  soft.width = soft.height = S
-  const sg = soft.getContext('2d')!
-  sg.filter = 'blur(1.4px)'
-  sg.drawImage(c, 0, 0)
-  const t = new THREE.CanvasTexture(soft)
+  const t = new BitmapTextureLoader().load('/assets/explore-yard.webp')
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
   t.anisotropy = 16
@@ -140,46 +113,62 @@ function Fence() {
       [x0, z1, x1, z1],
       [x1, z1, x1, BOUNDS.z0 - 2],
     ]
-    const posts: THREE.BufferGeometry[] = []
-    const rails: THREE.BufferGeometry[] = []
-    const lamps: THREE.BufferGeometry[] = []
+    // Each part is one shape, placed many times: drawn instanced (5 draws) rather than hundreds of small geometries
+    // generated and merged, which took 40 ms on a desktop and 160 ms on a phone to build (the walk's warm-up does it
+    // while the landing runs). The same parts, sizes and material as the merged fence.
+    const posts: THREE.Matrix4[] = []
+    const caps: THREE.Matrix4[] = []
+    const lamps: THREE.Matrix4[] = []
+    const rails: THREE.Matrix4[] = []
+    const pickets: THREE.Matrix4[] = []
+    const q = new THREE.Quaternion()
+    const one = new THREE.Vector3(1, 1, 1)
+    const at = (x: number, y: number, z: number, rot = q.identity(), scale = one) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), rot, scale)
     let n = 0
     for (const [ax, az, bx, bz] of runs) {
       const len = Math.hypot(bx - ax, bz - az)
       const count = Math.max(1, Math.round(len / POST_GAP))
       const dx = (bx - ax) / count
       const dz = (bz - az) / count
-      const yaw = Math.atan2(dx, dz)
+      const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(dx, dz))
+      const span = new THREE.Vector3(1, 1, Math.hypot(dx, dz))
       for (let i = 0; i <= count; i++) {
         const x = ax + dx * i
         const z = az + dz * i
-        posts.push(new THREE.CylinderGeometry(0.1, 0.13, 2.5, 7).translate(x, 1.25, z), new THREE.SphereGeometry(0.17, 8, 6).translate(x, 2.58, z))
-        if (n++ % 2 === 0) lamps.push(new THREE.SphereGeometry(0.26, 10, 8).translate(x, 2.95, z))
+        posts.push(at(x, 1.25, z))
+        caps.push(at(x, 2.58, z))
+        if (n++ % 2 === 0) lamps.push(at(x, 2.95, z))
         if (i < count) {
-          for (const y of [0.75, 1.75]) {
-            const r = new THREE.BoxGeometry(0.07, 0.1, Math.hypot(dx, dz))
-            r.rotateY(yaw)
-            r.translate(x + dx / 2, y, z + dz / 2)
-            rails.push(r)
-          }
+          for (const y of [0.75, 1.75]) rails.push(at(x + dx / 2, y, z + dz / 2, yaw, span))
           // pickets between the posts
-          for (let p = 1; p < 4; p++) {
-            const f = p / 4
-            rails.push(new THREE.BoxGeometry(0.05, 1.7, 0.05).translate(x + dx * f, 0.95, z + dz * f))
-          }
+          for (let p = 1; p < 4; p++) pickets.push(at(x + dx * (p / 4), 0.95, z + dz * (p / 4)))
         }
       }
     }
-    const ironGeo = mergeGeometries([...posts, ...rails])!
-    const lampGeo = mergeGeometries(lamps)!
     const iron = new THREE.MeshStandardMaterial({ color: '#2b2233', roughness: 0.5, metalness: 0.6, emissive: '#5a4670', emissiveIntensity: 0.7 })
     const lampMat = new THREE.MeshBasicMaterial({ color: '#ffcf86', toneMapped: false })
-    return { ironGeo, lampGeo, iron, lampMat }
+    const parts: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4[]][] = [
+      [new THREE.CylinderGeometry(0.1, 0.13, 2.5, 7), iron, posts],
+      [new THREE.SphereGeometry(0.17, 8, 6), iron, caps],
+      [new THREE.BoxGeometry(0.07, 0.1, 1), iron, rails],
+      [new THREE.BoxGeometry(0.05, 1.7, 0.05), iron, pickets],
+      [new THREE.SphereGeometry(0.26, 10, 8), lampMat, lamps],
+    ]
+    const meshes = parts.map(([geo, mat, ms]) => {
+      const m = new THREE.InstancedMesh(geo, mat, ms.length)
+      ms.forEach((mx, i) => m.setMatrixAt(i, mx))
+      m.instanceMatrix.needsUpdate = true
+      m.computeBoundingSphere()
+      return m
+    })
+    return { meshes, iron, lampMat }
   }, [])
   useEffect(
     () => () => {
-      res.ironGeo.dispose()
-      res.lampGeo.dispose()
+      for (const m of res.meshes) {
+        m.geometry.dispose()
+        m.dispose()
+      }
       res.iron.dispose()
       res.lampMat.dispose()
     },
@@ -187,8 +176,9 @@ function Fence() {
   )
   return (
     <>
-      <mesh geometry={res.ironGeo} material={res.iron} />
-      <mesh geometry={res.lampGeo} material={res.lampMat} />
+      {res.meshes.map((m, i) => (
+        <primitive key={i} object={m} />
+      ))}
     </>
   )
 }
