@@ -1,8 +1,7 @@
 // @ts-nocheck — ported untyped from the ELAN beta campus map (JS); see src/campus/README.md
 import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { detectQuality, hasWebGL, qualitySettings } from '../lib/device'
+import { detectQuality, hasFastWebGL, hasWebGL, qualitySettings } from '../lib/device'
 import { lockScroll } from '../lib/motion'
-import { Link } from '../lib/router'
 import { loadCampusData } from './lib/campusData'
 import { useLiveLocation } from './lib/useLiveLocation'
 import { useCampusNavigation } from './lib/useCampusNavigation'
@@ -15,6 +14,8 @@ import { evictLanding, lowMemory } from '../lib/evict'
 
 // the 3D scene (three.js, R3F) is its own chunk, fetched once the campus data has arrived
 const CampusScene = lazy(() => import('./three/CampusScene'))
+// without a GPU behind WebGL (software rendering: ~2 fps measured), or if the 3D scene fails, the map is drawn flat
+import CampusFlat from './CampusFlat'
 
 const FILTERS = ['venue', 'food', 'medical', 'washroom', 'water', 'hostel', 'academic', 'library', 'sports', 'parking', 'transport', 'entrance']
 const DEFAULT_PINS = new Set(['food', 'medical', 'transport', 'entrance'])
@@ -48,7 +49,12 @@ class SceneBoundary extends Component {
   static getDerivedStateFromError(error) {
     return { error }
   }
+  componentDidCatch() {
+    // the page swaps in the flat map (CampusFlat)
+    this.props.onError?.()
+  }
   render() {
+    if (this.state.error && this.props.onError) return null
     if (this.state.error) {
       return (
         <div className="cmap__fallback">
@@ -80,6 +86,9 @@ export default function CampusMapApp() {
   const [data, setData] = useState(null)
   const [loadError, setLoadError] = useState(null)
   const [webgl] = useState(() => hasWebGL())
+  // a real GPU: the 3D map. Otherwise (no WebGL, or WebGL drawn in software) the flat one, with the 3D on offer
+  const [fastGpu] = useState(() => hasFastWebGL())
+  const [flat, setFlat] = useState(() => !fastGpu)
   // a phone or a 4 GB machine gives back the landing's 3D caches before the map takes its own (evict.ts)
   useEffect(() => {
     if (lowMemory()) evictLanding()
@@ -343,28 +352,31 @@ export default function CampusMapApp() {
   )
 
   /* ---------- render */
-  if (!webgl) {
-    return (
-      <section className="cmap" data-lenis-prevent>
-        {head}
-        <div className="cmap__fallback">
-          <h2>3D map unavailable</h2>
-          <p>Your browser or device does not support WebGL, which the 3D campus map needs.</p>
-          <Link to="/" className="btn btn--ghost">
-            Back to the fest
-          </Link>
-        </div>
-      </section>
-    )
-  }
-
-  const loading = !data || (detailed && (modelStatus.state === 'idle' || modelStatus.state === 'loading'))
+  const loading = !data || (!flat && detailed && (modelStatus.state === 'idle' || modelStatus.state === 'loading'))
 
   return (
     <section className="cmap" data-lenis-prevent aria-label="3D campus map">
       <div className="cmap__canvas">
-        {modelData && (
-          <SceneBoundary>
+        {modelData && flat && (
+          <CampusFlat
+            modelData={modelData}
+            venueIds={data.venuePlaceIds}
+            selectedId={selectedId}
+            hoveredId={hoveredId}
+            onSelect={onSceneSelect}
+            onHover={onHover}
+            visibleFacilities={visibleFacilities}
+            user={userModel}
+            route={routeModel}
+            follow={follow}
+            rigRef={rigRef}
+            onUserInteract={onUserInteract}
+            labels={labels}
+            overlayRef={overlayRef}
+          />
+        )}
+        {modelData && !flat && (
+          <SceneBoundary onError={() => setFlat(true)}>
             <Suspense fallback={null}>
               <CampusScene
                 data={data}
@@ -527,6 +539,7 @@ export default function CampusMapApp() {
           </ul>
         )}
         <div className="cmap__pins">
+          {!flat && (
           <label className="cmap__check">
             <input
               type="checkbox"
@@ -538,6 +551,7 @@ export default function CampusMapApp() {
             />
             Detailed 3D model {quality === 'low' && detailed ? '(trees and benches off on this device)' : ''}
           </label>
+          )}
           <span>Show on map:</span>
           {[...DEFAULT_PINS, 'washroom', 'water', 'parking'].map((c) => (
             <label key={c} className="cmap__check">
@@ -613,6 +627,28 @@ export default function CampusMapApp() {
             ))}
           </div>
         </section>
+      )}
+
+      {(flat || !fastGpu) && data && (
+        <p className="cmap__flatnote" role="status">
+          {flat ? (
+            <>
+              <span>{fastGpu ? 'Flat map: the 3D map could not be shown.' : 'Flat map: this device cannot draw the 3D map smoothly.'}</span>
+              {webgl && !fastGpu && (
+                <button type="button" onClick={() => setFlat(false)}>
+                  Try the 3D map anyway
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <span>3D map on a device without graphics acceleration: it may be slow.</span>
+              <button type="button" onClick={() => setFlat(true)}>
+                Back to the flat map
+              </button>
+            </>
+          )}
+        </p>
       )}
 
       <nav className="cmap__controls" aria-label="Map controls">

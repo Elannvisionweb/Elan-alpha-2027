@@ -767,3 +767,47 @@ html[data-quality='low'] .cmap__panel {
     transition: none;
   }
 }
+
+/* ── the flat map (CampusFlat.tsx): no GPU, or the 3D failed ── */
+.cmap__flat {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+.cmap__flat:active {
+  cursor: grabbing;
+}
+.cmap__flatnote {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--gutter) + 56px + env(safe-area-inset-top));
+  z-index: 6;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 12px;
+  max-width: min(92vw, 560px);
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-bg) 82%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal) 40%, transparent);
+  font-size: var(--t-xs);
+  color: var(--text-dim, var(--p-text));
+  text-align: center;
+}
+.cmap__flatnote button {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--p-interact) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-interact) 60%, transparent);
+  color: var(--p-text);
+  font: inherit;
+  cursor: pointer;
+}
