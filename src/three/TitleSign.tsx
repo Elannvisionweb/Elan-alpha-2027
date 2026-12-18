@@ -54,7 +54,7 @@ const NEON = (() => {
   return c.multiplyScalar(2.6 / Math.max(c.r, c.g, c.b, 1e-4))
 })()
 
-/** A letter from the traced design lettering (scripts/prep-design-art.py), in sign space. */
+/** A letter of the fest's lettering, Honey Star (outlines from scripts/build-title-sign.py), in sign space. */
 function letterShape(l: (typeof title.letters)[number], ox = 0, oy = 0) {
   const pt = ([x, y]: number[]) => new THREE.Vector2(x * SIZE - WIDTH / 2 - ox, y * SIZE - oy)
   const s = new THREE.Shape(l.outer.map(pt))
@@ -117,7 +117,8 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
 
     // every letter hangs from the truss on two rods — one merged mesh, not two dozen
     const rods = title.letters.flatMap((l, i) => {
-      if (i === BROKEN) return []
+      // the swinging ampersand has its own chain; a letter's detached ornament (the diamond in O) hangs from its letter
+      if (i === BROKEN || l.island) return []
       const xs = l.outer.map((p) => p[0] * SIZE - WIDTH / 2)
       const x0 = Math.min(...xs)
       const x1 = Math.max(...xs)

@@ -605,10 +605,12 @@ export function ProniteStage({ quality }: { quality: Quality }) {
       toneMapped: false,
     })
     // the ELAN and nVision banners either side of the wall: both painted on one canvas, one draw
+    // painted at twice the layout size so the lettering stays crisp when the banners fill the view
     const bc = document.createElement('canvas')
-    bc.width = 512
-    bc.height = 768
+    bc.width = 1024
+    bc.height = 1536
     const bx = bc.getContext('2d')!
+    bx.scale(2, 2)
     const paintBanner = (ox: number, word: string, sub: string, a: THREE.Color, b: THREE.Color) => {
       const g = bx.createLinearGradient(0, 0, 0, 768)
       g.addColorStop(0, `#${a.getHexString()}`)
@@ -622,10 +624,10 @@ export function ProniteStage({ quality }: { quality: Quality }) {
       bx.fillStyle = g
       bx.textAlign = 'center'
       bx.textBaseline = 'middle'
-      bx.font = '120px "Pirata One", Georgia, serif'
+      bx.font = '120px "Honey Star", "Pirata One", Georgia, serif'
       const letters = [...word]
       letters.forEach((ch, i) => bx.fillText(ch, ox + 128, 110 + i * ((560 - 40) / Math.max(letters.length - 1, 1))))
-      bx.font = '34px "Pirata One", Georgia, serif'
+      bx.font = '34px "Honey Star", "Pirata One", Georgia, serif'
       bx.fillStyle = '#ffffff'
       bx.fillText(sub, ox + 128, 715)
     }
@@ -636,10 +638,14 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     paintBanners()
     const bannerTex = new THREE.CanvasTexture(bc)
     bannerTex.colorSpace = THREE.SRGBColorSpace
-    document.fonts?.ready.then(() => {
-      paintBanners()
-      bannerTex.needsUpdate = true
-    })
+    bannerTex.anisotropy = 8
+    // Honey Star only downloads once something asks for it: ask, then repaint with it
+    Promise.resolve(document.fonts?.load('120px "Honey Star"'))
+      .catch(() => undefined)
+      .then(() => {
+        paintBanners()
+        bannerTex.needsUpdate = true
+      })
     // between the screen and the towers, hung from the top span
     const half = (left: boolean) => {
       const g = new THREE.PlaneGeometry(3.4, 10.2, 4, 12).translate(left ? -(SW / 2 + 2.6) : SW / 2 + 2.6, TOP - 0.7 - 5.1, -3.6)
