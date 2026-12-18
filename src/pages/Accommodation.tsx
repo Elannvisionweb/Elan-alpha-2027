@@ -21,7 +21,6 @@ import {
   provided,
   routes,
   rules,
-  rupees,
   shuttles,
   stayOptions,
   tel,
@@ -36,7 +35,6 @@ import { prefersReducedMotion } from '../lib/device'
 import { setupAccommodationMotion } from './accommodationMotion'
 import '../components/page/page.css'
 import './accommodation.css'
-import { setText } from '../lib/format'
 
 
 function jump(e: MouseEvent<HTMLAnchorElement>, id: string) {
@@ -58,7 +56,7 @@ function Book({ className = '', children = 'Book your stay' }: { className?: str
  *
  * The velvet hangs behind the whole page and drifts slower than you scroll. Down
  * the page: a curtained title, a welcome that lights up word by word, the stay
- * picker (pick your nights, see the price), the booking terms stacked like cards,
+ * picker (pick your nights, see what's included), the booking terms stacked like cards,
  * what to pack, the road to campus drawn as you reach it, the guides, questions,
  * the people to call and a last call to book. All motion is in accommodationMotion.ts.
  */
@@ -232,34 +230,12 @@ function Picker() {
   const [range, setRange] = useState<[Night, Night]>([1, 3])
   const option = useMemo(() => stayOptions.find((o) => o.from === range[0] && o.to === range[1])!, [range])
   const tag = useRef<HTMLDivElement>(null)
-  const price = useRef<HTMLSpanElement>(null)
-  const group = useRef<HTMLSpanElement>(null)
-  const shown = useRef({ price: option.price, group: option.group })
 
   const choose = (r: [Night, Night]) => {
-    const next = stayOptions.find((o) => o.from === r[0] && o.to === r[1])!
     setRange(r)
-    if (prefersReducedMotion()) {
-      shown.current = { price: next.price, group: next.group }
-      return
-    }
-    // the tag swings on its ring and the figures roll to the new price
+    if (prefersReducedMotion()) return
+    // the tag swings on its ring
     gsap.fromTo(tag.current, { rotate: -4 }, { rotate: 0, duration: 1.4, ease: 'elastic.out(1, 0.35)', overwrite: 'auto' })
-    gsap.to(shown.current, {
-      price: next.price,
-      group: next.group,
-      duration: 0.7,
-      ease: 'power3.out',
-      overwrite: 'auto',
-      onUpdate: () => {
-        if (price.current) setText(price.current, rupees(Math.round(shown.current.price)))
-        if (group.current) setText(group.current, rupees(Math.round(shown.current.group)))
-      },
-      onComplete: () => {
-        if (price.current) setText(price.current, rupees(next.price))
-        if (group.current) setText(group.current, rupees(next.group))
-      },
-    })
   }
 
   const n = nightsIn(option)
@@ -312,12 +288,13 @@ function Picker() {
               </p>
               <div className="akey__prices">
                 <p className="akey__price">
-                  <span ref={price}>{rupees(option.price)}</span>
-                  <small>per person</small>
+                  <span>
+                    {n} night{n > 1 ? 's' : ''}
+                  </span>
+                  <small>on campus</small>
                 </p>
                 <p className="akey__group">
-                  <span ref={group}>{rupees(option.group)}</span>
-                  <small>each, in a group of 5+</small>
+                  <small>Rates are shown on Unstop when you book. Groups of 5+ get a lower rate.</small>
                 </p>
               </div>
               <p className="akey__meals">
@@ -340,14 +317,12 @@ function Rate({ o, on, onPick }: { o: StayOption; on: boolean; onPick: () => voi
       <button type="button" className={`arate ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={onPick}>
         <span className="arate__name">
           {o.name}
-          <small>
-            {o.dates} · {n} night{n > 1 ? 's' : ''}
-          </small>
+          <small>{o.dates}</small>
         </span>
         <span className="arate__dots" aria-hidden />
         <span className="arate__price">
-          {rupees(o.price)}
-          <small>({rupees(o.group)})</small>
+          {n}
+          <small>night{n > 1 ? 's' : ''}</small>
         </span>
       </button>
     </li>

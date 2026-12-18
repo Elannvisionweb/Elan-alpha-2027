@@ -84,7 +84,7 @@ const builders: Record<StationId, () => PanelContent> = {
     kicker: kicker('Campus Stay'),
     title: accommodationIntro.title,
     script: accommodationIntro.script,
-    lede: `${generalInfo.charges.price} for ${generalInfo.charges.per}. ${first(generalInfo.charges.text, 160)}`,
+    lede: first(generalInfo.charges.text, 200),
     cards: [
       { title: 'Included', items: inclusions.map((i) => ({ text: `${i.title}: ${first(i.text, 70)}` })) },
       { title: 'Getting there', items: gettingThere.map((g) => ({ text: first(g, 110) })) },

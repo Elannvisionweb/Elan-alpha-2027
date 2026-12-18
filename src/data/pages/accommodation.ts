@@ -59,19 +59,17 @@ export type StayOption = {
   to: 1 | 2 | 3
   name: string
   dates: string
-  /** per person */
-  price: number
-  /** per person, for a group of 5 or more */
-  group: number
 }
 
+/* Rates are not shown on the site (2026-12-19): they are on the Unstop booking page. */
+
 export const stayOptions: StayOption[] = [
-  { from: 1, to: 1, name: 'Day 1 Stay', dates: 'January 8', price: 1099, group: 999 },
-  { from: 2, to: 2, name: 'Day 2 Stay', dates: 'January 9', price: 1299, group: 1199 },
-  { from: 3, to: 3, name: 'Day 3 Stay', dates: 'January 10', price: 1299, group: 1199 },
-  { from: 1, to: 2, name: 'Day (1+2) Stay', dates: 'January 8 – 9', price: 2099, group: 1999 },
-  { from: 2, to: 3, name: 'Day (2+3) Stay', dates: 'January 9 – 10', price: 2199, group: 2099 },
-  { from: 1, to: 3, name: 'Day (1+2+3) Stay', dates: 'January 8 – 10', price: 2999, group: 2799 },
+  { from: 1, to: 1, name: 'Day 1 Stay', dates: 'January 8' },
+  { from: 2, to: 2, name: 'Day 2 Stay', dates: 'January 9' },
+  { from: 3, to: 3, name: 'Day 3 Stay', dates: 'January 10' },
+  { from: 1, to: 2, name: 'Day (1+2) Stay', dates: 'January 8 – 9' },
+  { from: 2, to: 3, name: 'Day (2+3) Stay', dates: 'January 9 – 10' },
+  { from: 1, to: 3, name: 'Day (1+2+3) Stay', dates: 'January 8 – 10' },
 ]
 
 export const nightsIn = (o: StayOption) => o.to - o.from + 1
@@ -84,9 +82,8 @@ export function mealsFor(o: StayOption) {
   return 'On Day 2, Day 3 and your check-out day.'
 }
 
-export const groupOffer = 'Groups of 5 or more get the bracketed combo price, per person.'
+export const groupOffer = 'Groups of 5 or more get a lower rate per person. Rates are shown when you book on Unstop.'
 
-export const rupees = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export const bookingNotes = [
   { title: 'Book in advance', text: 'Advance booking is strongly recommended. Rooms go fast in fest week.' },
@@ -199,7 +196,7 @@ export const faqs = [
   { q: 'What are the accommodation dates for Elan & nVision 2027?', a: 'Accommodation is available from January 8th to January 10th, 2027.' },
   { q: 'Where is the accommodation located?', a: 'Accommodation is provided within the IIT Hyderabad campus.' },
   { q: 'What accommodation options are available?', a: 'You can book a 1-night, 2-night or 3-night stay, depending on your requirements and availability.' },
-  { q: 'What is the accommodation charge?', a: 'Prices depend on the nights you pick: see the stay picker above. Groups of 5 or more get a lower per-person price.' },
+  { q: 'What is the accommodation charge?', a: 'It depends on the nights you pick. The rates are shown on the Unstop booking page, and groups of 5 or more get a lower per-person rate.' },
   { q: 'Are there any discounts for group bookings?', a: 'Yes. Special discounted pricing is available for groups of 5 or more participants.' },
   { q: 'Can I book accommodation on arrival?', a: 'On-spot accommodation is subject to availability, so we strongly recommend booking in advance.' },
   { q: 'Is accommodation separate for boys and girls?', a: 'Yes. There are separate accommodation arrangements for male and female participants.' },
@@ -232,9 +229,9 @@ export const closing = { title: 'See you at Elan & nVision 2027!', text: 'Rooms 
 export const generalInfo = {
   charges: {
     title: 'Charges',
-    price: `From ${rupees(999)}`,
-    per: 'one night',
-    text: `One night from ${rupees(1099)} per person (${rupees(999)} in a group of 5+); all three nights ${rupees(2999)} (${rupees(2799)}). Book on Unstop.`,
+    price: 'Book on Unstop',
+    per: 'one to three nights',
+    text: 'Stay one, two or three nights on campus. Rates are shown when you book on Unstop; groups of 5 or more get a lower rate.',
   },
   identification: {
     title: 'Identification',

@@ -242,6 +242,48 @@
 .gate__mail:hover {
   color: var(--absinthe);
 }
+.gate__people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.gate__people a {
+  display: grid;
+  gap: 2px;
+  min-width: 11.5rem;
+  padding: 0.7rem 1rem;
+  text-align: center;
+  color: var(--bone);
+  border: 1px solid color-mix(in srgb, var(--p-text) 30%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--p-bg) 45%, transparent);
+  transition:
+    border-color 0.3s,
+    background-color 0.3s;
+}
+.gate__people a:hover,
+.gate__people a:focus-visible {
+  border-color: var(--bone);
+  background: color-mix(in srgb, var(--p-bg) 70%, transparent);
+}
+.gate__people small {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--bone) 70%, transparent);
+}
+.gate__people b {
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  font-weight: 400;
+}
+.gate__people span {
+  font-variant-numeric: tabular-nums;
+  font-size: var(--t-sm);
+}
 .gate__actions {
   display: flex;
   flex-wrap: wrap;

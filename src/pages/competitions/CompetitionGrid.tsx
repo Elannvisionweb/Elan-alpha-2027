@@ -6,6 +6,14 @@ import CompetitionCard, { type CardSize } from './CompetitionCard'
 import { arenaAccent, matches, stages, type Filter, type Stage } from './model'
 import { Flip, MQ, reducedMotion, type Conditions } from './motion'
 
+/*
+ * Entrances play once but never use `once: true`: a once-trigger kills itself when it
+ * fires, and a trigger on a hidden arena (another one chosen, e.g. ?category=tech)
+ * fires during ScrollTrigger's own refresh loop, so the kill shifted its list mid-loop
+ * and the page crashed. Playing forward and never reversing does the same job.
+ */
+const PLAY = 'play none none none'
+
 export interface GridApi {
   /** call right before the filter changes: the listing animates from what it records */
   capture: () => void
@@ -126,13 +134,13 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
               draw.fromTo(p, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, ease: 'none', duration: 1 }, i * 0.15)
             })
           }
-          gsap.from(q(head, '.carena__kicker, .carena__tag, .carena__pitch, .carena__subs > *'), { y: 26, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: head, start: 'top 80%', once: true } })
+          gsap.from(q(head, '.carena__kicker, .carena__tag, .carena__pitch, .carena__subs > *'), { y: 26, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.05, scrollTrigger: { trigger: head, start: 'top 80%', toggleActions: PLAY } })
         })
 
         q(root.current!, '.csub').forEach((sub) => {
           const side = sub.querySelector<HTMLElement>('.csub__side')
           if (side) {
-            const tl = gsap.timeline({ scrollTrigger: { trigger: sub, start: 'top 80%', once: true } })
+            const tl = gsap.timeline({ scrollTrigger: { trigger: sub, start: 'top 80%', toggleActions: PLAY } })
             tl.from(q(side, '.csub__title, .csub__headline, .csub__text, .csub__meta'), { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.07 }, 0)
             // the category's line emblem draws itself
             q(side, '.csub__icon path, .csub__icon circle, .csub__icon ellipse').forEach((p, i) => {
@@ -142,15 +150,16 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
           }
           const sealed = q(sub, '.csealed i')
           if (sealed.length)
-            gsap.from(sealed, { y: 90, rotate: (i: number) => [-16, 4, 18][i] ?? 0, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: sub, start: 'top 82%', once: true } })
+            gsap.from(sealed, { y: 90, rotate: (i: number) => [-16, 4, 18][i] ?? 0, opacity: 0, duration: 1.3, ease: 'expo.out', stagger: 0.1, scrollTrigger: { trigger: sub, start: 'top 82%', toggleActions: PLAY } })
         })
 
         q(root.current!, '.csub__grid').forEach((grid) => {
           ScrollTrigger.create({
             trigger: grid,
             start: 'top 85%',
-            once: true,
-            onEnter: () => {
+            onEnter: (st) => {
+              // played once; the trigger is disabled rather than killed (see PLAY)
+              st.disable(false)
               const els = q(grid, '.ccard').filter((c) => c.offsetParent)
               if (!els.length) return
               // desktop: from a pile at the left of the row; phone swipe rows: from the right edge

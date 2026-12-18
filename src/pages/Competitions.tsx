@@ -10,7 +10,6 @@ import CompetitionFilters from './competitions/CompetitionFilters'
 import CompetitionGrid, { type GridApi } from './competitions/CompetitionGrid'
 import CompetitionHero from './competitions/CompetitionHero'
 import CompetitionStory from './competitions/CompetitionStory'
-import HeadlinerStack from './competitions/HeadlinerStack'
 import { getStage, matches, NO_FILTER, readArena, readUrl, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
 import { magnetic, MQ, reducedMotion } from './competitions/motion'
 import '../components/page/page.css'
@@ -27,7 +26,7 @@ function jumpTo(el: HTMLElement | null) {
 
 /**
  * COMPETITIONS. Hero → story and numbers → the categories (pinned horizontal
- * covers) → the headline acts (stacked) → discovery (search, filters, the
+ * covers) → discovery (search, filters, the
  * editorial grid) → sign-off. Choosing a category plays a chapter transition into
  * the grid; a competition opens in a detail view. Category and competition live in
  * the URL (?category=…&competition=…) so they can be shared and the back button
@@ -235,7 +234,6 @@ export default function Competitions() {
         <CompetitionHero onJump={onJump} />
         <CompetitionStory />
         <CategoryHorizontalScroll arena={arena} onArena={onArena} onChoose={chooseStage} api={stagesApi} />
-        <HeadlinerStack onOpen={openDetail} />
 
         <section className="cfind" id="discover" aria-labelledby="discover-title" data-stage={stage?.id ?? 'all'} style={{ '--a': stage?.accent ?? 'var(--candy-lit)' } as CSSProperties}>
           {/* the mood light: follows the reader and takes the colour of the arena on screen */}

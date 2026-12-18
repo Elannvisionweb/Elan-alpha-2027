@@ -3,7 +3,7 @@ import BoothHero from '../components/page/BoothHero'
 import { Tba } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
 import { fest } from '../data/fest'
-import { eventKinds, eventsIntro, headliners, nexus } from '../data/pages/events'
+import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
 import { Link } from '../lib/router'
@@ -109,15 +109,6 @@ export default function EventsPage() {
                   </article>
                 </li>
               ))}
-
-              {/* a snipe strip slapped on late */}
-              <li className="hbill hbill--snipe ekind ekind--nexus">
-                <div className="hbill__sheet">
-                  <p className="hbill__kicker">Pre-fest</p>
-                  <h2 className="hbill__title">{nexus.title}</h2>
-                  <p className="hbill__soon">{nexus.text}</p>
-                </div>
-              </li>
             </ul>
           </div>
         </section>

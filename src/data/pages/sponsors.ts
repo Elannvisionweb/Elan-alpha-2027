@@ -1,5 +1,13 @@
 import type { PageIntro } from './types'
 
+/** the three Sponsorship heads, for anyone who'd rather call (from the team, 2026-12-19) */
+export const sponsorshipHeads = [
+  { name: 'Satya Chopra', phone: '98190 26005' },
+  { name: 'Shreedhanvi', phone: '83328 73230' },
+  { name: 'Ameya Khonde', phone: '94226 81926' },
+]
+export const telOf = (phone: string) => `tel:+91${phone.replace(/\s+/g, '')}`
+
 /** SPONSORS — no sponsors are confirmed. Add entries to `sponsors`; empty tiers show open slots. */
 export const sponsorsIntro: PageIntro = {
   act: 'Act VII',

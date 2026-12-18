@@ -43,7 +43,6 @@ export const eventKinds: EventKind[] = [
   },
 ]
 
-export const nexus = { title: 'Nexus', text: 'Coming Soon!! Stay Tuned' }
 
 /** Headliners — revealed one by one. Set `name` and `confirmed: true` to unveil. */
 export interface Headliner {

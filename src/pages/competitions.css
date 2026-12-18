@@ -2350,11 +2350,14 @@ html.has-cursor .cdetail :is(a, button) {
   z-index: 1;
   object-fit: contain;
 }
-/* the small category covers read better as a crop around the photo's focus point */
-.cpanel .poster--wide::before {
+/* the category covers and the competition cards fill their frames with a crop around the
+   photo's focus point: shown whole, the banners read as a thin strip in a dark box */
+.cpanel .poster--wide::before,
+.ccard .poster--wide::before {
   display: none;
 }
-.cpanel .poster--wide img {
+.cpanel .poster--wide img,
+.ccard .poster--wide img {
   object-fit: cover;
 }
 

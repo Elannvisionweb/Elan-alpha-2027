@@ -38,6 +38,10 @@ export const fest = {
   registrationUrl: '',
   /** VERIFIED (elan.org.in): organisation-wide address for queries */
   contactEmail: 'elan.nvision@sa.iith.ac.in',
+  /** from the team (2026-12-19): business & sponsorship, competition queries, workshop queries */
+  sponsorshipEmail: 'elan.nvision.sponsorship@sa.iith.ac.in',
+  outreachEmail: 'elan.nvision.outreach@sa.iith.ac.in',
+  eventsEmail: 'elan.nvision.events@sa.iith.ac.in',
   /** VERIFIED (elan.org.in): official accounts */
   socials: [
     { label: 'Instagram', url: 'https://www.instagram.com/elan_nvision.iith' },

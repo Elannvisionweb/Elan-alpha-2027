@@ -1,6 +1,5 @@
 import { fest } from '../fest'
 import type { PageIntro } from './types'
-import { zonalsEmail } from './zonals'
 
 /** CONTACT — emails, phone numbers and names from the fest's current site. */
 export const contactIntro: PageIntro = {
@@ -12,7 +11,10 @@ export const contactIntro: PageIntro = {
   art: { src: '/assets/watcher.webp', alt: 'A pale, staring face painted in black and white', w: 831, h: 831 },
 }
 
+/** which inbox answers what (from the team, 2026-12-19) */
 export const inboxes = [
-  { label: 'General & business queries', email: fest.contactEmail },
-  { label: 'Outreach & collaborations', email: zonalsEmail },
+  { label: 'General queries', email: fest.contactEmail },
+  { label: 'Business & sponsorship', email: fest.sponsorshipEmail },
+  { label: 'Competition queries', email: fest.outreachEmail },
+  { label: 'Workshop queries', email: fest.eventsEmail },
 ]

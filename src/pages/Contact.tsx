@@ -144,11 +144,11 @@ function Hero() {
 /* ───────────── the lines ───────────── */
 
 function Lines() {
-  const pips = ['♠', '♥']
+  const pips = ['♠', '♥', '♣', '♦']
   return (
     <section className="ctlines" aria-labelledby="ctlines-title">
       <div className="wrap">
-        <Head id="ctlines-title" kicker="Reach us" title="Write to Us" lede="One inbox for everything, one for outreach and collaborations." />
+        <Head id="ctlines-title" kicker="Reach us" title="Write to Us" lede="Pick the inbox that fits your question and the right team will answer." />
         <ul className="ctlines__grid">
           {inboxes.map((q, i) => (
             <li key={q.email} className="ctline" data-pip={pips[i]}>

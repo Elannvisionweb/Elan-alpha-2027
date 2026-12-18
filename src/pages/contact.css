@@ -335,7 +335,8 @@
   line-height: 1;
   color: #cfb2ff;
 }
-.ctline:nth-child(2) .ctline__pip {
+.ctline:nth-child(2) .ctline__pip,
+.ctline:nth-child(4) .ctline__pip {
   color: var(--candy-lit);
 }
 .ctline__label {

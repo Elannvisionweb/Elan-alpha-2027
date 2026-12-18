@@ -2,7 +2,7 @@ import BoothHero from '../components/page/BoothHero'
 import { Tba } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
 import { fest, hasRegistration } from '../data/fest'
-import { brochureUrl, sponsors, sponsorsIntro, sponsorTiers, whyPartner } from '../data/pages/sponsors'
+import { brochureUrl, sponsors, sponsorshipHeads, sponsorsIntro, sponsorTiers, telOf, whyPartner } from '../data/pages/sponsors'
 import { Link } from '../lib/router'
 import './sponsors-page.css'
 
@@ -98,12 +98,23 @@ export default function SponsorsPage() {
                 Put your name in lights
               </h2>
               <p className="gate__text">
-                Write to the organising team at{' '}
-                <a href={`mailto:${fest.contactEmail}`} className="gate__mail">
-                  {fest.contactEmail}
+                Write to the sponsorship team at{' '}
+                <a href={`mailto:${fest.sponsorshipEmail}`} className="gate__mail">
+                  {fest.sponsorshipEmail}
                 </a>
-                .
+                , or call one of the heads.
               </p>
+              <ul className="gate__people" aria-label="Sponsorship heads">
+                {sponsorshipHeads.map((h) => (
+                  <li key={h.phone}>
+                    <a href={telOf(h.phone)}>
+                      <small>Sponsorship Head</small>
+                      <b>{h.name}</b>
+                      <span>+91 {h.phone}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
               <div className="gate__actions">
                 {hasRegistration(brochureUrl) ? (
                   <a className="btn btn--gold ticket-btn" href={brochureUrl} target="_blank" rel="noreferrer">

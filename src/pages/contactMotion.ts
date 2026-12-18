@@ -87,7 +87,7 @@ export function setupContactMotion(root: HTMLElement) {
       const grid = one('.ctlines__grid')
       gsap.from(all('.ctline', grid), {
         y: 90,
-        rotate: (i) => (i - 0.5) * 8,
+        rotate: (i) => (i % 2 ? 4 : -4),
         autoAlpha: 0,
         duration: 1.2,
         ease: 'expo.out',

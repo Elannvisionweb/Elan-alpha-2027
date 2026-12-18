@@ -58,7 +58,7 @@ const competitions: Slide[] = [
 const workshopSlides: Slide[] = workshops.map((w) => ({ kicker: w.domain, title: w.title, sub: `${w.dates} · ${w.venue}`, img: w.poster.src }))
 
 const stay: Slide[] = [
-  { kicker: 'Campus stay', title: `${generalInfo.charges.price} a night`, sub: clip(generalInfo.charges.text, 130) },
+  { kicker: 'Campus stay', title: 'One to three nights', sub: clip(generalInfo.charges.text, 130) },
   ...inclusions.map((i) => ({ kicker: 'Included', title: i.title, sub: clip(i.text, 110) })),
 ]
 
