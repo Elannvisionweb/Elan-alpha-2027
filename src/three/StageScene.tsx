@@ -2,7 +2,7 @@ import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
@@ -31,7 +31,7 @@ import { Midway } from './show/Midway'
 import { ComeBackBoard, MidwayAvenue, MidwayFog, NightSky, SideshowBanners, TentExterior } from './show/Outside'
 import { FarField, FerrisWheel, Footprints, LampPosts, Lure, Skyline } from './show/Fairground'
 import { Fireworks, ProniteStage } from './show/Pronite'
-import ExploreMode, { ExploreWarm } from '../explore/ExploreMode'
+import { useExplore } from '../explore/store'
 import { framesHeld } from './frameHold'
 import { RoadProps } from './show/RoadProps'
 
@@ -640,8 +640,6 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
       {restyled && <ActWorld />}
       <Director />
       <ShowCamera />
-      {/* explore mode: takes the camera from the show while the visitor walks the midway (after ShowCamera on purpose) */}
-      <ExploreMode />
       <ShowLights shadows={q.shadows} />
       {/* inside the tent: drawn only while the camera can see in (see Zone.tsx) */}
       <Zone layer={restyled ? LAYER.inside : 0}>
@@ -942,6 +940,37 @@ const govZone = (c: THREE.Camera): GovZone => {
  * passes quickly, so there it reacts in one second and leaves both memories alone; so does a zone the first time
  * in (the ring is reached at the midway's resolution, and the drops were piling up while it took two-second looks).
  */
+/**
+ * The walk (explore/ExploreMode: the mode, its warm-up and everything they import) is its own chunk, which the landing
+ * never downloads before it is needed: once the show is up and the browser idle (its warm-up then waits for a still
+ * moment itself), or at once if the visitor heads for the walk first (warmed from the button, or entered).
+ */
+const ExploreChunk = lazy(() =>
+  import('../explore/ExploreMode').then((m) => ({
+    default: ({ offscreen }: { offscreen: boolean }) => (
+      <>
+        <m.default />
+        <m.ExploreWarm offscreen={offscreen} />
+      </>
+    ),
+  })),
+)
+function Walk({ offscreen }: { offscreen: boolean }) {
+  const wanted = useExplore((s) => s.warm || s.mode !== 'off')
+  const ready = useApp((s) => s.phase === 'ready')
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    if (!ready || idle) return
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setIdle(true), { timeout: 3000 })
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(() => setIdle(true), 1500)
+    return () => window.clearTimeout(id)
+  }, [ready, idle])
+  return wanted || idle ? <ExploreChunk offscreen={offscreen} /> : null
+}
+
 function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () => boolean; onIncline: () => boolean; onSet: (dpr: number) => boolean; level: () => number }) {
   const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 }, pending: 0 })
   useFrame(({ camera }) => {
@@ -1124,7 +1153,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
           <World quality={quality} textures={textures} images={images} />
           <FirstFrame onReady={onReady} offscreen={post} />
           <Warmup offscreen={post} />
-          <ExploreWarm offscreen={post} />
+        </Suspense>
+        {/* the walk, in its own boundary (its code arriving must never suspend the show), mounted after ShowCamera so it
+            takes the camera from the show each frame */}
+        <Suspense fallback={null}>
+          <Walk offscreen={post} />
         </Suspense>
         {post && <Post quality={quality} bare={bare} />}
         <ShareCamera />

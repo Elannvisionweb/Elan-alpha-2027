@@ -1,37 +1,4 @@
-/* Explore mode: the landing's furniture steps aside, a small heads-up layer takes over. */
-
-/* the cinematic page's overlay, nav and scene buttons fade out while walking */
-html[data-explore='1'] .hero__overlay,
-html[data-explore='1'] .hero__scenes,
-html[data-explore='1'] .nav,
-html[data-explore='1'] .hero__fade {
-  opacity: 0 !important; /* GSAP leaves inline opacity:1 on these */
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transition: opacity 0.5s var(--ease-out), visibility 0s linear 0.5s;
-}
-html[data-explore='1'] .hero__stage {
-  cursor: grab;
-}
-
-.explore-btn {
-  margin-left: 14px;
-  background: transparent;
-  color: var(--bone);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--p-metal, #c9a24a) 80%, white);
-  text-shadow: 0 1px 8px rgb(0 0 0 / 0.7);
-  transition: background var(--d-micro), color var(--d-micro), transform 0.4s var(--ease-out);
-}
-.explore-btn:hover,
-.explore-btn:focus-visible {
-  background: color-mix(in srgb, var(--p-curtain, #5d1620) 85%, transparent);
-  transform: translateY(-2px);
-}
-@media (max-width: 700px) {
-  .explore-btn {
-    margin: 10px 0 0;
-  }
-}
+/* Explore mode: a small heads-up layer takes over (the landing's side is in explore-button.css). */
 
 .explore {
   position: fixed;

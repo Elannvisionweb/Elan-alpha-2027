@@ -5,9 +5,6 @@ import { panelFor } from './panels'
 import { STICK, useExplore, walk } from './store'
 import './explore.css'
 
-/** every device can walk: keyboard and mouse, or the touch controls below */
-export const canExplore = () => typeof window !== 'undefined'
-
 /** touch first? Starts from the primary pointer, then follows whatever the visitor actually touches with */
 function useTouchFirst() {
   const [touch, setTouch] = useState(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches)
@@ -130,15 +127,6 @@ function TouchControls() {
 }
 
 /** the landing's second button: leave the cinematic view and walk the midway */
-export function ExploreButton({ onWarm }: { onWarm: () => void }) {
-  const enter = useExplore((s) => s.enter)
-  if (!canExplore()) return null
-  return (
-    <button className="btn explore-btn" onPointerEnter={onWarm} onFocus={onWarm} onClick={enter}>
-      Explore the Carnival
-    </button>
-  )
-}
 
 /** the heads-up layer while exploring: controls, the way back, the board prompt and the board's panel */
 export default function ExploreUI() {

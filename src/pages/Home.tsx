@@ -1,11 +1,6 @@
-import { useEffect, useState } from 'react'
-import DarkRoom from '../components/DarkRoom'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import Hero from '../components/Hero'
 import Loader from '../components/Loader'
-import Programme from '../components/Programme'
-import Story, { Note } from '../components/Story'
-import TicketDialog from '../components/TicketDialog'
-import Watcher from '../components/Watcher'
 import type { SceneImages } from '../lib/assets'
 import { lockScroll } from '../lib/motion'
 import { goToScene, useScenes } from '../lib/scenes'
@@ -18,6 +13,10 @@ import { loadHero, webgl } from './homeLoad'
  * the loader (no gate, the boot backdrop left up).
  */
 let shownBefore = false
+
+/** the sections under the stage (HomeBelow.tsx): fetched while the intro plays, mounted when the show is handed over */
+const loadBelow = () => import('./HomeBelow')
+const HomeBelow = lazy(loadBelow)
 
 /** The only page with the 3D stage: loader → curtain intro → scroll story. */
 export default function Home() {
@@ -62,18 +61,19 @@ export default function Home() {
 
   useEffect(() => {
     if (phase === 'ready') lockScroll(false)
+    else if (phase === 'intro') void loadBelow()
   }, [phase])
 
   return (
     <>
       {!returning && <Loader />}
       <Hero images={images} webgl={webgl} />
-      <Story />
-      <Watcher />
-      <DarkRoom />
-      <Note />
-      <Programme />
-      <TicketDialog />
+      {/* scrolling stays locked until the show is handed over (phase 'ready'), so nothing below is reachable before */}
+      {phase === 'ready' && (
+        <Suspense fallback={null}>
+          <HomeBelow />
+        </Suspense>
+      )}
     </>
   )
 }

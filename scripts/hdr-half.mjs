@@ -2,7 +2,7 @@
 // The stage only uses its HDR for image-based lighting (no visible background), and three.js sizes the PMREM cube from
 // the map's width (width / 4): a 512 map filters a 128 cube instead of 256 — about a quarter of the GGX work in the
 // warm-up — and Cloudflare serves .hdr uncompressed, so every byte saved is a byte off the wire.
-//   node scripts/hdr-half.mjs public/hdri/circus_arena_1k.hdr public/hdri/circus_arena_512.hdr
+//   node scripts/hdr-half.mjs asset-src/unused-public/hdri/circus_arena_1k.hdr public/hdri/circus_arena_512.hdr
 import fs from 'node:fs'
 import { FloatType } from 'three'
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js'

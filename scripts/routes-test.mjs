@@ -152,6 +152,8 @@ for (const [label, viewport, extra] of [
   const p = await newPage({ width: 1440, height: 900 })
   await p.goto(base + '/?capture', { waitUntil: 'commit' })
   await p.waitForFunction(() => !!document.querySelector('.hero.is-ready'), null, { timeout: 40000 })
+  // the sections under the stage are their own chunk, mounted as the show is handed over (pages/HomeBelow.tsx)
+  await p.waitForSelector('.bill__row', { state: 'attached', timeout: 8000 }).catch(() => {})
   const home = await p.evaluate(() => ({ canvas: !!document.querySelector('canvas'), bill: document.querySelectorAll('.bill__row').length }))
   ok(home.canvas, 'home: WebGL canvas mounted and intro reached "ready"')
   ok(home.bill === 6, `home: "Choose your act" lists ${home.bill} pages`)

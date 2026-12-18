@@ -13,7 +13,14 @@ import HeroFallback from './HeroFallback'
 import './hero.css'
 
 const StageScene = lazy(() => import('../three/StageScene'))
-import ExploreUI, { ExploreButton } from '../explore/ExploreUI'
+import { ExploreButton } from '../explore/ExploreButton'
+import { useExplore } from '../explore/store'
+// the walk's overlay (its boards' text pulls in every inner page's data): loaded on the way into the walk
+const ExploreUI = lazy(() => import('../explore/ExploreUI'))
+const warmWalk = () => {
+  void import('../explore/ExploreMode').then((m) => m.preloadPlayer())
+  void import('../explore/ExploreUI')
+}
 /** automated screenshots (`?capture`) run on busy machines: give the GPU longer for its first frame there */
 const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 25000
 
@@ -69,6 +76,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   const skip = useApp((s) => s.skipRequested)
 
   const useFallback = failed || !webgl
+  const walking = useExplore((s) => s.mode !== 'off')
 
   /* ───────────── the closed curtain over the stage while it compiles (HeroBridge), and the hold before it opens ───────────── */
   const stageSettled = useApp((s) => s.stageSettled)
@@ -692,7 +700,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         >
           Enter If You Dare
         </a>
-        {!useFallback && !staticStage && <ExploreButton onWarm={() => void import('../explore/ExploreMode').then((m) => m.preloadPlayer())} />}
+        {!useFallback && !staticStage && <ExploreButton onWarm={warmWalk} />}
       </div>
 
       {/* the signs on the stage, for keyboards, screen readers, small screens and the no-WebGL stage */}
@@ -731,7 +739,11 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
         <i />
       </div>
       </div>
-      {!useFallback && <ExploreUI />}
+      {!useFallback && walking && (
+        <Suspense fallback={null}>
+          <ExploreUI />
+        </Suspense>
+      )}
       {!staticStage && phase === 'ready' && (
         <nav className="hero__scenes" aria-label="Scenes" data-no-drag>
           <p className="hero__act-count" aria-live="polite">

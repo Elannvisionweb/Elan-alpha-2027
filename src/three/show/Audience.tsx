@@ -266,7 +266,7 @@ function eyeSheet(img: HTMLImageElement | ImageBitmap) {
 }
 
 export function Audience({ step }: { step: number }) {
-  const map = useLoader(THREE.TextureLoader, '/assets/stage/crowd.png')
+  const map = useLoader(THREE.TextureLoader, '/assets/stage/crowd.webp')
   const camera = useThree((s) => s.camera)
   const res = useDisposable(() => {
     map.wrapS = THREE.RepeatWrapping
