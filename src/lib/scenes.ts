@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { prefersReducedMotion } from './device'
 import { gsap } from './motion'
 import { approachProgress, catchProgress, holdProgress, RESTING_PROGRESS, throwProgress, windupProgress } from './showTimeline'
-import { emit, stage } from './store'
+import { emit, stage, useApp } from './store'
 
 /*
  * The landing is a short sequence of scenes, not a scrubbed scroll. One gesture (a wheel notch, a flick,
@@ -140,8 +140,24 @@ export function goToScene(i: number, instant = false) {
 }
 
 /** One gesture's worth: the next or previous scene. Reversing mid-move turns back from where it is. */
+let awaitingSettle = false
 export function step(dir: 1 | -1) {
   const s = useScenes.getState()
+  // The curtain opens as soon as the midway is drawn; the inside's light set and the thrown card finish compiling
+  // under the opening (StageScene: stageSettled), well before the show is handed over. Should a visitor still get
+  // there first, the move into the tent waits for them rather than stalling through the door.
+  if (dir > 0 && !s.playing && !useApp.getState().stageSettled && useApp.getState().sceneReady) {
+    // one waiting move, however many presses
+    if (awaitingSettle) return
+    awaitingSettle = true
+    const off = useApp.subscribe((a) => {
+      if (!a.stageSettled) return
+      off()
+      awaitingSettle = false
+      step(dir)
+    })
+    return
+  }
   if (s.playing) {
     const going = SCENES[s.scene].p >= stage.show ? 1 : -1
     if (dir !== going) goToScene(from)

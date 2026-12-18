@@ -78,17 +78,25 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   const bridgeOn = !useFallback && !bridgeGone
   const waiters = useRef<(() => void)[]>([])
   const bridgeOnRef = useRef(bridgeOn)
+  /** the bridge has started to fade onto the live stage: the curtain may open (HeroBridge) */
+  const fading = useRef(false)
+  const release = useCallback(() => waiters.current.splice(0).forEach((go) => go()), [])
   useEffect(() => {
     bridgeOnRef.current = bridgeOn
-    if (bridgeOn) return
-    waiters.current.splice(0).forEach((go) => go())
-  }, [bridgeOn])
+    if (!bridgeOn) release()
+  }, [bridgeOn, release])
   const onBridgeGone = useCallback(() => setBridgeGone(true), [])
-  /** resolves once the live stage is showing: at once if it already is, else when the bridge has faded */
+  const onBridgeFade = useCallback(() => {
+    fading.current = true
+    // two frames in: the fade's first frame promotes and rasters a full-screen picture (~120 ms on a 4x phone,
+    // measured), which must not be the curtain's first frame of parting. It used to wait out the whole fade (480 ms)
+    requestAnimationFrame(() => requestAnimationFrame(release))
+  }, [release])
+  /** resolves once the live stage is showing or fading in: at once if it already is, else when the bridge starts to go */
   const stageShowing = useCallback(
     () =>
       new Promise<void>((resolve) => {
-        if (!bridgeOnRef.current) return resolve()
+        if (!bridgeOnRef.current || fading.current) return resolve()
         waiters.current.push(resolve)
         // only a hold longer than a beat says anything
         const id = window.setTimeout(() => bridgeOnRef.current && setHolding(true), 300)
@@ -96,8 +104,9 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       }),
     [],
   )
-  // the stage has drawn but what settles it (the inside's compile, the card's) has not reported: never hold the
-  // curtain for that past a few seconds (a hidden or throttled tab can starve the card's own frame loop)
+  // the stage has drawn but what settles it (the inside's compile, the card's) has not reported: the first move into
+  // the tent waits for it (lib/scenes: step), but never past a few seconds (a hidden or throttled tab can starve the
+  // card's own frame loop)
   useEffect(() => {
     if (!sceneReady || stageSettled) return
     const id = window.setTimeout(() => useApp.getState().setStageSettled(), 4000)
@@ -636,7 +645,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   return (
     <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''} ${staticStage ? 'is-flat-stage' : ''}`} aria-label={`${fest.name} ${fest.year} — ${fest.theme}`}>
       <div className="hero__stage" tabIndex={phase === 'ready' && !useFallback ? 0 : -1} role="application" aria-label="3D circus stage. Up and down arrows move between scenes; left and right look around." onKeyDown={onStageKey}>
-        {bridgeOn && <HeroBridge waiting={holding} onGone={onBridgeGone} />}
+        {bridgeOn && <HeroBridge waiting={holding} onFade={onBridgeFade} onGone={onBridgeGone} />}
         {useFallback ? (
           <HeroFallback />
         ) : (

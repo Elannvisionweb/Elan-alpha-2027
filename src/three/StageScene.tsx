@@ -286,7 +286,10 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       }
       scene.visible = true
       mark('stage:drawn')
-      requestAnimationFrame(onReady)
+      // ready (the closed-curtain picture fades and the curtain opens: Hero) once the inside's shaders are handed to
+      // the driver too, below: that hand-off holds the main thread (~70 ms desktop, ~530 ms on a 4x phone), and in the
+      // opening it would be a stall. Their first draws after it are a few ms a frame.
+      if (s.step === 'done') requestAnimationFrame(onReady)
       return
     }
     // The inside light set (Zone: OUTSIDE_LIGHT) is warmed after the reveal, under the intro, where a dropped frame
@@ -298,7 +301,11 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       s.step = 'inside-compiling'
       // what only the inside shows (left out before the gate), for the midway's light set (the flight through the door
       // draws it so) and the inside's: both compiled off the main thread
-      void Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)]).finally(() => {
+      mark('stage:inside-start')
+      const insideCompiled = Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)])
+      mark('stage:inside-submitted')
+      requestAnimationFrame(onReady)
+      void insideCompiled.finally(() => {
         s.step = 'inside-drawing'
         // compiled off the main thread: what is left is one first draw each, at a few ms a frame
         settle('inside')
@@ -846,11 +853,16 @@ function CardRoot({ quality }: { quality: Quality }) {
     // the card's materials, compiled a few frames in (once its painted textures exist), not on the throw. The canvas
     // mounts once the stage is warm (StageScene), with the gate up: three frames in, this is done before the Enter
     // button has even slid into view (1.4 s), where twenty (frames slowed by the context's creation) met the click
-    if (warmed.current++ === 3)
+    if (warmed.current++ === 3) {
+      performance.mark?.('card:warm')
       void warmAll(gl, scene, camera).finally(() => {
         prerender(gl, scene, camera, false)
         settle('card')
+        // the curtain opens after this (HeroBridge): while the card's shaders are still compiling, the stage's own
+        // frames can wait behind them in the GPU process (a 250-300 ms stall in the opening on a 4x phone, measured)
+        useApp.getState().setCardReady()
       })
+    }
   }, -100)
   // R3F's own render is off (a positive priority): the overlay draws only while some of the card is showing, and
   // otherwise leaves the compositor (hidden), so the landing and the acts between throws pay nothing for it
@@ -883,6 +895,7 @@ function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) 
       onCreated={({ gl }) => {
         gl.debug.checkShaderErrors = import.meta.env.DEV
         gl.setClearColor(0x000000, 0)
+        performance.mark?.('card:created')
       }}
       aria-hidden
     >
@@ -1018,10 +1031,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
   const [bare, setBare] = useState(false)
   // resolution changes reallocate render targets — never during the choreographed intro
   const tuning = useApp((s) => s.phase === 'ready')
-  // the thrown card's overlay canvas (a second WebGL context and its own shader compile) waits for the stage's
-  // warm-up: on the same GPU process it only queued behind it, ~0.65 s on the gate (measured, desktop). Nothing it
-  // draws is file-loaded and it warms in its first frames, behind the gate. Latched: a replay resets sceneReady,
-  // and unmounting would throw the context away
+  // The thrown card's overlay canvas mounts once the stage has drawn (on the same GPU process, mounted earlier it
+  // only pushed the stage's first frame back: on a desktop that opened the curtain later). Its mount and its first
+  // frames are the two longest stalls left (~350 and ~400 ms on a desktop, measured), so the closed curtain stays
+  // over them and over its shaders' compile (cardReady, HeroBridge); the inside's first draws finish under the
+  // opening. Latched: a replay resets sceneReady, and unmounting would throw the context away
   const ready = useApp((s) => s.sceneReady)
   const [cardOn, setCardOn] = useState(ready)
   if (ready && !cardOn) setCardOn(true)
