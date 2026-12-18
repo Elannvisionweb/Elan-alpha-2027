@@ -2318,3 +2318,41 @@ html.has-cursor .cdetail :is(a, button) {
     justify-items: start;
   }
 }
+
+/* a competition whose registration link isn't out yet */
+.ccard__reg.is-soon {
+  border-style: dashed;
+  color: var(--text-dim);
+  pointer-events: none;
+}
+.cdetail__soon {
+  margin: 0;
+  padding: 10px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 4px;
+  font-size: var(--t-sm, 0.9rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+
+/* wide banner photos (the Tech brochure's, about 4:1) would be cropped to a sliver in cards,
+   covers and the detail frame: everywhere they show whole, over a soft, darkened copy of themselves */
+.poster--wide::before {
+  content: '';
+  position: absolute;
+  inset: -40px;
+  background: var(--src) center / cover;
+  filter: blur(28px) brightness(0.45) saturate(1.2);
+}
+.poster--wide img {
+  z-index: 1;
+  object-fit: contain;
+}
+/* the small category covers read better as a crop around the photo's focus point */
+.cpanel .poster--wide::before {
+  display: none;
+}
+.cpanel .poster--wide img {
+  object-fit: cover;
+}

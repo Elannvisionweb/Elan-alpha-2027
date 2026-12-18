@@ -15,7 +15,7 @@ export default function Poster({ c, stage, eager = false, sizes, className = '' 
   const image = c ? c.image : stage.image
   if (image)
     return (
-      <div className={`poster ${className}`}>
+      <div className={`poster${image.w / image.h > 2 ? ' poster--wide' : ''} ${className}`} style={image.w / image.h > 2 ? ({ '--src': `url(${image.src})` } as CSSProperties) : undefined}>
         <img src={image.src} alt={image.alt} width={image.w} height={image.h} style={image.pos ? { objectPosition: image.pos } : undefined} sizes={sizes} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : 'auto'} draggable={false} />
       </div>
     )

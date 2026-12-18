@@ -85,9 +85,11 @@ function HeadlinerStack({ onOpen }: { onOpen: (id: string, from: HTMLElement) =>
                         <button type="button" className="clink" onClick={(e) => onOpen(c.id, e.currentTarget.closest('article')!)} aria-haspopup="dialog">
                           View details<span className="sr-only">: {c.title}</span> <Arrow />
                         </button>
-                        <a className="btn btn--sm" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
-                          Register<span className="sr-only"> for {c.title} on Unstop (opens in a new tab)</span>
-                        </a>
+                        {c.registerUrl && (
+                          <a className="btn btn--sm" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
+                            Register<span className="sr-only"> for {c.title} on Unstop (opens in a new tab)</span>
+                          </a>
+                        )}
                       </div>
                     </div>
                     <span className="cstack__shade" aria-hidden />

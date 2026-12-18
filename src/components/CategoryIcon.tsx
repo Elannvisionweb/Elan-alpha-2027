@@ -76,6 +76,29 @@ const PATHS: Record<IconId, React.ReactNode> = {
       <path d="M72 41h5" />
     </>
   ),
+  robot: (
+    <>
+      <rect x="28" y="28" width="44" height="34" rx="6" />
+      <circle cx="40" cy="44" r="5" />
+      <circle cx="60" cy="44" r="5" />
+      <path d="M50 28V16M46 14h8M42 54h16M28 44h-8M72 44h8M36 62v12M64 62v12" />
+    </>
+  ),
+  chip: (
+    <>
+      <rect x="30" y="25" width="40" height="40" rx="4" />
+      <rect x="40" y="35" width="20" height="20" />
+      <path d="M38 25v-9M50 25v-9M62 25v-9M38 65v9M50 65v9M62 65v9M30 33h-9M30 45h-9M30 57h-9M70 33h9M70 45h9M70 57h9" />
+    </>
+  ),
+  telescope: (
+    <>
+      <path d="M22 50l44-22 6 12-44 22z" />
+      <path d="M66 28l8-4 6 12-8 4" />
+      <path d="M44 56l-12 24M48 56l12 24M46 56v24" />
+      <path d="M20 18l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" />
+    </>
+  ),
 }
 
 export default function CategoryIcon({ id, className }: { id: IconId; className?: string }) {

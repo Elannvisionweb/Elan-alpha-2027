@@ -144,14 +144,18 @@ export default function CompetitionDetailTransition({
             </p>
 
             <div className="cdetail__cta" data-in>
-              <span className="cmag" data-magnetic>
-                <a className="btn" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
-                  Register on Unstop<span className="sr-only"> (opens in a new tab)</span>
-                  <svg viewBox="0 0 24 24" aria-hidden width="16" height="16">
-                    <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </a>
-              </span>
+              {c.registerUrl ? (
+                <span className="cmag" data-magnetic>
+                  <a className="btn" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
+                    Register on Unstop<span className="sr-only"> (opens in a new tab)</span>
+                    <svg viewBox="0 0 24 24" aria-hidden width="16" height="16">
+                      <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </a>
+                </span>
+              ) : (
+                <p className="cdetail__soon">Registration opens soon</p>
+              )}
               {c.prize ? (
                 <p className="cdetail__prize">
                   <small>Prize pool</small>₹{rupees(c.prize)}
@@ -186,7 +190,7 @@ export default function CompetitionDetailTransition({
                 <dd>{c.schedule ?? P.dates}</dd>
               </div>
               <div>
-                <dt>Venue</dt>
+                <dt>{c.venue && /^(Online|Hybrid)/.test(c.venue) ? 'Mode' : 'Venue'}</dt>
                 <dd>{c.venue ?? P.venue}</dd>
               </div>
               {c.deadline && (
@@ -216,10 +220,16 @@ export default function CompetitionDetailTransition({
             {missing.length > 0 && (
               <section className="cdetail__sec cdetail__more" data-in>
                 <h3>Rules and eligibility</h3>
-                <p>The full {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} for {c.title} are on its official listing.</p>
-                <a className="clink" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
-                  Read them on Unstop<span className="sr-only"> (opens in a new tab)</span> <Arrow />
-                </a>
+                {c.registerUrl ? (
+                  <>
+                    <p>The full {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} for {c.title} are on its official listing.</p>
+                    <a className="clink" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
+                      Read them on Unstop<span className="sr-only"> (opens in a new tab)</span> <Arrow />
+                    </a>
+                  </>
+                ) : (
+                  <p>The full {missing.join(', ').replace(/, ([^,]*)$/, ' and $1')} for {c.title} will be shared when registration opens.</p>
+                )}
               </section>
             )}
 

@@ -141,7 +141,41 @@ export const arenas: Arena[] = [
     blurb: 'Build, solve and think differently.',
     tagline: 'Curiosity is where it all begins.',
     pitch: 'Build something unexpected, solve the seemingly impossible and put your ideas to the test. Explore a world of technology and innovation where every challenge is an opportunity to think differently.',
-    groups: [],
+    story: ['With 15 competitions across coding, robotics, artificial intelligence, data and science, our technical arena is where ideas get built, tested and pushed further.'],
+    groups: [
+      {
+        id: 'code-build',
+        title: 'Code and Build',
+        short: 'Code & Build',
+        headline: 'Ship Something Real',
+        text: 'Competitive programming, app and game development, blockchain and cybersecurity. Solve hard problems against the clock, or turn an idea into something people can use.',
+        icon: 'tech',
+      },
+      {
+        id: 'robotics',
+        title: 'Robotics and Drones',
+        short: 'Robotics',
+        headline: 'Machines That Move',
+        text: 'Design it, wire it and let it loose. Robot football, a maze to solve, a line to follow and a drone obstacle course: built by you, judged on the track.',
+        icon: 'robot',
+      },
+      {
+        id: 'ai-data',
+        title: 'AI and Data',
+        short: 'AI & Data',
+        headline: 'Teach the Machine',
+        text: 'Hackathons and case studies built around artificial intelligence and data, from real-world business problems to autonomous rescue robots.',
+        icon: 'chip',
+      },
+      {
+        id: 'science-sky',
+        title: 'Science and Sky',
+        short: 'Science & Sky',
+        headline: 'Physics, Code and the Night Sky',
+        text: 'Bring real-world physics to life through simulation, or capture the wonders of the night sky through your lens.',
+        icon: 'telescope',
+      },
+    ],
   },
   {
     id: 'literary',
@@ -218,6 +252,7 @@ const entry = (category: CompetitionCategoryId, group: string, title: string, ty
   placeholder: false,
 })
 
+const techPhoto = (slug: string, alt: string, w: number, h: number, pos = '50% 50%'): CompetitionImage => ({ src: `/assets/competitions/tech/${slug}.webp`, alt, w, h, pos })
 /** Each competition's photo, cut from the team's Cultural brochure (the slide's red velvet kept behind it). */
 const photo = (slug: string, alt: string, w: number, h: number, pos: string): CompetitionImage => ({ src: `/assets/competitions/cultural/${slug}.webp`, alt, w, h, pos })
 const images: Record<string, CompetitionImage> = {
@@ -234,6 +269,21 @@ const images: Record<string, CompetitionImage> = {
   'clay-mosaic': photo('clay-mosaic', 'Hands shaping a clay pot', 860, 930, '50% 50%'),
   'face-painting': photo('face-painting', 'A face being painted with a fine brush, white and gold around the eye', 730, 830, '45% 45%'),
   'curtain-call': photo('curtain-call', 'An actor on stage, arms flung wide mid-line', 1080, 800, '50% 38%'),
+  'code-clash': techPhoto('code-clash', 'Columns of green binary code falling down a dark screen', 1177, 306),
+  'dev-duel': techPhoto('dev-duel', 'A finger touching a glowing web development interface', 1177, 306, '62% 50%'),
+  'game-jam': techPhoto('game-jam', 'Hands on a game controller under floating AI and game icons', 1177, 306, '68% 50%'),
+  'blockchain-hackathon': techPhoto('blockchain-hackathon', 'Glowing blue chain links made of binary digits', 1177, 306, '55% 50%'),
+  'enigma-ctf': techPhoto('enigma-ctf', 'A teal capture-the-flag emblem', 884, 636),
+  'robo-soccer': techPhoto('robo-soccer', 'Two wheeled robots and a ball on a green football pitch', 1177, 306, '38% 50%'),
+  'maze-explorer': techPhoto('maze-explorer', 'A small robot driving through a walled maze', 1177, 306, '62% 60%'),
+  'linex': techPhoto('linex', 'A wheeled robot with an Arduino board following a black line', 1177, 306, '35% 50%'),
+  'drone-challenge': techPhoto('drone-challenge', 'A white quadcopter drone in flight with red and green lights', 1177, 306, '47% 50%'),
+  'innov-ai-thon': techPhoto('innov-ai-thon', 'Hands at a keyboard behind a glowing AI chip and circuit lines', 1177, 306, '58% 50%'),
+  'sparkx-ai-hackathon': techPhoto('sparkx-ai-hackathon', 'A robot head facing walls of glowing blue data', 1177, 306, '88% 40%'),
+  'pulse-quest': techPhoto('pulse-quest', 'Hands typing among floating code and language badges', 1177, 306, '72% 50%'),
+  'the-unforeseen': techPhoto('the-unforeseen', 'A robotic hand touching a glowing panel among data charts', 1177, 306, '68% 50%'),
+  'simulation-rush': techPhoto('simulation-rush', 'A glowing blue grid bending into a funnel, like warped space', 1177, 306),
+  'astrophotography': techPhoto('astrophotography', 'A pink nebula full of bright stars', 1177, 306),
 }
 
 export const competitions: Competition[] = [
@@ -254,6 +304,22 @@ export const competitions: Competition[] = [
   entry('cultural', 'theatre-arts', 'Clay Mosaic', 'Clay Art Competition', 10000, 'https://unstop.com/p/clay-mosaic-duplicate-elan-nvision-2027-iit-hyderabad-1844852', 'Piece together your creativity and turn simple clay into a work of art. Join us and let your imagination take shape.'),
   entry('cultural', 'theatre-arts', 'Face Painting', 'Face Painting Competition', 10000, 'https://unstop.com/p/face-painting-duplicate-elan-nvision-2027-iit-hyderabad-1844853', "Face painting is a fun way to play with colours and express your creativity. Whether you're a beginner or have been painting for years, there's always something new to try."),
   entry('cultural', 'theatre-arts', 'Curtain Call', 'Stage Play Competition', 30000, 'https://unstop.com/p/curtain-call-duplicate-elan-nvision-2027-iit-hyderabad-1842703', 'Every stage has a story waiting to be told. Bring your characters to life, express emotions, and captivate the audience with a performance that stays with them long after the curtains fall.'),
+  // ── Technical (from the team's Tech brochure)
+  { ...entry('tech', 'code-build', 'Code Clash', 'Competitive Programming Contest', 15000, 'https://unstop.com/p/code-clash-duplicate-elan-nvision-2027-iit-hyderabad-1845850', 'A competitive programming event that tests logical thinking, algorithmic knowledge and problem-solving skills through challenging coding problems.'), venue: 'Online' },
+  { ...entry('tech', 'code-build', 'Dev Duel', 'Software Development Hackathon', 40000, 'https://unstop.com/p/dev-duel-duplicate-elan-nvision-2027-iit-hyderabad-1845920', 'A software development hackathon where participants transform innovative ideas into functional applications, showcasing their creativity and development skills.') },
+  { ...entry('tech', 'code-build', 'Game Jam', 'Game Development Competition', 20000, 'https://unstop.com/p/game-jam-duplicate-elan-nvision-2027-iit-hyderabad-1845918', 'A game development competition that brings together creativity, storytelling and programming to transform original ideas into interactive gaming experiences.') },
+  { ...entry('tech', 'code-build', 'Blockchain Hackathon', 'Blockchain Hackathon', 20000, 'https://unstop.com/p/blockchain-hackathon-duplicate-elan-nvision-2027-iit-hyderabad-1845922', 'A hackathon that encourages participants to explore blockchain and cryptocurrency technologies and develop innovative solutions using decentralised systems.'), venue: 'Online' },
+  { ...entry('tech', 'code-build', 'Enigma CTF', 'Capture the Flag (Cybersecurity)', 20000, 'https://unstop.com/p/enigma-ctf-duplicate-elan-nvision-2027-iit-hyderabad-1845849', 'A cybersecurity competition that challenges participants to uncover hidden vulnerabilities, solve security puzzles and capture flags using their technical and analytical skills.'), venue: 'Online' },
+  { ...entry('tech', 'robotics', 'Robo Soccer', 'Robotics Football', 50000, 'https://unstop.com/p/robosoccer-by-safran-duplicate-elan-nvision-2027-iit-hyderabad-1845935', 'A robotics competition that combines engineering, strategy and the excitement of football, where participants build robots to compete in thrilling football matches.') },
+  { ...entry('tech', 'robotics', 'Maze Explorer', 'Autonomous Maze-Solving Robots', 50000, 'https://unstop.com/p/maze-explorer-duplicate-elan-nvision-2026-iit-hyderabad-1845933', 'An autonomous robotics competition that challenges participants to design intelligent robots capable of navigating complex mazes through efficient path planning and obstacle detection.') },
+  { ...entry('tech', 'robotics', 'LineX', 'Line-Following Robots', 30000, 'https://unstop.com/p/linex-elan-nvision-2027-iit-hyderabad-1866696', 'An autonomous robotics competition where participants design and build robots that follow a predefined track using onboard sensors. The challenge is to navigate straight paths, curves and sharp turns with maximum accuracy and minimum completion time.') },
+  { ...entry('tech', 'robotics', 'Drone Challenge', 'Drone Racing', 50000, 'https://unstop.com/competitions/drone-challenge-elan-nvision-2027-iit-hyderabad-1861697', 'A drone racing competition that brings together engineering, precision and piloting skills as participants navigate their drones through challenging obstacle courses.') },
+  { ...entry('tech', 'ai-data', 'Innov-AI-thon', 'AI Hackathon', 50000, 'https://unstop.com/hackathons/innov-ai-thon-elan-nvision-2027-iit-hyderabad-1861730', 'An artificial intelligence hackathon that brings together creativity and technical knowledge to develop intelligent solutions to real-world challenges.') },
+  { ...entry('tech', 'ai-data', 'SparkX – AI Hackathon', 'Autonomous Rescue Robotics Hackathon', 20000, '', 'A national-level hackathon where undergraduate students develop autonomous rescue robots using ROS and Gazebo to navigate disaster-affected environments.'), venue: 'Hybrid: online and at IIT Hyderabad' },
+  { ...entry('tech', 'ai-data', 'Pulse Quest', 'Data Science Competition', 30000, 'https://unstop.com/p/pulse-quest-by-kla-duplicate-elan-nvision-2027-iit-hyderabad-1845929', 'A data science competition that challenges participants to explore complex datasets, discover meaningful patterns and develop data-driven solutions.'), venue: 'Online' },
+  { ...entry('tech', 'ai-data', 'The Unforeseen', 'AI Case Study Competition', 100000, 'https://unstop.com/p/the-unforseen-elan-nvision-2027-iit-hyderabad-1857342', 'An AI-driven case study competition challenging participants to develop innovative solutions to real-world business problems and adapt to unexpected challenges.'), venue: 'Online' },
+  { ...entry('tech', 'science-sky', 'Simulation Rush', 'Physics Simulation Challenge', 10000, 'https://unstop.com/competitions/physics-simulation-elan-nvision-2027-iit-hyderabad-1845939', 'An exciting technical challenge where physics meets programming, as participants bring real-world physical phenomena to life through computational simulations and visualisation.'), venue: 'Online' },
+  { ...entry('tech', 'science-sky', 'Astrophotography', 'Astrophotography Competition', 10000, 'https://unstop.com/p/astro-photography-duplicate-elan-nvision-2027-iit-hyderabad-1845936', 'A photography competition that combines scientific curiosity with artistic expression, encouraging participants to capture the beauty and wonders of the night sky.'), venue: 'Online' },
 ].map((c) => (images[c.id] ? { ...c, image: images[c.id] } : c))
 
 /* ───────────── derived ───────────── */

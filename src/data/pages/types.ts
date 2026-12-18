@@ -21,4 +21,4 @@ export interface PageIntro {
 
 export type Tone = 'velvet' | 'teal' | 'cream' | 'ink' | 'rose' | 'azure'
 /** Icons available in components/CategoryIcon.tsx */
-export type IconId = 'music' | 'dance' | 'theatre' | 'tech' | 'literary' | 'art' | 'gaming' | 'comedy' | 'fashion' | 'camera'
+export type IconId = 'music' | 'dance' | 'theatre' | 'tech' | 'literary' | 'art' | 'gaming' | 'comedy' | 'fashion' | 'camera' | 'robot' | 'chip' | 'telescope'

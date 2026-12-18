@@ -47,12 +47,16 @@ function CompetitionCard({ c, size, shown, onOpen }: { c: Competition; size: Car
               <small>Prize pool</small>₹{rupees(c.prize)}
             </p>
           ) : null}
-          <a className="ccard__reg" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
-            Register<span className="sr-only"> for {c.title} on Unstop (opens in a new tab)</span>
-            <svg viewBox="0 0 24 24" aria-hidden>
-              <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
+          {c.registerUrl ? (
+            <a className="ccard__reg" href={c.registerUrl} target="_blank" rel="noopener noreferrer">
+              Register<span className="sr-only"> for {c.title} on Unstop (opens in a new tab)</span>
+              <svg viewBox="0 0 24 24" aria-hidden>
+                <path d="M7 17L17 7M9 7h8v8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </a>
+          ) : (
+            <span className="ccard__reg is-soon">Registration soon</span>
+          )}
         </div>
       </div>
     </article>
