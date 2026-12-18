@@ -35,10 +35,9 @@ const ARENA_ACCENT: Record<CompetitionCategoryId, string> = {
 }
 /** cultural categories stay in the warm reds, each with its own shade */
 const GROUP_ACCENT: Record<string, string> = {
-  'code-build': 'var(--moon)',
-  robotics: 'color-mix(in srgb, var(--moon) 60%, var(--absinthe))',
-  'ai-data': 'color-mix(in srgb, var(--moon) 70%, var(--light-core))',
-  'science-sky': 'color-mix(in srgb, var(--moon) 55%, var(--tungsten))',
+  coding: 'var(--moon)',
+  'robotics-sim': 'color-mix(in srgb, var(--moon) 60%, var(--absinthe))',
+  'ai-cyber': 'color-mix(in srgb, var(--moon) 70%, var(--light-core))',
   dance: 'var(--candy-lit)',
   lens: 'color-mix(in srgb, var(--candy-lit) 52%, var(--moon))',
   'music-fashion': 'color-mix(in srgb, var(--candy-lit) 45%, var(--tungsten))',
@@ -72,7 +71,7 @@ export const stages: Stage[] = arenas.flatMap((arena): Stage[] => {
       arena,
       title: g.title,
       short: g.short,
-      headline: g.headline,
+      headline: g.headline ?? '',
       text: g.text,
       icon: g.icon,
       accent: GROUP_ACCENT[g.id] ?? ARENA_ACCENT[arena.id],

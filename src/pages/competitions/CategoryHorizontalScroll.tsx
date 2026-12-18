@@ -204,7 +204,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
                   <h3 className="cdrill__name" tabIndex={-1}>
                     {current.title}
                   </h3>
-                  <p className="cdrill__headline">{current.headline}</p>
+                  {current.headline && <p className="cdrill__headline">{current.headline}</p>}
                 </div>
                 <p className="cdrill__meta">{current.soon ? 'Line-up announced soon' : `${subs.length} categories · ${current.items.length} competitions · ₹${rupees(current.prize)} in prizes`}</p>
                 {!current.soon && (
@@ -234,7 +234,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
               </div>
             ) : (
               <div className="cstages__row">
-                <ol className="wrap cstages__grid cstages__grid--subs" aria-label={`${current.title} categories`}>
+                <ol className="wrap cstages__grid cstages__grid--subs" aria-label={`${current.title} categories`} style={{ '--n': Math.min(subs.length, 4) } as CSSProperties}>
                   {subs.map((g, i) => (
                     <li key={g.id}>
                       <CategoryPanel stage={g} index={i} onChoose={onChoose} />

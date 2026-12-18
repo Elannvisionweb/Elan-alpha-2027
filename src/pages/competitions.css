@@ -2246,8 +2246,9 @@ html.has-cursor .cdetail :is(a, button) {
   height: 18px;
 }
 /* four categories side by side, a little smaller than the arena covers */
+/* one column per category the arena has (Cultural four, Technical three) */
 .cstages__grid--subs {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
 }
 .cstages__grid--subs .cpanel__title {
   font-size: clamp(1.35rem, 0.95rem + 0.9vw, 1.9rem);

@@ -248,7 +248,7 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
                   <aside className="csub__side">
                     <CategoryIcon id={s.icon} className="csub__icon" />
                     <h4 className="csub__title">{s.title}</h4>
-                    <p className="csub__headline">{s.headline}</p>
+                    {s.headline && <p className="csub__headline">{s.headline}</p>}
                     <p className="csub__text">{s.text}</p>
                     <p className="csub__meta">
                       {s.items.length} competitions · ₹{rupees(s.prize)} in prizes

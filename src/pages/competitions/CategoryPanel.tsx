@@ -37,7 +37,7 @@ export default function CategoryPanel({ stage, index, lineup, href, flipId, onCh
       </span>
       <span className="cpanel__body">
         <h3 className="cpanel__title">{stage.title}</h3>
-        <span className="cpanel__headline">{stage.headline}</span>
+        {stage.headline && <span className="cpanel__headline">{stage.headline}</span>}
         {lineup && lineup.length > 0 && <span className="cpanel__lineup">{lineup.join(' · ')}</span>}
         <span className="cpanel__foot">
           <span className="cpanel__meta">{stage.soon ? 'Line-up announced soon' : `${n} competition${n === 1 ? '' : 's'} · ₹${rupees(stage.prize)}`}</span>

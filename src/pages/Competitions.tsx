@@ -245,7 +245,7 @@ export default function Competitions() {
             <h2 id="discover-title" className="cfind__title" tabIndex={-1}>
               {stage?.title ?? 'Find your competition'}
             </h2>
-            <p className="cfind__headline">{stage ? stage.headline : `Three arenas, every category, every competition of Elan & nVision 2027.`}</p>
+            {(!stage || stage.headline) && <p className="cfind__headline">{stage ? stage.headline : `Three arenas, every category, every competition of Elan & nVision 2027.`}</p>}
             {stage && !soon && <p className="cfind__text">{stage.text}</p>}
           </header>
 
