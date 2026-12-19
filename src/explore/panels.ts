@@ -2,7 +2,7 @@ import { fest, festHighlights, pastArtists, themed } from '../data/fest'
 import { accommodationIntro, bookingUrl, generalInfo, gettingThere, inclusions } from '../data/pages/accommodation'
 import { competitionCategories, competitions, competitionsIntro } from '../data/pages/competitions'
 import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
-import { sponsorsIntro, sponsorTiers } from '../data/pages/sponsors'
+import { SPONSORS_ENABLED, sponsorsIntro, sponsorTiers } from '../data/pages/sponsors'
 import { workshops, workshopsIntro } from '../data/pages/workshops'
 import type { StationId } from './boards'
 
@@ -101,7 +101,7 @@ const builders: Record<StationId, () => PanelContent> = {
       ...festHighlights.slice(0, 4).map((h) => ({ title: h.value, sub: h.label, body: h.detail })),
       { title: 'Tiers', items: sponsorTiers.map((t) => ({ text: t.label, note: `${t.slots} open` })) },
     ],
-    page: { to: '/sponsors', label: 'Open the sponsors page' },
+    page: SPONSORS_ENABLED ? { to: '/sponsors', label: 'Open the sponsors page' } : { to: '/contact', label: 'Sponsor enquiries' },
   }),
 }
 

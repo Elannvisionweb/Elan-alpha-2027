@@ -1,4 +1,5 @@
 import { themed } from './fest'
+import { SPONSORS_ENABLED } from './pages/sponsors'
 /**
  * Site map — one entry per page. Every page has its own route; the order here is
  * the order of the navigation and footer. Titles feed the browser tab.
@@ -18,7 +19,7 @@ export const ROUTES: Route[] = [
   { path: '/competitions', label: 'Competitions', title: 'Competitions · Elan & nVision', inNav: true },
   { path: '/workshops', label: 'Workshops', title: 'Workshops · Elan & nVision', inNav: true },
   { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · Elan & nVision', inNav: true },
-  { path: '/sponsors', label: 'Sponsors', title: 'Sponsors · Elan & nVision', inNav: true },
+  ...(SPONSORS_ENABLED ? [{ path: '/sponsors', label: 'Sponsors', title: 'Sponsors · Elan & nVision', inNav: true }] : []),
   { path: '/contact', label: 'About & Contact', title: 'About & Contact · Elan & nVision', inNav: true },
   { path: '/campus-map', label: 'Campus Map', title: 'Campus Map · Elan & nVision', inNav: true },
 ]

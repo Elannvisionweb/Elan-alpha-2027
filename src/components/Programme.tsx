@@ -3,7 +3,7 @@ import { accommodationIntro } from '../data/pages/accommodation'
 import { competitionsIntro } from '../data/pages/competitions'
 import { contactIntro } from '../data/pages/contact'
 import { eventsIntro } from '../data/pages/events'
-import { sponsorsIntro } from '../data/pages/sponsors'
+import { SPONSORS_ENABLED, sponsorsIntro } from '../data/pages/sponsors'
 import type { PageIntro } from '../data/pages/types'
 import { workshopsIntro } from '../data/pages/workshops'
 import { prefersReducedMotion } from '../lib/device'
@@ -16,7 +16,7 @@ const BILL: { to: string; intro: PageIntro }[] = [
   { to: '/competitions', intro: competitionsIntro },
   { to: '/workshops', intro: workshopsIntro },
   { to: '/accommodation', intro: accommodationIntro },
-  { to: '/sponsors', intro: sponsorsIntro },
+  ...(SPONSORS_ENABLED ? [{ to: '/sponsors', intro: sponsorsIntro }] : []),
   { to: '/contact', intro: contactIntro },
 ]
 

@@ -2,6 +2,9 @@ import type { PageIntro } from './types'
 import { themed } from '../fest'
 
 /** the three Sponsorship heads, for anyone who'd rather call (from the team, 2026-12-19) */
+/** Set to `true` once sponsors are announced to re-enable `/sponsors` across nav, home, and Explore. */
+export const SPONSORS_ENABLED = false
+
 export const sponsorshipHeads = [
   { name: 'Satya Chopra', phone: '98190 26005' },
   { name: 'Shreedhanvi', phone: '83328 73230' },

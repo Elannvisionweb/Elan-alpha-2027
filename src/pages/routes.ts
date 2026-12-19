@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react'
+import { SPONSORS_ENABLED } from '../data/pages/sponsors'
 
 /**
  * One lazily loaded chunk per page, so a visitor only downloads the page they
@@ -11,7 +12,7 @@ const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/competitions': () => import('./Competitions'),
   '/workshops': () => import('./Workshops'),
   '/accommodation': () => import('./Accommodation'),
-  '/sponsors': () => import('./SponsorsPage'),
+  ...(SPONSORS_ENABLED ? { '/sponsors': () => import('./SponsorsPage') } : {}),
   '/contact': () => import('./Contact'),
   '/campus-map': () => import('./CampusMap'),
 }
