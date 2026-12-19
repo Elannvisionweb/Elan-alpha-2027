@@ -22,85 +22,6 @@
   overflow: clip;
 }
 
-/* ───────────── prologue ───────────── */
-.story__prologue {
-  position: relative;
-  min-height: 100svh;
-  display: grid;
-  align-items: center;
-  padding-block: clamp(110px, 12vw, 150px) clamp(60px, 8vw, 110px);
-}
-.story__prologue-inner {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  gap: clamp(24px, 3vw, 40px);
-}
-.story__words {
-  max-width: 24ch;
-  font-family: var(--f-editorial);
-  font-weight: 500;
-  font-size: clamp(2rem, 0.9rem + 3.4vw, 4.6rem);
-  line-height: 1.04;
-  letter-spacing: -0.01em;
-  color: var(--cream);
-}
-.story__word {
-  display: inline;
-}
-.story__word.is-red {
-  font-family: var(--f-display);
-  font-size: 0.9em;
-  color: var(--blood);
-  text-shadow: 0.03em 0.03em 0 color-mix(in srgb, var(--p-curtain) 50%, var(--p-bg));
-}
-.story__word.is-gold {
-  font-family: var(--f-script);
-  font-size: 1.15em;
-  color: var(--candy-lit);
-}
-.story__word.is-eerie {
-  font-family: var(--f-eerie);
-  font-size: 0.86em;
-  letter-spacing: 0.03em;
-  color: var(--teal);
-}
-
-.story__ring {
-  position: absolute;
-  right: -12vw;
-  top: 50%;
-  width: min(70vw, 900px);
-  translate: 0 -50%;
-  fill: none;
-  stroke: color-mix(in srgb, var(--p-fill) 12%, transparent);
-  stroke-width: 1.5;
-  pointer-events: none;
-}
-.story__star {
-  position: absolute;
-  fill: var(--moon);
-  opacity: 0.7;
-  pointer-events: none;
-}
-.story__star--a {
-  width: 34px;
-  top: 18%;
-  right: 22%;
-}
-.story__star--b {
-  width: 18px;
-  top: 62%;
-  right: 9%;
-  fill: var(--star);
-}
-.story__star--c {
-  width: 54px;
-  bottom: 12%;
-  left: 6%;
-  opacity: 0.35;
-}
-
 /* ───────────── ringmaster's note ───────────── */
 .story__note {
   display: grid;
@@ -214,9 +135,6 @@
 }
 
 @media (max-width: 1023px) {
-  .story__prologue {
-    min-height: auto;
-  }
   .story__note {
     grid-template-columns: 1fr;
   }

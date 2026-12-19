@@ -1325,7 +1325,7 @@ function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
     x.font = '92px "Pirata One", Georgia, serif'
     x.fillText(title, W / 2, 150)
     x.fillStyle = PAL.hot
-    x.font = 'italic 64px "Pinyon Script", Georgia, serif'
+    x.font = '64px "DM Sans Variable", system-ui, sans-serif'
     x.fillText(sub, W / 2, H - 90)
     // age: cracks, water marks, a torn corner
     for (let i = 0; i < 60; i++) {

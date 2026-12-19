@@ -21,7 +21,6 @@ const FONTS = [
   '400 1em Rye',
   '400 1em "Pirata One"',
   '400 1em "Gothic Digits"',
-  '400 1em "Pinyon Script"',
   '400 1em Creepster',
   'italic 500 1em "Cormorant Garamond"',
   // the act cards' lettering (cardArt.ts): separate files from the italic 500 above. Missing here, they arrived at
