@@ -23,7 +23,7 @@ export const workshopsStay = {
   cta: 'Get Accommodation',
 }
 
-export const workshopsBadge = '4 Active Tracks · Starting 26th Dec · 40-Hr Bootcamp'
+export const workshopsBadge = '7 Active Tracks · Winter Bootcamps & Jan 9–10 Workshops'
 
 export interface Workshop {
   id: string
@@ -118,6 +118,63 @@ export const workshops: Workshop[] = [
       '40-hour offline training with autonomous AI project execution',
       'Generative & agentic AI foundations, frameworks, and autonomous applications',
       'Optional on-campus stay facility available for limited seats',
+    ],
+    coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'bioinformatics-cancer-research',
+    title: 'Bioinformatics in Cancer Research',
+    domain: 'Bioinformatics & Genomics',
+    subtitle: 'A hands-on learning experience · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/bioinformatics-cancer-research.webp', alt: 'Bioinformatics in cancer research workshop poster', w: 800, h: 1000 },
+    dates: '9th & 10th Jan 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/bioinformatics-in-cancer-research-genomics-data-analysis-and-precision-medicine-and-uses-iit-hyderabad-1869004',
+    description:
+      'A two-day hands-on workshop exploring AI, computational biology, genomics data analysis, and precision medicine applications in modern cancer research.',
+    highlights: [
+      'AI & Computational Biology in Cancer Research',
+      'Genomics data analysis and precision medicine workflows',
+      'Certificate for all Participants',
+      'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
+    ],
+    coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'semiconductor-manufacturing',
+    title: 'Semiconductor & Manufacturing',
+    domain: 'Semiconductors',
+    subtitle: 'A hands-on learning experience · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/semiconductor-manufacturing.webp', alt: 'Semiconductor & Manufacturing workshop poster', w: 800, h: 1000 },
+    dates: '9th & 10th Jan 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/semiconductor-technologies-foundations-fabrication-and-manufacturing-iit-hyderabad-1869002',
+    description:
+      'A two-day hands-on workshop covering semiconductor technology foundations, chip design principles, wafer fabrication, and modern manufacturing processes.',
+    highlights: [
+      'Explore Semiconductor Fabrication & Chip Design',
+      'Semiconductor foundations and manufacturing workflows',
+      'Certificate for all Participants',
+      'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
+    ],
+    coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'generative-agentic-ai-jan',
+    title: 'Generative & Agentic AI (Jan Workshop)',
+    domain: 'Generative & Agentic AI',
+    subtitle: 'A hands-on learning experience · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/generative-agentic-ai-jan.webp', alt: 'Generative & Agentic AI workshop poster', w: 800, h: 1000 },
+    dates: '9th & 10th Jan 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/generative-and-agentic-ai-foundations-frameworks-and-autonomous-application-iit-hyderabad-1868999',
+    description:
+      'A two-day hands-on workshop on how generative and agentic AI foundations, frameworks, and autonomous applications are transforming real-world workflows.',
+    highlights: [
+      'How Agentic AI is Transforming Workflows',
+      'Generative AI foundations, frameworks, and autonomous applications',
+      'Certificate for all Participants',
+      'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
     ],
     coordinators: SHARED_COORDINATORS,
   },
