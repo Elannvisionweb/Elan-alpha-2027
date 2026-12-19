@@ -29,8 +29,29 @@ function cspInlineScriptHashes(): Plugin {
 }
 
 // https://vite.dev/config/
+/**
+ * The theme reveal (src/data/fest.ts: THEME_REVEALED). Every `themed('revealed', 'hidden')` call is replaced by just
+ * the text that applies, before bundling: left to the minifier, both strings shipped, and the unrevealed theme could
+ * be read in the page's JavaScript. Both arguments must be plain string literals.
+ */
+function themeReveal(): Plugin {
+  const revealed = () => /const THEME_REVEALED = true\b/.test(fs.readFileSync(path.resolve(__dirname, 'src/data/fest.ts'), 'utf8'))
+  const lit = String.raw`('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*")`
+  const call = new RegExp(String.raw`\bthemed\(\s*` + lit + String.raw`\s*,\s*` + lit + String.raw`\s*,?\s*\)`, 'g')
+  return {
+    name: 'theme-reveal',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!/\/src\/.*\.tsx?$/.test(id.replace(/\\/g, '/')) || !code.includes('themed(')) return null
+      const on = revealed()
+      const out = code.replace(call, (_, a: string, b: string) => (on ? a : b))
+      return out === code ? null : { code: out, map: null }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), cspInlineScriptHashes()],
+  plugins: [themeReveal(), react(), cspInlineScriptHashes()],
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1300,

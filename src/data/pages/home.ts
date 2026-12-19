@@ -1,5 +1,6 @@
 import { aboutText, themeNote } from './about'
 import { pronitesText } from './events'
+import { themed } from '../fest'
 
 /**
  * The signs on the home stage. Each one opens a ticket overlay with this content.
@@ -28,7 +29,7 @@ export const tickets: Record<TicketId, Ticket> = {
   },
   theme: {
     sign: 'Theme',
-    title: 'Gala of the Grotesque',
+    title: themed('Gala of the Grotesque', 'Theme reveal soon'),
     body: [themeNote.text],
     link: { to: '/contact#domains', label: 'Behind the curtain' },
   },

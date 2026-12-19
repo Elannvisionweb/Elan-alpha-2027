@@ -1,6 +1,7 @@
 import { Ornament } from '../components/page/Ornament'
 import { NAV_LINKS } from '../data/nav'
 import { Link } from '../lib/router'
+import { themed } from '../data/fest'
 
 /** Any path that is not a page. */
 export default function NotFound() {
@@ -15,7 +16,7 @@ export default function NotFound() {
           <p className="lost__script script">the guest you came for has left the ball</p>
           <Ornament className="phero__orn" />
           <Link className="btn" to="/">
-            Back to the gala
+            {themed('Back to the gala', 'Back to the show')}
           </Link>
           <ul className="lost__links">
             {NAV_LINKS.map((l) => (

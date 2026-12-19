@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { isTba, TBA } from '../../data/fest'
+import { isTba, TBA, themed } from '../../data/fest'
 import type { ShowCard, Suit } from '../../data/pages/show'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 
@@ -1058,7 +1058,7 @@ export function cardFrontPlain(card: ShowCard, idx: number) {
     x.fillStyle = rgba(INK, 0.55)
     x.font = '600 28px "DM Sans Variable", sans-serif'
     x.letterSpacing = '10px'
-    x.fillText('GALA OF THE GROTESQUE', w / 2 + 5, h - 196)
+    x.fillText(themed('GALA OF THE GROTESQUE', 'ELAN & NVISION 2027'), w / 2 + 5, h - 196)
     x.letterSpacing = '0px'
     x.restore()
   }

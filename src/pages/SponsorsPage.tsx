@@ -1,7 +1,7 @@
 import BoothHero from '../components/page/BoothHero'
 import { Tba } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
-import { fest, hasRegistration } from '../data/fest'
+import { fest, hasRegistration, themed } from '../data/fest'
 import { brochureUrl, sponsors, sponsorshipHeads, sponsorsIntro, sponsorTiers, telOf, whyPartner } from '../data/pages/sponsors'
 import { Link } from '../lib/router'
 import './sponsors-page.css'
@@ -27,7 +27,7 @@ export default function SponsorsPage() {
               </h2>
               <p className="marquee__lede" data-reveal="up">
                 {sponsors.length
-                  ? 'The patrons who keep the chandeliers lit and the gala on its feet.'
+                  ? themed('The patrons who keep the chandeliers lit and the gala on its feet.', 'The patrons who keep the chandeliers lit and the show on its feet.')
                   : 'Sponsors for this edition have not been announced. These boxes are waiting for their names in lights.'}
               </p>
             </header>
@@ -73,7 +73,7 @@ export default function SponsorsPage() {
                 Partner With Us
               </p>
               <h2 id="why-title" className="marquee__title display" data-reveal="chars">
-                Why Sponsor the Gala
+                {themed('Why Sponsor the Gala', 'Why Sponsor the Fest')}
               </h2>
               <p className="marquee__lede" data-reveal="up">
                 Partnership details will be shared in the sponsorship brochure.

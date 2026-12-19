@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fest } from '../data/fest'
+import { fest, themed } from '../data/fest'
 import { introSeen, prefersReducedMotion } from '../lib/device'
 import { gsap, ScrollTrigger } from '../lib/motion'
 import { sound } from '../lib/sound'
@@ -52,7 +52,7 @@ function framePoints(n: number) {
 
 const STATUS: [number, string][] = [
   [0, 'Unlocking the gates'],
-  [0.25, 'Waking the grotesques'],
+  [0.25, themed('Waking the grotesques', 'Waking the performers')],
   [0.5, 'Polishing the masks'],
   [0.75, 'Lighting the chandeliers'],
   [0.88, 'Raising the stage'],

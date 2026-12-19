@@ -1,4 +1,4 @@
-import { fest, festHighlights, pastArtists } from '../data/fest'
+import { fest, festHighlights, pastArtists, themed } from '../data/fest'
 import { generalInfo, inclusions } from '../data/pages/accommodation'
 import { competitionCategories, competitionsIntro } from '../data/pages/competitions'
 import { eventKinds } from '../data/pages/events'
@@ -63,7 +63,7 @@ const stay: Slide[] = [
 ]
 
 const sponsors: Slide[] = [
-  { kicker: 'Patrons of the Gala', title: 'Partner with us', sub: clip(sponsorsIntro.intro, 120), img: sponsorsIntro.art.src },
+  { kicker: themed('Patrons of the Gala', 'Patrons of the Fest'), title: 'Partner with us', sub: clip(sponsorsIntro.intro, 120), img: sponsorsIntro.art.src },
   ...festHighlights.map((h) => ({ kicker: h.label, title: h.value, sub: clip(h.detail, 100) })),
 ]
 

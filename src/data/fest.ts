@@ -16,6 +16,21 @@ export const TBA = 'To be announced'
 export const isTba = (v: string | undefined | null) => !v || v.trim() === '' || v === TBA
 export const hasRegistration = (url: string | undefined) => !!url && url.trim().length > 0
 
+/**
+ * THE THEME REVEAL SWITCH. Off: the theme's name, tagline and story are hidden site-wide, and words that would
+ * give it away ("the gala", "grotesques") read neutrally (themed() below). On reveal day set it to true; the
+ * only other place to change by hand is index.html, which loads before any of this code (an HTML comment there
+ * would be readable in the page source, so the revealed wording is kept here):
+ *   <title>Elan &amp; nVision · Gala of the Grotesque</title>
+ *   description: "Elan &amp; nVision, the annual techno-cultural fest of IIT Hyderabad. This year: Gala of the
+ *     Grotesque. Events, schedule, headliners and registration."
+ *   noscript: "Elan &amp; nVision · Gala of the Grotesque — please enable JavaScript to enter the gala."
+ */
+const THEME_REVEALED = false
+
+/** `revealed` once the theme is out, `hidden` until then */
+export const themed = (revealed: string, hidden: string) => (THEME_REVEALED ? revealed : hidden)
+
 export const fest = {
   /** VERIFIED: the fest's name and institute */
   name: 'Elan & nVision',
@@ -24,8 +39,10 @@ export const fest = {
   /** edition year; theme title confirmed by the organisers (2026-12-18) */
   year: '2027',
   yearRoman: 'MMXXVII',
-  theme: 'Gala of the Grotesque',
-  tagline: 'Where the Beautiful Turn Grotesque',
+  /** the theme's name and tagline: shown only once THEME_REVEALED is on (until then, a teaser and nothing) */
+  theme: themed('Gala of the Grotesque', 'Theme reveal soon'),
+  tagline: themed('Where the Beautiful Turn Grotesque', ''),
+  themeRevealed: THEME_REVEALED,
   /** from the design. The countdown runs to `startsAt` (midnight, India time): change both together */
   datesLabel: 'January 8, 9, 10',
   startsAt: '2027-01-08T00:00:00+05:30',

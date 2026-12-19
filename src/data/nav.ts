@@ -1,3 +1,4 @@
+import { themed } from './fest'
 /**
  * Site map — one entry per page. Every page has its own route; the order here is
  * the order of the navigation and footer. Titles feed the browser tab.
@@ -12,7 +13,7 @@ export interface Route {
 }
 
 export const ROUTES: Route[] = [
-  { path: '/', label: 'Home', title: 'Elan & nVision · Gala of the Grotesque', inNav: false },
+  { path: '/', label: 'Home', title: themed('Elan & nVision · Gala of the Grotesque', 'Elan & nVision 2027'), inNav: false },
   { path: '/events', label: 'Events', title: 'Events · Elan & nVision', inNav: true },
   { path: '/competitions', label: 'Competitions', title: 'Competitions · Elan & nVision', inNav: true },
   { path: '/workshops', label: 'Workshops', title: 'Workshops · Elan & nVision', inNav: true },

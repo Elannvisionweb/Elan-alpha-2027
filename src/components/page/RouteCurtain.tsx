@@ -4,6 +4,7 @@ import { gsap } from '../../lib/motion'
 import { setNavigationGuard, usePath } from '../../lib/router'
 import { emit } from '../../lib/store'
 import './page.css'
+import { themed } from '../../data/fest'
 
 /**
  * Between pages the house curtain comes in: the valance drops, two velvet drapes sweep shut from the wings (gathered at
@@ -131,7 +132,7 @@ function setTitle(node: Element, text: string) {
 }
 
 const LABELS: Record<string, string> = {
-  '/': 'Back to the gala',
+  '/': themed('Back to the gala', 'Back to the show'),
   '/events': 'The programme',
   '/competitions': 'Enter the ring',
   '/workshops': 'The apprentice hall',

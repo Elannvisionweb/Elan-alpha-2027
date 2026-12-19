@@ -84,7 +84,7 @@ export default function Footer() {
               <Logo height={64} />
             </Link>
             <p className="script">{fest.theme}</p>
-            <p className="finale__small">{fest.tagline}</p>
+            {fest.tagline && <p className="finale__small">{fest.tagline}</p>}
           </div>
           <nav aria-label="Footer">
             <h4>Explore</h4>
@@ -144,7 +144,8 @@ export default function Footer() {
         </div>
         <div className="wrap finale__legal">
           <p>
-            © {fest.year} {fest.name} · {fest.theme}. All rights reserved.
+            © {fest.year} {fest.name}
+            {fest.themeRevealed && ` · ${fest.theme}`}. All rights reserved.
           </p>
           <p>Event details shown are provisional until officially announced.</p>
           <button className="finale__top" onClick={toTop}>

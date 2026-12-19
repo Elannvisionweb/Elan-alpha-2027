@@ -652,7 +652,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   }
 
   return (
-    <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''} ${staticStage ? 'is-flat-stage' : ''}`} aria-label={`${fest.name} ${fest.year} — ${fest.theme}`}>
+    <section id="top" ref={root} className={`hero ${phase === 'ready' ? 'is-ready' : ''} ${staticStage ? 'is-flat-stage' : ''}`} aria-label={`${fest.name} ${fest.year}${fest.themeRevealed ? ` — ${fest.theme}` : ''}`}>
       <div className="hero__stage" tabIndex={phase === 'ready' && !useFallback ? 0 : -1} role="application" aria-label="3D circus stage. Up and down arrows move between scenes; left and right look around." onKeyDown={onStageKey}>
         {bridgeOn && <HeroBridge waiting={holding} onFade={onBridgeFade} onGone={onBridgeGone} />}
         {useFallback ? (
@@ -679,10 +679,11 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       <div className="hero__title">
         <div className="hero__title-inner">
           <h1 className="sr-only">
-            {fest.name} {fest.year} — {fest.theme}
+            {fest.name} {fest.year}
+            {fest.themeRevealed && ` — ${fest.theme}`}
           </h1>
           <p className="hero__tagline">
-            {useFallback && <span className="hero__tagline-main">{fest.tagline}</span>}
+            {useFallback && fest.tagline && <span className="hero__tagline-main">{fest.tagline}</span>}
             <span className="hero__date">{fest.datesLabel}</span>
             <span className="hero__tagline-sub">{fest.yearRoman}</span>
           </p>

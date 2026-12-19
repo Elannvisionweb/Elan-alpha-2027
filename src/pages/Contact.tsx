@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { fest } from '../data/fest'
+import { fest, themed } from '../data/fest'
 import { domains, type Domain, type Head } from '../data/pages/about'
 import { contactIntro, inboxes } from '../data/pages/contact'
 import { prefersReducedMotion } from '../lib/device'
@@ -414,7 +414,7 @@ function Place() {
     <section className="ctplace" aria-labelledby="ctplace-title">
       <div className="wrap ctplace__grid">
         <div>
-          <Head id="ctplace-title" kicker="Find us" title="Where the Gala Stands" />
+          <Head id="ctplace-title" kicker="Find us" title={themed('Where the Gala Stands', 'Where the Fest Stands')} />
           <address className="ctplace__address">
             {fest.address.map((l) => (
               <span key={l}>{l}</span>

@@ -1,4 +1,5 @@
 import type { PageIntro } from './types'
+import { themed } from '../fest'
 
 /** the three Sponsorship heads, for anyone who'd rather call (from the team, 2026-12-19) */
 export const sponsorshipHeads = [
@@ -12,7 +13,7 @@ export const telOf = (phone: string) => `tel:+91${phone.replace(/\s+/g, '')}`
 export const sponsorsIntro: PageIntro = {
   act: 'Act VII',
   eyebrow: 'Sponsors',
-  title: 'Patrons of the Gala',
+  title: themed('Patrons of the Gala', 'Patrons of the Fest'),
   script: 'who keeps the lamps burning',
   intro: 'The partners who make the fest possible. Sponsors for this edition will be announced here.',
   art: { src: '/assets/jester-mask.webp', alt: 'An antique Venetian jester mask in gold and oxblood with bells', w: 536, h: 668 },

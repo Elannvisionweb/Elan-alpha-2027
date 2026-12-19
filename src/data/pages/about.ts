@@ -1,4 +1,5 @@
 import type { PageIntro } from './types'
+import { themed } from '../fest'
 
 /** ABOUT US — wording from the design and the fest's current site (Frontend/src/data/about_data.js). */
 export const aboutIntro: PageIntro = {
@@ -16,8 +17,11 @@ export const aboutText =
 
 /** The theme for this edition. */
 export const themeNote = {
-  title: 'This year: Gala of the Grotesque',
-  text: 'A grand gala that opened one night and never quite closed. Velvet and gilt, masks that grin back, cracked porcelain under the chandeliers, and a cast of performers too strange to be beautiful and too beautiful to look away from.',
+  title: themed('This year: Gala of the Grotesque', 'This year: theme reveal soon'),
+  text: themed(
+    'A grand gala that opened one night and never quite closed. Velvet and gilt, masks that grin back, cracked porcelain under the chandeliers, and a cast of performers too strange to be beautiful and too beautiful to look away from.',
+    "This year's theme is still behind the curtain. It will be revealed soon: watch this space.",
+  ),
 }
 
 /** Where a head can be reached; each one, when set, lights the matching icon on their card. */

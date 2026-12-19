@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { gallery } from '../data/fest'
+import { gallery, themed } from '../data/fest'
 import { gsap, getLenis, revealChars, useGSAP } from '../lib/motion'
 import './gallery.css'
 
@@ -71,7 +71,7 @@ export default function Gallery() {
           <div>
             <p className="eyebrow">The Gallery</p>
             <h2 id="gallery-title" className="gallery__title display">
-              Postcards from the Gala
+              {themed('Postcards from the Gala', 'Postcards from the Fest')}
             </h2>
           </div>
           <p className="gallery__note">

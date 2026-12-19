@@ -1,4 +1,4 @@
-import { fest, festHighlights, pastArtists } from '../data/fest'
+import { fest, festHighlights, pastArtists, themed } from '../data/fest'
 import { accommodationIntro, bookingUrl, generalInfo, gettingThere, inclusions } from '../data/pages/accommodation'
 import { competitionCategories, competitions, competitionsIntro } from '../data/pages/competitions'
 import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
@@ -93,7 +93,7 @@ const builders: Record<StationId, () => PanelContent> = {
     page: { to: '/accommodation', label: 'Open the accommodation page' },
   }),
   sponsors: () => ({
-    kicker: kicker('Patrons of the Gala'),
+    kicker: kicker(themed('Patrons of the Gala', 'Patrons of the Fest')),
     title: sponsorsIntro.title,
     script: sponsorsIntro.script,
     lede: sponsorsIntro.intro,
