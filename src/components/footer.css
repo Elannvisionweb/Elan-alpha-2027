@@ -165,7 +165,7 @@
 }
 .finale__cols {
   display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1.2fr;
+  grid-template-columns: 1.3fr 0.8fr 0.8fr 1.6fr;
   gap: 40px;
 }
 .finale__cols h4 {
@@ -187,6 +187,45 @@
 .finale__cols a:not(.btn):hover {
   color: var(--absinthe);
   text-shadow: var(--glow-absinthe);
+}
+.finale__mails {
+  display: grid;
+  gap: 12px !important;
+}
+.finale__mails li,
+.finale__calls a {
+  display: grid;
+  gap: 2px;
+}
+.finale__mails small,
+.finale__sub {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--moon) 75%, transparent);
+}
+.finale__mails a {
+  overflow-wrap: anywhere;
+}
+.finale__sub {
+  margin: 22px 0 10px;
+}
+.finale__calls {
+  display: grid;
+  gap: 10px !important;
+}
+.finale__calls a {
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.finale__calls a span {
+  color: var(--bone);
+}
+.finale__calls a b {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 .finale__logo {
   display: inline-flex;

@@ -2,6 +2,8 @@ import { useRef } from 'react'
 import { fest, hasRegistration } from '../data/fest'
 import { gsap, revealChars, revealLines, scrollToTarget, useGSAP } from '../lib/motion'
 import { ROUTES } from '../data/nav'
+import { inboxes } from '../data/pages/contact'
+import { sponsorshipHeads, telOf } from '../data/pages/sponsors'
 import { Link } from '../lib/router'
 import { Logo } from './Nav'
 import TentEdge from './TentEdge'
@@ -114,11 +116,24 @@ export default function Footer() {
           </div>
           <div>
             <h4>Contact</h4>
-            {fest.contactEmail ? (
-              <a href={`mailto:${fest.contactEmail}`}>{fest.contactEmail}</a>
-            ) : (
-              <p className="finale__small">Contact details for the organising team will be published here.</p>
-            )}
+            <ul className="finale__mails">
+              {inboxes.map((m) => (
+                <li key={m.email}>
+                  <small>{m.label}</small>
+                  <a href={`mailto:${m.email}`}>{m.email}</a>
+                </li>
+              ))}
+            </ul>
+            <p className="finale__sub">Sponsorship heads</p>
+            <ul className="finale__calls">
+              {sponsorshipHeads.map((h) => (
+                <li key={h.phone}>
+                  <a href={telOf(h.phone)}>
+                    <span>{h.name}</span> <b>+91 {h.phone}</b>
+                  </a>
+                </li>
+              ))}
+            </ul>
             <Link className="finale__more" to="/contact">
               All contacts →
             </Link>
