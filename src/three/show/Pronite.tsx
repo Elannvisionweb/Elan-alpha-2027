@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Quality } from '../../lib/device'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso } from '../../lib/device'
 import { PAL } from '../../lib/palette'
 import { sound } from '../../lib/sound'
 import { stage } from '../../lib/store'
@@ -138,7 +138,7 @@ function paintScreenAtlas() {
   x.font = '76px "Pirata One", Georgia, serif'
   x.fillText('ARTISTS  REVEALED  SOON', 768, 712)
   const t = new THREE.CanvasTexture(c)
-  t.anisotropy = 4
+  t.anisotropy = aniso(4)
   document.fonts?.ready.then(() => {
     const keep = x.getImageData(0, 0, 1536, 512)
     x.fillStyle = '#000'
@@ -638,7 +638,7 @@ export function ProniteStage({ quality }: { quality: Quality }) {
     paintBanners()
     const bannerTex = new THREE.CanvasTexture(bc)
     bannerTex.colorSpace = THREE.SRGBColorSpace
-    bannerTex.anisotropy = 8
+    bannerTex.anisotropy = aniso(8)
     // Honey Star only downloads once something asks for it: ask, then repaint with it
     Promise.resolve(document.fonts?.load('120px "Honey Star"'))
       .catch(() => undefined)

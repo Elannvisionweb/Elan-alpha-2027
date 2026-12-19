@@ -6,6 +6,7 @@ import { noise } from '../dread'
 import { drawSuit } from './cardArt'
 import { clipFor, JOINTS, samplePose, type Joint } from './poses'
 import { PERFORMER_R, show } from './state'
+import { aniso } from '../../lib/device'
 
 /**
  * The cast. scripts/build-cast.py inflates each character's artwork into a closed volume and
@@ -108,7 +109,7 @@ function useFigure(id: PerformerId, shadows: boolean) {
     geo.addGroup(meta.front, meta.back, 1)
 
     color.colorSpace = THREE.SRGBColorSpace
-    color.anisotropy = 16
+    color.anisotropy = aniso(16)
     back.colorSpace = THREE.SRGBColorSpace
     const uniforms: Uniforms = { uTime: { value: 0 }, uSwing: { value: 0 }, uRim: { value: new THREE.Color(RIM[id]) }, uRimGain: { value: 0.9 } }
     // the art already carries its painted light: the emissive floor keeps it, the stage lights model the form

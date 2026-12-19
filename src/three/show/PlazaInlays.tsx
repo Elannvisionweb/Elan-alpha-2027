@@ -7,6 +7,7 @@ import { GROUND_Y } from './state'
 import { LAYER } from './Zone'
 import { onEvictLanding } from '../../lib/evict'
 import { BitmapTextureLoader } from '../bitmapTexture'
+import { aniso } from '../../lib/device'
 
 /*
  * The plaza's antique-brass inlays (scripts/blender/ground/build_ground.py, export_inlays.py): the thin border
@@ -104,7 +105,7 @@ function brassMaterial([albedo, orm]: THREE.Texture[]) {
     const t = kind === 'albedo' ? albedo : orm
     t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
     t.wrapS = t.wrapT = THREE.RepeatWrapping
-    t.anisotropy = 4
+    t.anisotropy = aniso(4)
     t.needsUpdate = true
     return t
   }

@@ -7,6 +7,7 @@ import { PAL, mix } from '../../lib/palette'
 import { LANDING_R } from './layout'
 import { rakeY, show, TENT_R } from './state'
 import { EYE_DIM, EYE_HOT, GHOST_A, GHOST_B } from './ghost'
+import { aniso } from '../../lib/device'
 
 const AISLE = 2.7
 /** dev-only A/B for frame-time checks: `?house=old` draws the pass-3 painted rows */
@@ -270,7 +271,7 @@ export function Audience({ step }: { step: number }) {
   const camera = useThree((s) => s.camera)
   const res = useDisposable(() => {
     map.wrapS = THREE.RepeatWrapping
-    map.anisotropy = 8
+    map.anisotropy = aniso(8)
     map.colorSpace = THREE.NoColorSpace
     const geo = rows(step)
     const eyes = GHOSTLY ? eyeSheet(map.image as HTMLImageElement) : null

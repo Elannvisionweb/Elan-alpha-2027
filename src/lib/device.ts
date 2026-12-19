@@ -58,11 +58,13 @@ export function hasFastWebGL(): boolean {
 
 /** Integrated / mobile GPUs: worth starting one tier lower. */
 function isModestGpu() {
-  return /intel|uhd|iris|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe|microsoft basic/i.test(gpuName)
+  // AMD's laptop graphics (Ryzen "Radeon(TM) Graphics", Vega) are integrated too: matched by neither list they
+  // went to the high tier, ~10 fps on a GPU of that class
+  return /intel|uhd|iris|mali|adreno|powervr|apple gpu|swiftshader|llvmpipe|microsoft basic|radeon\(tm\) graphics|radeon vega|vega \d/i.test(gpuName)
 }
 /** The weakest: older Intel UHD/HD graphics, software renderers. These get the light tier. */
 function isWeakGpu() {
-  return /uhd|intel\(r\) hd|hd graphics|swiftshader|llvmpipe|microsoft basic|mali-[gt][0-9]{2}\b|adreno \(tm\) [1-5]/i.test(gpuName)
+  return /uhd|intel\(r\) hd|hd graphics|swiftshader|llvmpipe|microsoft basic|mali-[gt][0-9]{2}\b|adreno \(tm\) [1-5]|radeon\(tm\) vega|vega [3-8]\b|radeon r[2-7]/i.test(gpuName)
 }
 
 export function isCoarsePointer(): boolean {
@@ -85,10 +87,61 @@ export function compactTextures(): boolean {
 /** a file texture's compact cut where this device takes them (see compactTextures) */
 export const compactUrl = (url: string) => (compactTextures() ? url.replace(/\.webp$/, '-half.webp') : url)
 
+/**
+ * The anisotropic filtering a texture gets on this device's tier: `want` on high, at most 8 on medium and 4 on low.
+ * Each level is more texel reads per pixel on everything seen at an angle (ground, signs, canvas), and on an
+ * integrated GPU or a phone that sampling is a large share of the frame; 4x keeps the floor's lines and the signs'
+ * lettering readable at the angles the camera sees them (screenshots, 2026-12-20).
+ */
+let anisoCap = 0
+export function aniso(want: number): number {
+  anisoCap ||= { high: 16, medium: 8, low: 4 }[detectQuality()]
+  return Math.min(want, anisoCap)
+}
+
 /** Pick an initial rendering tier; PerformanceMonitor can still lower it at runtime. */
 export function detectQuality(): Quality {
   const forced = new URLSearchParams(location.search).get('quality')
   if (forced === 'high' || forced === 'medium' || forced === 'low') return forced
+  const tier = pickQuality()
+  // a device that could not hold its tier last time (StageScene: capTier) starts a tier lower
+  const cap = tierCap()
+  return cap && RANK[cap] < RANK[tier] ? cap : tier
+}
+
+const RANK: Record<Quality, number> = { low: 0, medium: 1, high: 2 }
+const CAP_KEY = 'elan-tier-cap-v1'
+const CAP_DAYS = 7
+function tierCap(): Quality | null {
+  try {
+    // "tier|when": a week, so one slow visit (a busy laptop, a background update) is not remembered for good
+    const [v, at] = (localStorage.getItem(CAP_KEY) ?? '').split('|')
+    if (Date.now() - Number(at) > CAP_DAYS * 864e5) return null
+    return v === 'low' || v === 'medium' ? v : null
+  } catch {
+    return null
+  }
+}
+/**
+ * Remember that this device could not hold `from` (the stage was still dropping frames at its resolution floor on
+ * the lean post chain), so the next visit starts at the tier below. The current visit keeps its tier: every
+ * material and texture was built for it, and rebuilding them mid-show freezes the page for seconds.
+ */
+let capped = false
+export function capTier(from: Quality, severe = false) {
+  if (capped) return
+  capped = true
+  // severe: most frames still missing at the bottom of every step, so a tier down would not be enough either
+  const to: Quality | null = from === 'low' ? null : severe || from === 'medium' ? 'low' : 'medium'
+  if (!to) return
+  try {
+    localStorage.setItem(CAP_KEY, `${to}|${Date.now()}`)
+  } catch {
+    /* storage may be blocked: the next visit simply starts at the same tier */
+  }
+}
+
+function pickQuality(): Quality {
   // the GPU's name comes from a throwaway context: read it once, whoever asks first
   if (!probed) hasWebGL()
   const w = window.innerWidth
@@ -105,8 +158,9 @@ export function detectQuality(): Quality {
  * `dpr` is [lowest the runtime tuner may go, highest it may reach]. The floor stays at or above 1,
  * because going below the layout's own resolution is what makes a canvas look pixelated.
  * `stageDpr` is the same for the landing's stage (other canvases, the campus map, keep `dpr`). Its ground runs a
- * lean shader and Sharpen + bloom run on every tier, so it stays crisp; low may dip to 0.85 because an Intel
- * UHD at 1707x950 costs ~15ms there against ~20ms at 1.0, and 60fps needs under 16.7ms. High supersamples
+ * lean shader and Sharpen + bloom run on every tier, so it stays crisp; every tier may dip to 0.85 because an Intel
+ * UHD at 1707x950 costs ~15ms there against ~20ms at 1.0, and 60fps needs under 16.7ms (medium on a UHD 770 at
+ * 1536x864 @1.25: 35-43 fps held at 1.0, 43-59 at 0.85; measured 2026-12-20). High supersamples
  * (up to 1.34x the screen's density, at most 2): thin wires, spokes and bulb strings stop shimmering.
  * `pixels` is the megapixel budget the stage starts at. Low starts at 1.1 MP (an integrated GPU at 1440x900 begins
  * at ~0.92x instead of 1.0x, so its first seconds are not spent dropping frames) and climbs when there is room.
@@ -115,8 +169,8 @@ export function detectQuality(): Quality {
  */
 export const qualitySettings: Record<Quality, { dpr: [number, number]; stageDpr: [number, number]; pixels: number; dust: number; post: boolean; fog: boolean; shadows: boolean; practical: boolean; reflect: boolean; seatStep: number; shafts: number }> = {
   // shadows: one 2048² shadow-casting key light; other tiers use painted contact shadows
-  high: { dpr: [1, 1.75], stageDpr: [1, 2], pixels: 5, dust: 500, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
-  medium: { dpr: [0.85, 1.35], stageDpr: [1, 1.5], pixels: 2.2, dust: 300, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
+  high: { dpr: [1, 1.75], stageDpr: [0.85, 2], pixels: 5, dust: 500, post: true, fog: true, shadows: true, practical: true, reflect: true, seatStep: 1, shafts: 5 },
+  medium: { dpr: [0.85, 1.35], stageDpr: [0.85, 1.5], pixels: 2.2, dust: 300, post: true, fog: true, shadows: false, practical: false, reflect: false, seatStep: 1.2, shafts: 2 },
   low: { dpr: [0.8, 1.2], stageDpr: [0.85, 1.5], pixels: 1.1, dust: 140, post: true, fog: false, shadows: false, practical: false, reflect: false, seatStep: 1.7, shafts: 0 },
 }
 

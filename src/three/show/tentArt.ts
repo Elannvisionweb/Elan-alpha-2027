@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { LOOK } from '../look'
 import { mulberry } from './ringArt'
+import { aniso } from '../../lib/device'
 
 /*
  * The big top's canvas, painted once into textures: the shell is unlit (one cheap draw for the largest
@@ -20,7 +21,7 @@ const finish = (c: HTMLCanvasElement) => {
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = THREE.RepeatWrapping
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   return t
 }
 
@@ -292,6 +293,6 @@ export function signTexture(text: string) {
   x.fillRect(0, 0, 512, 128)
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   return t
 }

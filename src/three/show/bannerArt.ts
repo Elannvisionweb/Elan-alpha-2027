@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import type { PerformerId } from '../../data/pages/show'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { mulberry } from './ringArt'
+import { aniso } from '../../lib/device'
 
 /*
  * The sideshow banner's paint: heavy canvas, a painted border in metal and signal with corner flourishes,
@@ -21,7 +22,7 @@ export const GROMMETS = [0.06, 0.22, 0.39, 0.61, 0.78, 0.94]
 function texture(c: HTMLCanvasElement, redraw: () => void) {
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   document.fonts?.ready.then(() => {
     redraw()
     t.needsUpdate = true

@@ -1,7 +1,7 @@
 import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import type { Quality } from '../../lib/device'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso } from '../../lib/device'
 import { useDisposable } from '../useDisposable'
 import { restyled } from '../look'
 import { LANDING_R } from '../show/layout'
@@ -139,7 +139,7 @@ function Tiers({ step }: { step: number }) {
     const t = map.clone()
     t.colorSpace = THREE.SRGBColorSpace
     t.wrapS = THREE.MirroredRepeatWrapping
-    t.anisotropy = 4
+    t.anisotropy = aniso(4)
     t.needsUpdate = true
     const mat = new THREE.ShaderMaterial({
       vertexShader: tierVert,

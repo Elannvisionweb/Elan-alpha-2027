@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { PAL, mix, rgba, shade } from '../lib/palette'
+import { aniso } from '../lib/device'
 
 /**
  * Procedural canvas textures. Generating them at runtime keeps the download
@@ -34,7 +35,7 @@ function finish(c: HTMLCanvasElement, opts: { repeat?: [number, number]; srgb?: 
   if (opts.srgb !== false) t.colorSpace = THREE.SRGBColorSpace
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   if (opts.repeat) t.repeat.set(...opts.repeat)
-  t.anisotropy = opts.aniso ?? 4
+  t.anisotropy = aniso(opts.aniso ?? 4)
   t.needsUpdate = true
   return t
 }

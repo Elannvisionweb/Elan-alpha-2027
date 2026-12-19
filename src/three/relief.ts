@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { aniso } from '../lib/device'
 
 export interface ReliefOptions {
   /** world width; height follows the image aspect */
@@ -158,7 +159,7 @@ export function reliefFromImage(img: HTMLImageElement, o: ReliefOptions): Relief
   }
   const map = new THREE.CanvasTexture(fc)
   map.colorSpace = THREE.SRGBColorSpace
-  map.anisotropy = 4
+  map.anisotropy = aniso(4)
 
   return {
     geometry,

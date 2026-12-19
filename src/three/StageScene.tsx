@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
-import { detectQuality, prefersReducedMotion, qualitySettings, type Quality } from '../lib/device'
+import { detectQuality, prefersReducedMotion, qualitySettings, type Quality, aniso, capTier } from '../lib/device'
 import { Curtains, createVelvet } from './Curtains'
 import { MidwayCurtain } from './show/MidwayCurtain'
 import { GroundFog } from './GroundFog'
@@ -200,11 +200,12 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       s.step = 'textures'
     }
     if (s.step === 'textures') {
-      // full anisotropic filtering, or everything viewed at an angle (floor, signs, wings) goes soft
-      const aniso = Math.min(16, gl.capabilities.getMaxAnisotropy())
+      // anisotropic filtering, or everything viewed at an angle (floor, signs, wings) goes soft: full on high,
+      // capped on the tiers whose GPUs pay heavily for every extra sample (aniso, lib/device)
+      const level = Math.min(aniso(16), gl.capabilities.getMaxAnisotropy())
       while (s.textures.length && performance.now() - t0 < WARM_BUDGET) {
         const t = s.textures.pop()!
-        t.anisotropy = aniso
+        t.anisotropy = level
         gl.initTexture(t)
       }
       if (s.textures.length) return
@@ -605,7 +606,7 @@ function useImageTextures(images: SceneImages): SceneTextures {
       }
       const t = new THREE.Texture(img)
       t.colorSpace = THREE.SRGBColorSpace
-      t.anisotropy = 4
+      t.anisotropy = aniso(4)
       t.needsUpdate = true
       out[k] = t
     }
@@ -745,6 +746,7 @@ function tuneSmaa(effect: SMAAEffect | null) {
 /** Pulls focus onto the selected performer, so the ring falls away behind them. */
 function useFocusPull() {
   const dof = useRef<DepthOfFieldEffect>(null)
+  const live = useMemo(() => ({ on: true, update: null as DepthOfFieldEffect['update'] | null }), [])
   const mark = useMemo(() => markPoint(new THREE.Vector3()), [])
   const target = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
@@ -754,12 +756,22 @@ function useFocusPull() {
     target.set(mark.x, mark.y + 1.6, mark.z + 0.5)
     e.target = target
     e.bokehScale = 2.4 * c
+    // out of the close-ups (most of the show) the effect is switched out: its own passes (circle of confusion, its
+    // blur, the mask and two bokeh passes, at 620 px tall) skip, and its blend passes the picture through untouched.
+    // The first frame of a close-up runs them again before it is drawn.
+    const on = c > 0.001
+    if (on !== live.on) {
+      live.on = on
+      if (!live.update) live.update = e.update.bind(e)
+      e.update = on ? live.update : () => {}
+      e.blendMode.opacity.value = on ? 1 : 0
+    }
   })
   return dof
 }
 
-function Post({ quality, bare }: { quality: Quality; bare: boolean }) {
-  return quality === 'low' ? <LeanPost bare={bare} /> : <FullPost quality={quality} />
+function Post({ quality, bare, lean }: { quality: Quality; bare: boolean; lean: boolean }) {
+  return quality === 'low' || lean ? <LeanPost bare={bare} /> : <FullPost quality={quality} />
 }
 
 /**
@@ -971,8 +983,8 @@ function Walk({ offscreen }: { offscreen: boolean }) {
   return wanted || idle ? <ExploreChunk offscreen={offscreen} /> : null
 }
 
-function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () => boolean; onIncline: () => boolean; onSet: (dpr: number) => boolean; level: () => number }) {
-  const s = useRef({ last: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 }, pending: 0 })
+function FrameGovernor({ onDecline, onIncline, onSet, onExhausted, level }: { onDecline: (severe: boolean) => boolean; onIncline: () => boolean; onSet: (dpr: number) => boolean; onExhausted: (severe: boolean) => void; level: () => number }) {
+  const s = useRef({ last: 0, spent: 0, stuck: 0, deltas: [] as number[], quiet: 0, cleanWindows: 0, zone: null as GovZone | null, ceiling: { out: Infinity, in: Infinity }, held: { out: 0, in: 0 }, settled: { out: 0, in: 0 }, pending: 0 })
   useFrame(({ camera }) => {
     // the frame's own timestamp (vsync-aligned, as rAF gets it), not the clock now: a frame that costs a little
     // over the budget runs every callback ~1ms late, so performance.now() steps a steady 17.5ms while the display
@@ -986,6 +998,7 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
       const first = st.zone === null
       st.zone = zone
       st.deltas.length = 0
+      st.spent = 0
       st.cleanWindows = 0
       st.pending = !first && zone !== 'mixed' && st.held[zone] ? Math.min(st.held[zone], st.ceiling[zone]) : 0
     }
@@ -995,6 +1008,7 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
     // zone's own resolution is put back once the camera comes to rest in it.
     if (useScenes.getState().playing) {
       st.deltas.length = 0
+      st.spent = 0
       return
     }
     if (st.pending) {
@@ -1012,11 +1026,17 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
     // quick, one-second looks while there's nothing to go on: the flight, and a zone until it has run three clean
     // seconds in a row (the first time in, and after each step down)
     const quick = zone === 'mixed' || st.settled[zone] < 3
-    if (st.deltas.length < (quick ? 60 : 120)) return
+    // a look is 60 (120) frames or 1 (2) seconds, whichever comes first: counted in frames alone, a GPU running at
+    // 10 fps waited 6-12 s for each verdict and never got through its steps
+    st.spent += d
+    if (st.deltas.length < (quick ? 60 : 120) && st.spent < (quick ? 1000 : 2000)) return
+    st.spent = 0
     const missed = st.deltas.filter((x) => x > 25).length / st.deltas.length
     // frames that missed 60Hz without falling to 40fps: a steady 45fps is still a dropped-frame look
     const slow = st.deltas.filter((x) => x > 20).length / st.deltas.length
     st.deltas.length = 0
+    // most frames missing (under ~40 fps): a device far from its tier, which goes to the floor in one step
+    const severe = missed > 0.5
     if (missed > 0.03 || slow > 0.25) {
       // only a long look caps a zone for good: a quick one can be fooled by a couple of upload hitches
       if (zone !== 'mixed') {
@@ -1024,8 +1044,18 @@ function FrameGovernor({ onDecline, onIncline, onSet, level }: { onDecline: () =
         st.settled[zone] = 0
       }
       st.cleanWindows = 0
-      if (onDecline()) st.quiet = now + (quick ? 1000 : 2500)
+      if (onDecline(severe)) {
+        st.quiet = now + (quick ? 1000 : 2500)
+        st.stuck = 0
+      }
+      // nothing left to give up and three looks in a row (a device that never runs clean never gets past the quick
+      // ones) still missing one frame in ten, or with most frames over 20 ms (a steady 45 fps): the wrong tier
+      else if (zone !== 'mixed' && (missed > 0.1 || slow > 0.5) && ++st.stuck >= 3) {
+        st.stuck = 0
+        onExhausted(severe)
+      }
     } else if (missed === 0 && slow < 0.02) {
+      st.stuck = 0
       if (zone === 'mixed') return
       st.held[zone] = level()
       if (quick) {
@@ -1058,6 +1088,9 @@ export default function StageScene({ quality, images, active, onReady, onContext
   // the last step down for the weakest GPUs: still missing 60fps at the resolution floor, the low tier's post chain
   // drops its sharpen and glow (only that chain's own shader rebuilds; the scene's materials are untouched)
   const [bare, setBare] = useState(false)
+  // the step before that on medium and high: their full chain (SMAA, the vignette and grade passes, on high depth of
+  // field and six bloom levels) swapped for the low tier's lean one. Like `bare`, only the post chain's shaders rebuild
+  const [lean, setLean] = useState(false)
   // resolution changes reallocate render targets — never during the choreographed intro
   const tuning = useApp((s) => s.phase === 'ready')
   // The thrown card's overlay canvas mounts once the stage has drawn (on the same GPU process, mounted earlier it
@@ -1074,9 +1107,9 @@ export default function StageScene({ quality, images, active, onReady, onContext
     settling.card = false
   }, [])
 
-  const live = useRef({ dpr, post, bare })
+  const live = useRef({ dpr, post, bare, lean })
   useEffect(() => {
-    live.current = { dpr, post, bare }
+    live.current = { dpr, post, bare, lean }
   })
 
   // R3F deliberately loses the context when the canvas unmounts — that is not a GPU failure
@@ -1120,20 +1153,25 @@ export default function StageScene({ quality, images, active, onReady, onContext
             refresh, and only take it back after long stretches with no misses, never past a level that missed */}
         {tuning && !FORCED_DPR && (
           <FrameGovernor
-            onDecline={() => {
+            onDecline={(severe) => {
               // resolution only: switching the post stack off mid-show recompiles every material for the
               // direct-to-canvas path, a multi-second freeze on weak GPUs (the tier already chose post or not)
               const d = live.current.dpr
               if (d > floor + 0.04) {
-                setDpr(Math.max(floor, +(d - 0.15).toFixed(2)))
+                setDpr(severe ? floor : Math.max(floor, +(d - 0.15).toFixed(2)))
                 return true
               }
-              if (quality === 'low' && post && !live.current.bare) {
+              if (quality !== 'low' && post && !live.current.lean) {
+                setLean(true)
+                return true
+              }
+              if (post && !live.current.bare) {
                 setBare(true)
                 return true
               }
               return false
             }}
+            onExhausted={(severe) => capTier(quality, severe)}
             onIncline={() => {
               const d = live.current.dpr
               if (d >= native - 0.01) return false
@@ -1159,7 +1197,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
         <Suspense fallback={null}>
           <Walk offscreen={post} />
         </Suspense>
-        {post && <Post quality={quality} bare={bare} />}
+        {post && <Post quality={quality} bare={bare} lean={lean} />}
         <ShareCamera />
         <ScanPitch />
       </Canvas>

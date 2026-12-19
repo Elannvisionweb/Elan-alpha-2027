@@ -13,6 +13,7 @@ import { roofCanvas, signTexture, wallCanvas } from './tentArt'
 import { LANDING_R } from './layout'
 import { CAM_START_Z, rakeY, show, TENT_R } from './state'
 import { BitmapTextureLoader } from '../bitmapTexture'
+import { aniso } from '../../lib/device'
 
 /** a role as a linear colour scaled so its brightest channel is k (bulbs are drawn hot, untonemapped) */
 function hot(hex: string, k: number) {
@@ -256,7 +257,7 @@ export function BigTop({ bannerLeft, bannerRight, rich = true, banners = true }:
     for (const t of velvet) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping
       t.repeat.set(30, 8)
-      t.anisotropy = 8
+      t.anisotropy = aniso(8)
     }
     // the velvet's sheen (a physical material) is the costliest surface in the tent: only where the GPU has room
     const drapeMat = windy(

@@ -10,6 +10,7 @@ import { STAGE_TOP } from './Stage'
 import { useDisposable } from './useDisposable'
 import { restyled } from './look'
 import { PAL, mix, rgba, shade } from '../lib/palette'
+import { aniso } from '../lib/device'
 
 /** world units per pixel of the signpost artwork */
 const K = 5 / (art.crop[1] - art.parts.board.bbox[1])
@@ -116,7 +117,7 @@ export function Signpost({ image, shadows }: { image: HTMLImageElement | null; s
     if (image) paintBoard(ctx, image)
     const map = new THREE.CanvasTexture(canvas)
     map.colorSpace = THREE.SRGBColorSpace
-    map.anisotropy = 8
+    map.anisotropy = aniso(8)
     const parts = PARTS.map((p) => {
       const mat = new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.8, roughness: 0.5, metalness: 0.12, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.3 })
       const side = new THREE.MeshStandardMaterial({ color: p.side, roughness: 0.45, metalness: 0.5 })

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Quality } from '../../lib/device'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso } from '../../lib/device'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { useScenes } from '../../lib/scenes'
 import { stage } from '../../lib/store'
@@ -168,7 +168,7 @@ function printTexture(kind: 'boot' | 'clown') {
     x.fillRect(rnd() * W, rnd() * H, s, s)
   }
   const t = new THREE.CanvasTexture(c)
-  t.anisotropy = 4
+  t.anisotropy = aniso(4)
   return t
 }
 
@@ -1018,7 +1018,7 @@ function paintSkyline() {
   x.fill()
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 4
+  t.anisotropy = aniso(4)
   return t
 }
 

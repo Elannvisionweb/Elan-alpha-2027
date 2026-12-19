@@ -1,6 +1,6 @@
 import { useFrame, useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
-import { compactUrl } from '../../lib/device'
+import { compactUrl, aniso } from '../../lib/device'
 import { stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
 import { show } from '../show/state'
@@ -95,7 +95,7 @@ export function PrintedCurtains() {
   const map = useLoader(BitmapTextureLoader, curtainsUrl())
   const res = useDisposable(() => {
     map.colorSpace = THREE.SRGBColorSpace
-    map.anisotropy = 8
+    map.anisotropy = aniso(8)
     const geo = new THREE.PlaneGeometry(W, H, FOLDS * 10, 24)
     const shared = { uTime: { value: 0 }, uLight: { value: 1 }, uMap: { value: map } }
     const mats = CURTAIN_SPOTS.map((_, i) =>

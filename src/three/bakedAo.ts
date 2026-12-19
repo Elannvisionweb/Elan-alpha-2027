@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { aniso } from '../lib/device'
 
 /**
  * Helpers for the ambient occlusion baked in Blender (scripts/blender/).
@@ -30,7 +31,7 @@ export function albedoAo<T extends THREE.MeshStandardMaterial>(material: T, ao: 
 export function prepareAo(t: THREE.Texture, flipY: boolean) {
   t.colorSpace = THREE.SRGBColorSpace
   t.flipY = flipY
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   t.needsUpdate = true
   return t
 }

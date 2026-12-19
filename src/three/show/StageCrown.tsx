@@ -7,6 +7,7 @@ import { restyled } from '../look'
 import { PAL, mix, rgbOf, shade } from '../../lib/palette'
 import { show } from './state'
 import { windy } from './wind'
+import { aniso } from '../../lib/device'
 
 const CROWN_R = 3.7
 const LAMPS = 48
@@ -66,7 +67,7 @@ function stripes() {
   x.globalCompositeOperation = 'source-over'
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   return t
 }
 

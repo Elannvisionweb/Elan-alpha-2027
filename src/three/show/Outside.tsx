@@ -3,7 +3,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { compactTextures, compactUrl, prefersReducedMotion } from '../../lib/device'
+import { compactTextures, compactUrl, prefersReducedMotion, aniso } from '../../lib/device'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 import { stage } from '../../lib/store'
 import { bulb } from '../dread'
@@ -454,7 +454,7 @@ function groundTextures() {
   for (const t of [map, rough]) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.repeat.set(6, 10)
-    t.anisotropy = 8
+    t.anisotropy = aniso(8)
   }
   return { map, rough, mean }
 }
@@ -929,7 +929,7 @@ function plazaMaps(maps: THREE.Texture[]) {
       const t = maps[i * PLAZA_KINDS.length + j]
       t.colorSpace = kind === 'albedo' ? THREE.SRGBColorSpace : THREE.NoColorSpace
       t.wrapS = t.wrapT = wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping
-      t.anisotropy = 8
+      t.anisotropy = aniso(8)
       // cached across visits to the page: a new renderer uploads it with these settings either way
       t.needsUpdate = true
       out[`${u}${k}`] = t
@@ -1363,7 +1363,7 @@ function paintBanner(art: HTMLImageElement | null, title: string, sub: string) {
   draw()
   const t = new THREE.CanvasTexture(c)
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 8
+  t.anisotropy = aniso(8)
   // the lettering needs its fonts: paint again once they are in
   document.fonts?.ready.then(() => {
     x.setTransform(1, 0, 0, 1, 0, 0)

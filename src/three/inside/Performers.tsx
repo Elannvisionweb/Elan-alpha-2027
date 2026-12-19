@@ -3,7 +3,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Quality } from '../../lib/device'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso } from '../../lib/device'
 import { useDisposable } from '../useDisposable'
 import { LAYER } from '../show/Zone'
 import { show } from '../show/state'
@@ -332,7 +332,7 @@ export function Performers({ quality }: { quality: Quality }) {
       const src = m.material as THREE.MeshStandardMaterial
       const map = src.map!
       map.colorSpace = THREE.SRGBColorSpace
-      map.anisotropy = 4
+      map.anisotropy = aniso(4)
       const mat = new THREE.ShaderMaterial({ vertexShader: paintVert, fragmentShader: paintFrag, uniforms: { ...shared, uMap: { value: map } }, transparent: true, toneMapped: false })
       mats.push(mat)
       const mesh = new THREE.Mesh(m.geometry, mat)

@@ -2,7 +2,7 @@ import { useFrame, useLoader, useThree } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { PerformerId } from '../../data/pages/show'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso } from '../../lib/device'
 import { smoother } from '../../lib/showTimeline'
 import { PAL, mix } from '../../lib/palette'
 import { actWorlds } from '../look'
@@ -93,7 +93,7 @@ export function Aerialist({ id, index, angle, fine = true, hiRes = true }: Props
     meta.layers.forEach((l, i) => {
       const map = maps[i]
       map.colorSpace = THREE.NoColorSpace
-      map.anisotropy = 8
+      map.anisotropy = aniso(8)
       const [r0, r1, r2, r3] = l.rect
       const w = (r2 - r0) * artW
       const h = (r3 - r1) * H_ART

@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { PAL, mix, rgba, rgbOf, shade } from '../../lib/palette'
 import { drawSuit } from './cardArt'
 import type { Suit } from '../../data/pages/show'
+import { aniso } from '../../lib/device'
 
 /** Seeded random, so every visit gets the same footprints and the same torn tickets. */
 export function mulberry(seed: number) {
@@ -24,7 +25,7 @@ const canvas = (w: number, h = w) => {
 const texture = (c: HTMLCanvasElement, srgb = true, repeat?: [number, number]) => {
   const t = new THREE.CanvasTexture(c)
   if (srgb) t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 16
+  t.anisotropy = aniso(16)
   if (repeat) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.repeat.set(...repeat)
