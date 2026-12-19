@@ -6,7 +6,7 @@ rather than a trace of a pixel image.
     python scripts/build-title-sign.py [path/to/honeystar-regular.ttf]
 
 Output: { aspect, letters: [{ outer, holes, island }] } in sign units: the whole name's height is 1,
-x runs 0..aspect. Letters come in reading order without spaces (E L A N & N V I S I O N), so the
+x runs 0..aspect. Letters come in reading order without spaces (e l a n & n v i s i o n), so the
 ampersand stays letter 4, the one TitleSign hangs from a single chain. A glyph made of more than one
 solid piece (the diamond in O, a spur on E) keeps its main shape in place and adds the rest at the
 end of the list with island: true: they are extruded and lit like any letter but hang from nothing.
@@ -18,7 +18,7 @@ from pathlib import Path
 from fontTools.pens.basePen import BasePen
 from fontTools.ttLib import TTFont
 
-TEXT = 'ELAN & NVISION'
+TEXT = 'elan & nvision'
 FONT = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / 'Downloads/Honey Star font/honeystar-regular.ttf')
 OUT = Path(__file__).resolve().parent.parent / 'src/three/art/title.json'
 TRACKING = 40  # extra space between letters, font units

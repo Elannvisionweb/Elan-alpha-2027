@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { LOOK, restyled } from './look'
-import { PAL, mix, shade } from '../lib/palette'
+import { PAL, mix } from '../lib/palette'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { stage } from '../lib/store'
 import title from './art/title.json'
@@ -48,11 +48,53 @@ const BULB = restyled
     })()
   : new THREE.Color().setRGB(1.7, 0.9, 0.4)
 
-/** the neon edge, linear and over-bright: the palette's signal */
-const NEON = (() => {
-  const c = new THREE.Color(PAL.signal)
-  return c.multiplyScalar(2.6 / Math.max(c.r, c.g, c.b, 1e-4))
-})()
+/**
+ * The sign glows like lit glass letters (the team's reference: warm white-hot letters in a soft amber
+ * halo, no red, no bulbs or outline): self-lit faces over-bright for a near-white core, amber sides,
+ * and a blurred copy of the letters behind them for the halo. All three fade in with the sign's power.
+ */
+const SIGN_GLOW = new THREE.Color('#ffe2a0').multiplyScalar(3.0)
+const SIGN_SIDE = new THREE.Color('#ff9a2a').multiplyScalar(1.4)
+/** the halo's colour and how far it spreads round the letters (sign units) */
+const HALO = '#ff9a1e'
+const HALO_M = 0.9
+
+/**
+ * A soft glow behind letters: their outlines blurred onto a canvas (twice, a wide haze and a tight
+ * rim), in a plane slightly behind the faces, added to whatever is behind. Built once.
+ */
+function haloTexture(letters: (typeof title.letters)[number][], x0: number, x1: number, y0: number, y1: number, ox: number, oy: number) {
+  const PX = 64 // canvas pixels per sign unit
+  const c = document.createElement('canvas')
+  c.width = Math.ceil((x1 - x0) * PX)
+  c.height = Math.ceil((y1 - y0) * PX)
+  const g = c.getContext('2d')!
+  const path = new Path2D()
+  for (const l of letters) {
+    for (const ring of [l.outer, ...l.holes]) {
+      ring.forEach(([x, y], i) => {
+        const px = (x * SIZE - WIDTH / 2 - ox - x0) * PX
+        const py = (y1 - (y * SIZE - oy)) * PX
+        if (i) path.lineTo(px, py)
+        else path.moveTo(px, py)
+      })
+      path.closePath()
+    }
+  }
+  // draw only the shadow: the shapes sit far off-canvas, their blurred shadow lands in place
+  const OFF = c.width + 200
+  g.translate(-OFF, 0)
+  g.shadowOffsetX = OFF
+  g.shadowColor = HALO
+  for (const [blur, alpha] of [[PX * 0.7, 0.9], [PX * 0.22, 1]] as const) {
+    g.shadowBlur = blur
+    g.globalAlpha = alpha
+    g.fill(path, 'evenodd')
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  return t
+}
 
 /** A letter of the fest's lettering, Honey Star (outlines from scripts/build-title-sign.py), in sign space. */
 function letterShape(l: (typeof title.letters)[number], ox = 0, oy = 0) {
@@ -107,8 +149,27 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
     const looseGeo = extrude(loose)
     const grime = fibreNoise(256, 91)
     grime.repeat.set(2, 2)
-    const face = new THREE.MeshStandardMaterial({ color: LOOK.titleFace[0], roughness: 0.95, metalness: 0, envMapIntensity: 0, bumpMap: grime, bumpScale: 0.4, emissive: LOOK.titleFace[1], emissiveIntensity: LOOK.titleFace[2] })
-    const side = new THREE.MeshStandardMaterial({ color: restyled ? shade(PAL.canvasA, 0.5) : '#42060c', roughness: 0.45, metalness: 0.35 })
+    // restyled, the letters are lit from within: self-lit and over-bright so the bloom gives them a
+    // white-hot core and an amber halo, whatever light falls on them (tone mapping would cap a lit face)
+    const face = restyled
+      ? new THREE.MeshBasicMaterial({ color: SIGN_GLOW.clone(), toneMapped: false })
+      : new THREE.MeshStandardMaterial({ color: LOOK.titleFace[0], roughness: 0.95, metalness: 0, envMapIntensity: 0, bumpMap: grime, bumpScale: 0.4, emissive: LOOK.titleFace[1], emissiveIntensity: LOOK.titleFace[2] })
+    const side = restyled
+      ? new THREE.MeshBasicMaterial({ color: SIGN_SIDE.clone(), toneMapped: false })
+      : new THREE.MeshStandardMaterial({ color: '#42060c', roughness: 0.45, metalness: 0.35 })
+    // the halo planes: the steady letters, and the swinging ampersand round its own pivot
+    const haloOf = (letters: (typeof title.letters)[number][], ox: number, oy: number) => {
+      const xs = letters.flatMap((l) => l.outer.map((p) => p[0] * SIZE - WIDTH / 2 - ox))
+      const ys = letters.flatMap((l) => l.outer.map((p) => p[1] * SIZE - oy))
+      const [x0, x1, y0, y1] = [Math.min(...xs) - HALO_M, Math.max(...xs) + HALO_M, Math.min(...ys) - HALO_M, Math.max(...ys) + HALO_M]
+      const map = haloTexture(letters, x0, x1, y0, y1, ox, oy)
+      const geo = new THREE.PlaneGeometry(x1 - x0, y1 - y0).translate((x0 + x1) / 2, (y0 + y1) / 2, -DEPTH / 2 - 0.04)
+      // over 1 so the halo reads strong round the letters, as in the reference
+      const mat = new THREE.MeshBasicMaterial({ map, color: new THREE.Color(1.9, 1.9, 1.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false })
+      return { geo, mat, map }
+    }
+    const haloSteady = restyled ? haloOf(title.letters.filter((_, i) => i !== BROKEN), 0, 0) : null
+    const haloLoose = restyled ? haloOf([amp], pivot.x, pivot.y) : null
     const iron = new THREE.MeshStandardMaterial({ color: restyled ? mix(PAL.surface, PAL.metal, 0.15) : '#17110f', roughness: 0.55, metalness: 0.8 })
     const bulbGeo = new THREE.SphereGeometry(0.034, 10, 8)
     const bulbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false })
@@ -145,8 +206,10 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
       parts.forEach((p) => p.dispose())
       return g
     }
-    const neonSteady = restyled ? neonOf(steady) : null
-    const neonLoose = restyled ? neonOf([loose]) : null
+    // no neon outline any more: the letters glow solid, with a halo (the team's reference)
+    const neonSteady = null as THREE.BufferGeometry | null
+    const neonLoose = null as THREE.BufferGeometry | null
+    void neonOf
     const neonMat = new THREE.MeshBasicMaterial({ color: '#000000', toneMapped: false, fog: false })
     // the gateway: two posts and the crossbar the chains hang from
     const post = new THREE.CylinderGeometry(0.14, 0.18, BAR_Y - POST_FOOT + 0.4, 10)
@@ -172,6 +235,8 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
       looseRod,
       neonSteady,
       neonLoose,
+      haloSteady,
+      haloLoose,
       neonMat,
       post,
       bar,
@@ -219,7 +284,13 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
     }
     light(steadyBulbs.current, res.steadyPts.length, 500, false)
     light(looseBulbs.current, res.loosePts.length, 900, true)
-    if (restyled) res.neonMat.color.copy(NEON).multiplyScalar(power * (0.82 + 0.18 * flicker(3, t)))
+    if (restyled) {
+      const hum = power * (0.9 + 0.1 * flicker(3, t))
+      ;(res.face as THREE.MeshBasicMaterial).color.copy(SIGN_GLOW).multiplyScalar(0.08 + 0.92 * hum)
+      ;(res.side as THREE.MeshBasicMaterial).color.copy(SIGN_SIDE).multiplyScalar(0.1 + 0.9 * hum)
+      if (res.haloSteady) res.haloSteady.mat.opacity = hum
+      if (res.haloLoose) res.haloLoose.mat.opacity = hum * (0.85 + 0.15 * flicker(9, t))
+    }
   })
 
   const chainLen = restyled ? BAR_Y - TRUSS_Y : 11.6 - (HOME.y + TRUSS_Y)
@@ -235,11 +306,13 @@ export function TitleSign({ shadows }: { shadows: boolean }) {
       />
       <mesh geometry={res.rodGeo} material={res.iron} />
       <mesh geometry={res.steadyGeo} material={[res.face, res.side]} />
-      <instancedMesh ref={steadyBulbs} args={[res.bulbGeo, res.bulbMat, res.steadyPts.length]} frustumCulled={false} />
+      {res.haloSteady && <mesh geometry={res.haloSteady.geo} material={res.haloSteady.mat} renderOrder={2} />}
+      {!restyled && <instancedMesh ref={steadyBulbs} args={[res.bulbGeo, res.bulbMat, res.steadyPts.length]} frustumCulled={false} />}
       <mesh geometry={res.looseRod} material={res.iron} position={[res.pivot.x, (TRUSS_Y + SIZE) / 2, 0]} />
       <group ref={loose} position={[res.pivot.x, res.pivot.y, 0]}>
         <mesh geometry={res.looseGeo} material={[res.face, res.side]} />
-        <instancedMesh ref={looseBulbs} args={[res.bulbGeo, res.bulbMat, res.loosePts.length]} frustumCulled={false} />
+        {res.haloLoose && <mesh geometry={res.haloLoose.geo} material={res.haloLoose.mat} renderOrder={2} />}
+        {!restyled && <instancedMesh ref={looseBulbs} args={[res.bulbGeo, res.bulbMat, res.loosePts.length]} frustumCulled={false} />}
         {res.neonLoose && <mesh geometry={res.neonLoose} material={res.neonMat} />}
       </group>
       {res.neonSteady && <mesh geometry={res.neonSteady} material={res.neonMat} />}
