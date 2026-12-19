@@ -3,7 +3,6 @@ import DarkRoom from '../components/DarkRoom'
 import Programme from '../components/Programme'
 import Story, { Note } from '../components/Story'
 import TicketDialog from '../components/TicketDialog'
-import Watcher from '../components/Watcher'
 import { ScrollTrigger } from '../lib/motion'
 
 /**
@@ -20,7 +19,6 @@ export default function HomeBelow() {
   return (
     <>
       <Story />
-      <Watcher />
       <DarkRoom />
       <Note />
       <Programme />
