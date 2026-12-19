@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { Quality } from '../../lib/device'
-import { prefersReducedMotion } from '../../lib/device'
+import { prefersReducedMotion, aniso, detectQuality } from '../../lib/device'
 import { PAL, mix } from '../../lib/palette'
 import { stage } from '../../lib/store'
 import { GROUND_Y, OUT_Z, show } from './state'
@@ -28,7 +28,9 @@ useGLTF.preload(URL)
 onEvictLanding(() => useGLTF.clear(URL))
 
 const MOON = new THREE.Vector3(355, 184, -411).sub(new THREE.Vector3(0, GROUND_Y + 2, OUT_Z)).normalize()
-const N_PTS = 8
+/** the bulb clusters that light the props, per pixel: on the low tier only the four biggest (the rides' crowns and
+ *  the busiest poles), half the loop on ~220k triangles of double-sided props */
+const N_PTS = detectQuality() === 'low' ? 4 : 8
 
 /**
  * Where each ride stands (world x, z), with its base and its ring of barricades. Seen from the landing camera
@@ -217,7 +219,7 @@ export function RoadProps({ quality }: { quality: Quality }) {
         } else {
           const map = src.map
           if (map) {
-            map.anisotropy = 16
+            map.anisotropy = aniso(16)
             // nearest-filtering a 256px atlas turns close-ups into big blocks; filter it smoothly
             map.magFilter = THREE.LinearFilter
             map.minFilter = THREE.LinearMipmapLinearFilter

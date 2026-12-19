@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { detectQuality, prefersReducedMotion } from '../lib/device'
+import { detectQuality, prefersReducedMotion, aniso } from '../lib/device'
 import { BOARD_Y, TICKER, type Board, type Slide } from './boards'
 import { useExplore, walk } from './store'
 
@@ -17,7 +17,9 @@ const S = 1.15
 const SCREEN_W = 960
 const SCREEN_H = 540
 /** the canvas is drawn at this multiple of its layout size so the words stay sharp up close */
-const SS = detectQuality() === 'high' ? 1.4 : 1
+// (low: 720x405, a little over half the pixels to paint and upload each repaint; the lettering is sized for 960 and
+// stays readable at the distances a phone or a weak laptop shows it from)
+const SS = { high: 1.4, medium: 1, low: 0.75 }[detectQuality()]
 /** the hologram's size and height above the ground, in the kiosk's own units */
 const PANEL_W = 4.3
 const PANEL_H = PANEL_W * (SCREEN_H / SCREEN_W)
@@ -282,7 +284,7 @@ function paintPlate(text: string) {
   c.height = 122
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
-  tex.anisotropy = 8
+  tex.anisotropy = aniso(8)
   const paint = () => {
     const g = c.getContext('2d')!
     g.fillStyle = '#3a0c18'
@@ -317,7 +319,7 @@ export function Kiosk({ board }: { board: Board }) {
     canvas.height = Math.round(SCREEN_H * SS)
     const tex = new THREE.CanvasTexture(canvas)
     tex.colorSpace = THREE.SRGBColorSpace
-    tex.anisotropy = 8
+    tex.anisotropy = aniso(8)
     return { canvas, tex, g: canvas.getContext('2d')!, slide: -1, lastPaint: -1, glitchAt: 0, turn: 0 }
   }, [])
   const plate = useMemo(() => paintPlate(board.sign), [board])

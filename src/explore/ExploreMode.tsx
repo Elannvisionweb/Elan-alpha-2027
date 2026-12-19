@@ -15,6 +15,7 @@ if (import.meta.env.DEV) (window as unknown as { __walk: typeof walk }).__walk =
 import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T, TURN_RATE_RUN, BRAKE, buildSolidAsync, CAM_HI, GROUND, SOLID, OBSTACLES, PLAYER_R, PLAYER_SCALE, resolve, RUN_SPEED, RUN_STRIDE, SPRINT_SPEED, solidAt, solidNear, START, TURN_RATE, WALK_SPEED, WALK_STRIDE } from './world'
 import { onEvictLanding } from '../lib/evict'
 import { useScenes } from '../lib/scenes'
+import { aniso } from '../lib/device'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -478,7 +479,7 @@ function dressPlayer(scene: THREE.Object3D) {
     mat.envMapIntensity = 1.35
     // the midway is dark: lift the painted colour a little so he reads against the night
     // sharper painting at the glancing angles a third-person camera sees
-    for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap]) if (t) t.anisotropy = 16
+    for (const t of [mat.map, mat.normalMap, mat.roughnessMap, mat.metalnessMap, mat.aoMap]) if (t) t.anisotropy = aniso(16)
     // the costume now carries its own roughness and occlusion, so silk, leather and braid no longer all
     // shade as one plastic: the flat emissive lift that used to stand in for that can come back down
     mat.aoMapIntensity = 0.85

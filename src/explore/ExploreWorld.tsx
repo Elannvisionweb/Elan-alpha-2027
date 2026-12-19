@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { BitmapTextureLoader } from '../three/bitmapTexture'
 import { TENT_R } from '../three/show/state'
 import { BOUNDS, GROUND } from './world'
+import { aniso, detectQuality } from '../lib/device'
 
 /*
  * What keeps the walkable carnival from looking like an island. The landing's avenue is a 110 m strip of dirt
@@ -15,6 +16,8 @@ import { BOUNDS, GROUND } from './world'
 /** the fence stands this far outside BOUNDS so the walker's body never clips a post */
 const FENCE_PAD = 1.6
 const POST_GAP = 3.2
+/** the tier with shadows and the GPU for physically based surfaces everywhere */
+const rich = detectQuality() === 'high'
 
 /**
  * The yard's pavers: running-bond slabs, each a slightly different dark, a faint grain, the texel edges softened. Baked
@@ -26,7 +29,7 @@ function yardTexture() {
   const t = new BitmapTextureLoader().load('/assets/explore-yard.webp')
   t.wrapS = t.wrapT = THREE.RepeatWrapping
   t.colorSpace = THREE.SRGBColorSpace
-  t.anisotropy = 16
+  t.anisotropy = aniso(16)
   t.generateMipmaps = true
   t.minFilter = THREE.LinearMipmapLinearFilter
   return t
@@ -87,7 +90,11 @@ function Yard() {
     for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 3.6, pos.getZ(i) / 3.6)
     const tex = yardTexture()
     // far from the avenue's bulbs nothing lights the yard, so it carries a faint light of its own: dim pavers, never black
-    const yardMat = new THREE.MeshStandardMaterial({ map: tex, color: '#6a6475', emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 1.7, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    // high: the physically based paving; the other tiers have no shadows to receive and the yard reads by its own
+    // glow, so a Lambert surface (no specular per light) carries the same colour for far less per pixel on the
+    // walk's widest surface
+    const yardOpts = { map: tex, color: '#6a6475', emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 1.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }
+    const yardMat = rich ? new THREE.MeshStandardMaterial({ ...yardOpts, roughness: 0.92, metalness: 0 }) : new THREE.MeshLambertMaterial(yardOpts)
     return { yard, yardMat, tex }
   }, [])
   useEffect(
@@ -98,7 +105,7 @@ function Yard() {
     },
     [res],
   )
-  return <mesh geometry={res.yard} material={res.yardMat} position={[0, -0.02, 0]} receiveShadow />
+  return <mesh geometry={res.yard} material={res.yardMat} position={[0, -0.02, 0]} receiveShadow={rich} />
 }
 
 function Fence() {
@@ -145,7 +152,9 @@ function Fence() {
         }
       }
     }
-    const iron = new THREE.MeshStandardMaterial({ color: '#2b2233', roughness: 0.5, metalness: 0.6, emissive: '#5a4670', emissiveIntensity: 0.7 })
+    const iron = rich
+      ? new THREE.MeshStandardMaterial({ color: '#2b2233', roughness: 0.5, metalness: 0.6, emissive: '#5a4670', emissiveIntensity: 0.7 })
+      : new THREE.MeshLambertMaterial({ color: '#1d1724', emissive: '#5a4670', emissiveIntensity: 0.7 })
     const lampMat = new THREE.MeshBasicMaterial({ color: '#ffcf86', toneMapped: false })
     const parts: [THREE.BufferGeometry, THREE.Material, THREE.Matrix4[]][] = [
       [new THREE.CylinderGeometry(0.1, 0.13, 2.5, 7), iron, posts],
