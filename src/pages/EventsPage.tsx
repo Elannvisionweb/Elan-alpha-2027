@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import BoothHero from '../components/page/BoothHero'
 import { Tba } from '../components/page/Ornament'
 import PageBody from '../components/page/PageBody'
@@ -6,6 +6,7 @@ import { fest } from '../data/fest'
 import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import { predecode } from '../lib/predecode'
 import { Link } from '../lib/router'
 import './events.css'
 
@@ -24,16 +25,21 @@ const STOCK = ['paper', 'blood', 'paper']
  */
 export default function EventsPage() {
   const root = useRef<HTMLDivElement>(null)
+  // the bills' artwork is decoded while the visitor reads the title, not mid-reveal
+  useEffect(() => predecode([...eventKinds.map((k) => k.art.src), ...headliners.map((h) => h.art)]), [])
   useGSAP(
     () => {
       if (prefersReducedMotion()) return
       const q = gsap.utils.selector(root)
-      // bills slap onto the boards one after another
+      // bills slap onto the boards one after another. Each bill (torn clip, drop shadow, blended
+      // art) is costly to draw the first time, so it waits at 1% opacity rather than hidden: the
+      // browser draws it as it nears the screen, before the slap, and the slap only fades and
+      // moves what is already drawn (hidden, every bill was first drawn mid-tween: 100 ms frames).
+      // No scale: a scaling bill is re-drawn at every step.
       q('.hoarding').forEach((wall) =>
         gsap.from(wall.querySelectorAll('.hbill'), {
-          scale: 1.08,
-          y: -16,
-          autoAlpha: 0,
+          y: -22,
+          opacity: 0.01,
           duration: 0.7,
           ease: 'power3.out',
           stagger: 0.12,
@@ -92,7 +98,7 @@ export default function EventsPage() {
                 <li key={k.id} className={`hbill hbill--${STOCK[i % STOCK.length]} ekind ekind--${k.id}`}>
                   <article className="hbill__sheet" aria-labelledby={`kind-${k.id}`}>
                     <figure className="hbill__art" aria-hidden>
-                      <img src={k.art.src} alt="" width={k.art.w} height={k.art.h} loading="lazy" />
+                      <img src={k.art.src} alt="" width={k.art.w} height={k.art.h} decoding="async" fetchPriority="low" />
                     </figure>
                     <h2 id={`kind-${k.id}`} className="hbill__title">
                       {k.title}
@@ -126,7 +132,7 @@ export default function EventsPage() {
               {headliners.map((h) => (
                 <li key={h.id} className="hbill hbill--veiled">
                   <article className="hbill__sheet" aria-label={`${h.slot}, ${h.night}: ${h.confirmed && h.name ? h.name : 'to be unveiled'}`}>
-                    <img className="hbill__under" src={h.art} alt="" loading="lazy" />
+                    <img className="hbill__under" src={h.art} alt="" decoding="async" fetchPriority="low" />
                     <span className="hbill__paper" aria-hidden />
                     <p className="hbill__kicker">{h.slot}</p>
                     <p className="hbill__name">{h.confirmed && h.name ? h.name : 'To Be Unveiled'}</p>

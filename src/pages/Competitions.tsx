@@ -10,8 +10,9 @@ import CompetitionFilters from './competitions/CompetitionFilters'
 import CompetitionGrid, { type GridApi } from './competitions/CompetitionGrid'
 import CompetitionHero from './competitions/CompetitionHero'
 import CompetitionStory from './competitions/CompetitionStory'
-import { getStage, matches, NO_FILTER, readArena, readUrl, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
+import { arenaStages, getStage, matches, NO_FILTER, readArena, readUrl, stages, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
 import { magnetic, MQ, reducedMotion } from './competitions/motion'
+import { predecode } from '../lib/predecode'
 import '../components/page/page.css'
 import './competitions.css'
 
@@ -53,6 +54,18 @@ export default function Competitions() {
   useEffect(() => {
     filterNow.current = filter
   }, [filter])
+
+  // the covers and card photos below the fold are decoded one by one while the visitor is
+  // still at the top, in the order they come up, so no reveal waits on a burst of decodes
+  useEffect(
+    () =>
+      predecode([
+        ...arenaStages.map((s) => s.image?.src),
+        ...stages.map((s) => s.image?.src),
+        ...competitions.map((c) => c.image?.src),
+      ].filter((u): u is string => !!u)),
+    [],
+  )
 
   const shownIds = useMemo(() => competitions.filter((c) => matches(c, filter)).map((c) => c.id), [filter])
   const stage = getStage(filter.stage === 'all' ? null : filter.stage)

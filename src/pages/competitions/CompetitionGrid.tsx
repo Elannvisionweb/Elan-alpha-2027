@@ -55,11 +55,14 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
     reveal() {
       if (reducedMotion()) return
       const els = cards().filter((c) => c.offsetParent)
-      gsap.fromTo(els, { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.07, clearProps: 'transform,opacity' })
+      // compositor-only: each card rises on its own layer, and its photo slides up inside the
+      // frame (the frame clips it) instead of animating clip-path, which repaints every frame
+      gsap.set(els, { willChange: 'transform, opacity' })
+      gsap.fromTo(els, { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: 0.07, clearProps: 'transform,opacity,willChange' })
       gsap.fromTo(
-        els.map((c) => c.querySelector('.ccard__visual')),
-        { clipPath: 'inset(100% 0% 0% 0%)' },
-        { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.1, ease: 'power3.inOut', stagger: 0.07, clearProps: 'clipPath' },
+        els.map((c) => c.querySelector('.ccard__img .poster')).filter(Boolean),
+        { yPercent: 100 },
+        { yPercent: 0, duration: 1.1, ease: 'power3.inOut', stagger: 0.07, clearProps: 'transform' },
       )
     },
   }))
@@ -165,7 +168,9 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
               // desktop: from a pile at the left of the row; phone swipe rows: from the right edge
               const g = grid.getBoundingClientRect()
               const pileX = grid.scrollWidth > grid.clientWidth + 4 ? g.right - 60 : g.left + 40
-              const tl = gsap.timeline({ defaults: { ease: 'expo.out' } })
+              // the cards fly on their own layers and are released when they land
+              gsap.set(els, { willChange: 'transform, opacity' })
+              const tl = gsap.timeline({ defaults: { ease: 'expo.out' }, onComplete: () => gsap.set(els, { willChange: 'auto' }) })
               els.forEach((c, i) => {
                 const r = c.getBoundingClientRect()
                 tl.from(
