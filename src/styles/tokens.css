@@ -184,7 +184,9 @@
   --f-gothic: 'Honey Star', 'Pirata One', 'Georgia', serif; /* the design's own lettering */
   --f-ticket: 'Rye', 'Georgia', serif; /* ticket-stub details only */
   --f-editorial: 'Cormorant Garamond', 'Georgia', serif;
-  --f-script: var(--f-body); /* the old cursive (Pinyon Script) lines now read in the body sans, at their own sizes */
+  /* the accent lines (taglines, asides, 'but the show never ends'): a high-contrast theatrical serif, upright and
+     never cursive, in the Victorian voice of the Honey Star titles. Set at 600 with a matched x-height (base.css) */
+  --f-script: 'Cormorant Garamond', 'Georgia', serif;
   --f-eerie: 'Creepster', 'Impact', sans-serif;
   --f-body: 'DM Sans Variable', system-ui, sans-serif;
 

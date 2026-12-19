@@ -187,6 +187,24 @@ html[data-stage-active='1'] .grain {
   font-family: var(--f-script);
   font-weight: 400;
 }
+/* every accent line, whichever page draws it: Cormorant at 600 (thin hairlines vanish in red on the dark), and its
+   small x-height matched to the sans these lines were sized for, so no page's layout shifts */
+.script,
+.dark__scrawl.f-script,
+.playbill__tag,
+.explore-panel__script,
+.cthero__script,
+.cteam__tagline,
+.ctdeck__head p,
+.hbill__night,
+.lbox__script,
+.whero__script {
+  font-family: var(--f-script);
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.01em;
+  font-size-adjust: 0.46;
+}
 .eerie {
   font-family: var(--f-eerie);
   font-weight: 400;
