@@ -298,7 +298,7 @@ function Table() {
         .timeline({ delay: isFirst ? 0 : 0.05, onComplete: settled })
         .to(cards, { x: 0, y: 0, rotate: 0, scale: 1, autoAlpha: 1, duration: 0.75, ease: 'expo.out', stagger: 0.12 }, 0)
         .to(flips, { rotationY: 0, duration: 0.8, ease: 'back.out(1.3)', stagger: 0.12 }, 0.25)
-      gsap.from(ul.parentElement!.querySelectorAll('.cteam__line'), { y: 16, autoAlpha: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 })
+      gsap.from(ul.closest('.cteam__table')!.querySelectorAll('.cteam__line'), { y: 16, autoAlpha: 0, duration: 0.6, ease: 'expo.out', stagger: 0.05 })
     })
     return () => {
       cancelled = true
@@ -333,7 +333,9 @@ function Table() {
         <h3 className="cteam__name cteam__line">{d.name}</h3>
         <p className="cteam__tagline cteam__line">{d.tagline}</p>
         <p className="cteam__desc cteam__line">{d.description}</p>
-        <div className="cteam__felt">
+      </div>
+      {/* the felt sits beside the domain boards, level with them, on wide screens */}
+      <div className="cteam__felt">
           <div className="cteam__deck" ref={deck} aria-hidden>
             <i />
             <i />
@@ -353,7 +355,6 @@ function Table() {
               </li>
             )}
           </ul>
-        </div>
       </div>
     </div>
   )

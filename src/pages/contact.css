@@ -418,11 +418,19 @@
 .cteam__table {
   display: grid;
   grid-template-columns: minmax(260px, 360px) minmax(0, 1fr);
-  gap: clamp(28px, 4vw, 64px);
+  /* the domain's name and words across the top; below, the boards and the cards side by side */
+  grid-template-areas:
+    'panel panel'
+    'tabs felt';
+  gap: clamp(20px, 2.4vw, 36px) clamp(28px, 4vw, 64px);
   align-items: start;
+}
+.cteam__panel {
+  grid-area: panel;
 }
 /* the domain boards */
 .cteam__tabs {
+  grid-area: tabs;
   position: sticky;
   top: 96px;
   display: grid;
@@ -494,8 +502,9 @@
 }
 /* the felt the hand is dealt onto */
 .cteam__felt {
+  grid-area: felt;
+  align-self: center;
   position: relative;
-  margin-top: clamp(24px, 3vw, 40px);
   padding: clamp(24px, 3vw, 44px) clamp(12px, 2vw, 28px) clamp(30px, 3vw, 48px);
   border-radius: 24px;
   background: radial-gradient(70% 70% at 50% 55%, color-mix(in srgb, #6c2bd9 30%, transparent), transparent 75%);
@@ -526,7 +535,7 @@
   translate: 6px -6px;
 }
 .cteam__hand {
-  --cw-hand: clamp(160px, 15vw, 240px);
+  --cw-hand: clamp(190px, 17vw, 275px);
   display: flex;
   justify-content: center;
   align-items: flex-end;
@@ -709,6 +718,10 @@
   }
   .cteam__table {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'tabs'
+      'panel'
+      'felt';
   }
   /* the boards become a row you swipe along */
   .cteam__tabs {
