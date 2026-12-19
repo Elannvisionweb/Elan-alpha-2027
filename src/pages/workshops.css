@@ -869,6 +869,40 @@
   color: var(--text-dim);
 }
 
+/* ───────────── two workshops at once ─────────────
+   On a wide screen the exhibits hang in pairs: each one a column (its poster on the rail, its particulars
+   under it), two side by side, so the next workshop is in view without scrolling past the last one. */
+@media (min-width: 1024px) {
+  .wlist {
+    --wpair-gap: clamp(28px, 3.4vw, 56px);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--wpair-gap);
+    row-gap: clamp(70px, 8vw, 120px);
+    align-items: start;
+  }
+  .wex,
+  .wex.is-flip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(26px, 2.6vw, 40px);
+  }
+  .wex.is-flip .wex__hang {
+    order: 0;
+  }
+  .wex__hang {
+    width: min(64%, 360px);
+    justify-self: center;
+  }
+  .wex__title {
+    font-size: clamp(1.6rem, 1.05rem + 1.15vw, 2.4rem);
+  }
+  /* an odd one out hangs centred under the last pair */
+  .wex:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: calc(50% - var(--wpair-gap) / 2);
+  }
+}
+
 /* ───────────── narrow screens ───────────── */
 @media (max-width: 1023px) {
   .whero__grid,
