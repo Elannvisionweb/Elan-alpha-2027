@@ -58,7 +58,7 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: #fff;
   transition: color var(--d-micro);
 }
 .nav__links a::after {
@@ -74,7 +74,7 @@
   transition: transform 0.4s var(--ease-out), background var(--d-micro);
 }
 .nav__links a[aria-current] {
-  color: var(--bone);
+  color: #fff;
 }
 .nav__links a:hover {
   color: var(--absinthe);

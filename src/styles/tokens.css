@@ -17,10 +17,12 @@
  * styles keep working.
  */
 /* Honey Star: the fest's lettering (the Register ticket, the brochures). Headings, the nav and highlights only;
-   it has no rupee sign, so a ₹ falls through to Pirata One */
+   it has no rupee sign, so a ₹ falls through to Pirata One. This copy draws every capital with the font's
+   lowercase letter (its gentler small-capital forms), so headings read in those wherever they are typed or
+   forced upper-case; the text itself is unchanged for copying and screen readers */
 @font-face {
   font-family: 'Honey Star';
-  src: url('/fonts/honey-star.woff2') format('woff2');
+  src: url('/fonts/honey-star-lower.woff2') format('woff2');
   font-display: swap;
 }
 /* Pirata One's zero has an inner stroke and reads as an 8 ("Jan 10" as "Jan 18"), so digits come from this */
