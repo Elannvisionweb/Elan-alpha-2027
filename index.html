@@ -14,23 +14,9 @@
     <style>
       /* paint the theatre black before any JS arrives */
       html, body { background: #040306; margin: 0; }
-      /* shown before any JavaScript arrives: the loader's own backdrop and spot, so it hands over invisibly */
+      /* shown before any JavaScript arrives: the loader's own red card (loader.css), so it hands over invisibly */
       #boot { position: fixed; inset: 0; z-index: 799; overflow: hidden;
-        background: radial-gradient(ellipse 55% 70% at 50% 40%, rgb(40 20 60 / 0.42), transparent 70%),
-          radial-gradient(ellipse at 50% 120%, rgb(60 6 16 / 0.45), transparent 60%), #040306; }
-      #boot::before { content: ''; position: absolute; top: -12vh; left: 50%; width: min(120vw, 1100px); height: 120vh;
-        transform: translateX(-50%); mix-blend-mode: screen; opacity: 0; animation: boot-spot 1.6s ease-out 0.2s forwards;
-        background: conic-gradient(from 180deg at 50% 0%, transparent 161deg, rgb(205 218 255 / 0.12) 169deg, rgb(205 218 255 / 0.24) 180deg, rgb(205 218 255 / 0.12) 191deg, transparent 199deg);
-        -webkit-mask: linear-gradient(#000 0 55%, transparent 95%); mask: linear-gradient(#000 0 55%, transparent 95%); }
-      @keyframes boot-spot { to { opacity: 1; } }
-      /* the poster's silhouette, so the very first frame already shows the admission before any JS */
-      #boot::after { content: ''; position: absolute; left: 50%; top: 50%; width: min(78vw, 46svh, 400px); aspect-ratio: 2 / 3;
-        transform: translate(-50%, -50%); border-radius: 6px; box-shadow: 0 40px 60px rgb(0 0 0 / 0.75), inset 0 0 0 1px rgb(110 90 52 / 0.55);
-        background: radial-gradient(circle, rgb(255 240 220 / 0.5) 0 2px, transparent 3px) left 2% top 0 / 12px 7.4% repeat-y,
-          radial-gradient(circle, rgb(255 240 220 / 0.5) 0 2px, transparent 3px) right 2% top 0 / 12px 7.4% repeat-y,
-          radial-gradient(circle, rgb(255 240 220 / 0.5) 0 2px, transparent 3px) left 0 top 1.4% / 11% 12px repeat-x,
-          radial-gradient(circle, rgb(255 240 220 / 0.5) 0 2px, transparent 3px) left 0 bottom 1.4% / 11% 12px repeat-x,
-          radial-gradient(ellipse 70% 55% at 50% 42%, rgb(60 18 40 / 0.9), transparent 75%), linear-gradient(#140b1c, #0a0610); }
+        background: radial-gradient(ellipse 85% 70% at 50% 28%, #74100f, #560a0f 58%, #32050c 100%), #32050c; }
     </style>
   </head>
   <body>

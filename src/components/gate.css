@@ -1,157 +1,52 @@
-/* The gate: the loader's poster dims behind the booth's cracked glass, and a ticket is slid under it. */
+/* The gate: once everything is in, an Enter button comes up under the rule. Pressing it (or waiting) takes the
+   visitor in (Loader.tsx: tear). Positioned under the meter without moving it. */
 .gate {
   position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  align-content: end;
-  gap: 18px;
-  padding-bottom: clamp(36px, 10vh, 110px);
-  pointer-events: none;
-  z-index: 5;
-}
-.gate__glass {
-  position: absolute;
-  inset: 8% 14% 34%;
-  border: 1px solid color-mix(in srgb, var(--p-fill) 12%, transparent);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--p-fill) 7%, transparent), transparent 38%, color-mix(in srgb, var(--p-fill) 4%, transparent) 62%, transparent);
-  box-shadow: inset 0 0 120px rgb(0 0 0 / 0.7);
-  animation: gate-glass 0.9s ease-out both;
-}
-.gate__glass svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.gate__glass path {
-  fill: none;
-  stroke: color-mix(in srgb, var(--p-text) 42%, transparent);
-  stroke-width: 0.8;
-  vector-effect: non-scaling-stroke;
-}
-.gate__lamp {
-  position: absolute;
-  top: -8%;
+  top: 100%;
   left: 50%;
-  width: 46%;
-  height: 70%;
-  translate: -50% 0;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--p-light-halo) 22%, transparent), transparent);
-  animation: gate-lamp 3.1s steps(1) infinite;
-}
-.gate__ticket {
-  position: relative;
-  display: flex;
-  width: min(480px, 86vw);
-  color: var(--p-bg);
-  filter: drop-shadow(0 18px 30px rgb(0 0 0 / 0.7));
-  animation: gate-slide 1.1s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
-  pointer-events: auto;
-}
-.gate__main,
-.gate__stub {
-  background:
-    radial-gradient(circle at 0 50%, transparent 9px, var(--p-text) 10px) left / 51% 100% no-repeat,
-    radial-gradient(circle at 100% 50%, transparent 9px, var(--p-text) 10px) right / 51% 100% no-repeat;
-}
-.gate__main {
-  flex: 1;
-  padding: 18px 24px 16px;
-  border-right: 2px dashed var(--p-metal);
-  text-align: center;
-}
-.gate__admit {
-  margin: 0;
-  font: 1.05rem/1 'Rye', serif;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--p-curtain);
-}
-.gate__name {
-  margin: 8px 0 2px;
-  font: 2rem/1 'Pirata One', serif;
-}
-.gate__night {
-  margin: 0;
-  font: italic 0.95rem/1.3 'Cormorant Garamond', serif;
-}
-.gate__stamp {
-  display: inline-block;
-  margin: 10px 0 0;
-  padding: 3px 10px;
-  border: 2px solid color-mix(in srgb, var(--p-curtain) 80%, var(--p-bg));
-  color: color-mix(in srgb, var(--p-curtain) 80%, var(--p-bg));
-  font: 700 0.72rem/1 'DM Sans Variable', sans-serif;
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  rotate: -5deg;
-  opacity: 0.85;
-  animation: gate-stamp 0.32s ease-in 1.15s both;
-}
-.gate__stub {
-  width: 88px;
   display: grid;
-  place-content: center;
-  text-align: center;
-  font: 0.7rem/1.2 'Rye', serif;
-}
-.gate__stub b {
-  font: 1.35rem/1 'Pirata One', serif;
+  justify-items: center;
+  gap: 12px;
+  margin-top: clamp(18px, 3.4vw, 34px);
+  translate: -50% 0;
 }
 .gate__enter {
-  pointer-events: auto;
-  padding: 10px 34px;
-  border: 1px solid var(--p-text);
-  background: color-mix(in srgb, var(--p-bg) 60%, transparent);
-  color: var(--p-text);
-  font: 0.8rem/1 'DM Sans Variable', sans-serif;
-  letter-spacing: 0.32em;
+  padding: 11px 40px;
+  border: 1px solid color-mix(in srgb, var(--lg-ink) 70%, transparent);
+  background: rgb(40 4 8 / 0.35);
+  color: var(--lg-ink);
+  font: 500 0.78rem/1 'DM Sans Variable', system-ui, sans-serif;
+  letter-spacing: 0.36em;
+  text-indent: 0.36em;
   text-transform: uppercase;
   cursor: pointer;
-  animation: gate-slide 0.8s ease-out 1.4s both;
+  transition: background 0.3s, border-color 0.3s;
+  animation: gate-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
 }
 .gate__enter:hover {
-  border-color: var(--p-interact);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--p-interact) 35%, transparent);
+  border-color: var(--lg-ink);
+  background: rgb(239 217 196 / 0.12);
 }
 .gate__enter:focus-visible {
-  outline: 2px solid var(--p-interact);
-  outline-offset: 4px;
+  outline: 1px solid var(--lg-ink);
+  outline-offset: 5px;
 }
-/* tearing the stub: it rips away, the ticket is taken through the window */
-.gate.is-torn .gate__stub {
-  transform-origin: left center;
-  animation: gate-tear 0.55s cubic-bezier(0.5, 0, 0.8, 0.4) forwards;
+.gate__note {
+  margin: 0;
+  font: italic 0.85rem/1 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--lg-ink) 60%, transparent);
+  animation: gate-rise 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.45s both;
 }
-.gate.is-torn .gate__main {
-  animation: gate-take 0.6s ease-in 0.18s forwards;
-}
-.gate.is-torn .gate__enter,
-.gate.is-torn .gate__glass {
-  transition: opacity 0.4s;
+.gate.is-torn > * {
+  transition: opacity 0.35s, transform 0.35s;
   opacity: 0;
+  transform: translateY(-6px);
 }
-@keyframes gate-slide {
-  from { opacity: 0; transform: translateY(70px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes gate-glass {
-  from { opacity: 0; }
-}
-@keyframes gate-stamp {
-  from { opacity: 0; transform: scale(1.8); }
-}
-@keyframes gate-tear {
-  to { transform: translate(60px, 110px) rotate(28deg); opacity: 0; }
-}
-@keyframes gate-take {
-  to { transform: translateY(-80px) scale(0.9); opacity: 0; }
-}
-@keyframes gate-lamp {
-  0%, 92%, 96% { opacity: 1; }
-  94% { opacity: 0.3; }
+@keyframes gate-rise {
+  from { opacity: 0; transform: translateY(12px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .gate *, .gate { animation: none !important; }
+  .gate * { animation: none !important; }
 }
