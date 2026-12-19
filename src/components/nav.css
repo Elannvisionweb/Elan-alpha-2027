@@ -46,16 +46,16 @@
 }
 .nav__links {
   display: flex;
-  gap: clamp(12px, 1.5vw, 28px);
+  gap: clamp(22px, 2.3vw, 46px);
 }
 .nav__links a {
   position: relative;
   display: inline-block;
   padding: 8px 0;
   font-family: var(--f-display);
-  font-size: clamp(0.92rem, 0.78rem + 0.25vw, 1.08rem);
+  font-size: clamp(1.06rem, 0.8rem + 0.42vw, 1.38rem);
   font-weight: 400;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.07em;
   white-space: nowrap;
   text-transform: uppercase;
   color: #fff;
@@ -219,7 +219,8 @@
   text-shadow: none;
 }
 
-@media (max-width: 1340px) {
+/* below this the links (now set larger, with more air between them) would crowd the logo: the menu takes over */
+@media (max-width: 1399px) {
   .nav > nav,
   .nav__cta {
     display: none;
