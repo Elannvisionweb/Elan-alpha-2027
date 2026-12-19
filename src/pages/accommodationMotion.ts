@@ -43,7 +43,6 @@ export function setupAccommodationMotion(root: HTMLElement) {
 
     hero()
     welcome()
-    picker()
     terms(c.wide)
     pack()
     road()
@@ -87,17 +86,6 @@ export function setupAccommodationMotion(root: HTMLElement) {
       gsap.from(one('.awelcome__kicker', sec), { y: 30, autoAlpha: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: sec, start: 'top 82%', once: true } })
       gsap.from(all('.aperk', sec), { y: 60, rotate: (i) => (i ? 3 : -3), autoAlpha: 0, duration: 1.2, ease: 'expo.out', stagger: 0.12, scrollTrigger: { trigger: one('.awelcome__perks', sec), start: 'top 85%', once: true } })
       gsap.from(all('.adetail', sec), { y: 40, autoAlpha: 0, duration: 1.1, ease: 'expo.out', stagger: 0.08, scrollTrigger: { trigger: one('.adetails', sec), start: 'top 88%', once: true } })
-    }
-
-    /* ───────────── the stay picker is dealt in ───────────── */
-    function picker() {
-      const sec = one('.apick')
-      heads(sec)
-      const go = { trigger: one('.apick__grid', sec), start: 'top 80%', once: true }
-      gsap.from(all('.anight', sec), { y: 70, rotateX: -50, autoAlpha: 0, transformOrigin: '50% 0', duration: 1.3, ease: 'expo.out', stagger: 0.1, scrollTrigger: go })
-      gsap.from(all('.arate', sec), { x: -30, autoAlpha: 0, duration: 1, ease: 'expo.out', stagger: 0.05, delay: 0.3, scrollTrigger: go })
-      // the key tag drops on its ring and swings to rest
-      gsap.from(one('.akey', sec), { y: -120, rotate: 9, autoAlpha: 0, transformOrigin: '50% 0', duration: 1.8, ease: 'elastic.out(1, 0.45)', delay: 0.2, scrollTrigger: go })
     }
 
     /* ───────────── booking terms stack like cards ───────────── */
@@ -177,7 +165,7 @@ export function setupAccommodationMotion(root: HTMLElement) {
 
     /* on a mouse, the key tag and the calling cards lean toward the pointer */
     function tilt() {
-      all('.akey, .acard a, .aperk, .aguide').forEach((el) => {
+      all('.acard a, .aperk, .aguide').forEach((el) => {
         const rx = gsap.quickTo(el, 'rotateX', { duration: 0.6, ease: 'power3' })
         const ry = gsap.quickTo(el, 'rotateY', { duration: 0.6, ease: 'power3' })
         const move = (e: PointerEvent) => {

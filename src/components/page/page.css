@@ -592,9 +592,10 @@
 }
 .faq__item button {
   display: grid;
-  grid-template-columns: 2.4em 1fr 24px;
+  /* the question and the +/- icon (the 01/02 numbers that once led each row are gone) */
+  grid-template-columns: minmax(0, 1fr) 24px;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
   width: 100%;
   min-height: 64px;
   padding-block: 16px;
@@ -604,11 +605,6 @@
 .faq__item button:hover .faq__q {
   color: var(--gaslight);
   text-shadow: var(--glow-gaslight);
-}
-.faq__no {
-  font-size: var(--t-xs);
-  letter-spacing: 0.16em;
-  color: var(--moon);
 }
 .faq__q {
   font-family: var(--f-editorial);
@@ -647,7 +643,7 @@
 }
 .faq__inner {
   overflow: hidden;
-  padding-left: calc(2.4em + 12px);
+  padding-right: 40px;
 }
 .faq__item.is-open .faq__inner {
   padding-bottom: 20px;

@@ -46,41 +46,8 @@ export const details = [
   { label: 'Dates', value: 'Jan 8 – 10, 2027', sub: 'One, two or three nights' },
 ]
 
-/** the three fest nights; a stay is any unbroken run of them */
-export const nights = [
-  { day: 1, date: 'Jan 8', weekday: 'Fri' },
-  { day: 2, date: 'Jan 9', weekday: 'Sat' },
-  { day: 3, date: 'Jan 10', weekday: 'Sun' },
-] as const
-
-export type StayOption = {
-  /** first and last night, 1-based */
-  from: 1 | 2 | 3
-  to: 1 | 2 | 3
-  name: string
-  dates: string
-}
-
-/* Rates are not shown on the site (2026-12-19): they are on the Unstop booking page. */
-
-export const stayOptions: StayOption[] = [
-  { from: 1, to: 1, name: 'Day 1 Stay', dates: 'January 8' },
-  { from: 2, to: 2, name: 'Day 2 Stay', dates: 'January 9' },
-  { from: 3, to: 3, name: 'Day 3 Stay', dates: 'January 10' },
-  { from: 1, to: 2, name: 'Day (1+2) Stay', dates: 'January 8 – 9' },
-  { from: 2, to: 3, name: 'Day (2+3) Stay', dates: 'January 9 – 10' },
-  { from: 1, to: 3, name: 'Day (1+2+3) Stay', dates: 'January 8 – 10' },
-]
-
-export const nightsIn = (o: StayOption) => o.to - o.from + 1
-
-/** which mornings breakfast is included, from the guide's meal plan */
-export function mealsFor(o: StayOption) {
-  const n = nightsIn(o)
-  if (n === 1) return 'On your check-out day.'
-  if (n === 2) return 'The morning after check-in, and on your check-out day.'
-  return 'On Day 2, Day 3 and your check-out day.'
-}
+/* The stay picker and its rates were removed at the team's request (2026-12-19): stays are
+   booked on Unstop, which shows the options and rates. */
 
 export const groupOffer = 'Groups of 5 or more get a lower rate per person. Rates are shown when you book on Unstop.'
 
@@ -196,7 +163,7 @@ export const faqs = [
   { q: 'What are the accommodation dates for Elan & nVision 2027?', a: 'Accommodation is available from January 8th to January 10th, 2027.' },
   { q: 'Where is the accommodation located?', a: 'Accommodation is provided within the IIT Hyderabad campus.' },
   { q: 'What accommodation options are available?', a: 'You can book a 1-night, 2-night or 3-night stay, depending on your requirements and availability.' },
-  { q: 'What is the accommodation charge?', a: 'It depends on the nights you pick. The rates are shown on the Unstop booking page, and groups of 5 or more get a lower per-person rate.' },
+  { q: 'What is the accommodation charge?', a: 'It depends on how many nights you stay. The rates are shown on the Unstop booking page, and groups of 5 or more get a lower per-person rate.' },
   { q: 'Are there any discounts for group bookings?', a: 'Yes. Special discounted pricing is available for groups of 5 or more participants.' },
   { q: 'Can I book accommodation on arrival?', a: 'On-spot accommodation is subject to availability, so we strongly recommend booking in advance.' },
   { q: 'Is accommodation separate for boys and girls?', a: 'Yes. There are separate accommodation arrangements for male and female participants.' },
@@ -222,7 +189,7 @@ export const transportContacts = [
 
 export const tel = (phone: string) => `tel:${phone.replace(/\s+/g, '')}`
 
-export const closing = { title: 'See you at Elan & nVision 2027!', text: 'Rooms are limited and they go early. Pick your nights and book your stay.' }
+export const closing = { title: 'See you at Elan & nVision 2027!', text: 'Rooms are limited and they go early. Book your stay on Unstop.' }
 
 /* ───────────── older shapes still read by the Explore boards and panels ───────────── */
 
