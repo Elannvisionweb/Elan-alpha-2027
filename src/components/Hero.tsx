@@ -1,5 +1,5 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { fest, TBA } from '../data/fest'
+import { fest } from '../data/fest'
 import { showCards } from '../data/pages/show'
 import { tickets, type TicketId } from '../data/pages/home'
 import { countdown } from '../lib/countdown'
@@ -8,6 +8,7 @@ import { detectQuality, introSeen, markIntroSeen, prefersReducedMotion } from '.
 import { getLenis, gsap, scrollToTarget, useGSAP } from '../lib/motion'
 import { goToScene, LAST, onSettle, sceneIndexForHash, SCENES, step, useScenes } from '../lib/scenes'
 import { emit, lastInteraction, stage, useApp } from '../lib/store'
+import { Link, navigate } from '../lib/router'
 import HeroBridge from './HeroBridge'
 import HeroFallback from './HeroFallback'
 import './hero.css'
@@ -768,9 +769,13 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
             stage.cta = el
             if (el) el.style.visibility = 'hidden'
           }}
-          href={showCards[0].registerUrl}
-          target="_blank"
-          rel="noreferrer"
+          href={showCards.find((c) => c.cta)?.cta?.href ?? '/'}
+          onClick={(e) => {
+            // the card's printed button: an in-app page, opened through the curtain
+            if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+            e.preventDefault()
+            void navigate(e.currentTarget.getAttribute('href') ?? '/')
+          }}
           tabIndex={-1}
           aria-hidden
           data-no-drag
@@ -778,7 +783,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
           onPointerLeave={() => setCtaHot(false)}
         />
       )}
-      <ol className={`show-acts ${staticStage ? '' : 'sr-only'}`} aria-label="Competitions on the big top's cards">
+      <ol className={`show-acts ${staticStage ? '' : 'sr-only'}`} aria-label="The big top's cards">
         {showCards.map((c, i) => (
           <li key={c.performer} className="show-acts__card">
             <p className="show-acts__rank" aria-hidden>
@@ -787,18 +792,10 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
             <h2>{c.title}</h2>
             <p className="show-acts__kind">{c.category}</p>
             <p>{c.description}</p>
-            <dl>
-              <dt>Date</dt>
-              <dd>{c.date || TBA}</dd>
-              <dt>Venue</dt>
-              <dd>{c.venue || TBA}</dd>
-              <dt>Team</dt>
-              <dd>{c.eligibility || TBA}</dd>
-            </dl>
-            {c.registerUrl && (
-              <a className="btn" href={c.registerUrl} target="_blank" rel="noreferrer" onFocus={() => !staticStage && scrollToShow(i)}>
-                Register for {c.title}
-              </a>
+            {c.cta && (
+              <Link className="btn" to={c.cta.href} onFocus={() => !staticStage && scrollToShow(i)}>
+                {c.cta.label}
+              </Link>
             )}
           </li>
         ))}

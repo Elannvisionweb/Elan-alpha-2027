@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
-import DarkRoom from '../components/DarkRoom'
+import HomeInfo from '../components/HomeInfo'
 import Programme from '../components/Programme'
-import Story, { Note } from '../components/Story'
+import Story from '../components/Story'
 import TicketDialog from '../components/TicketDialog'
 import { ScrollTrigger } from '../lib/motion'
 
@@ -19,8 +19,7 @@ export default function HomeBelow() {
   return (
     <>
       <Story />
-      <DarkRoom />
-      <Note />
+      <HomeInfo />
       <Programme />
       <TicketDialog />
     </>

@@ -1,17 +1,18 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { showCards } from '../../data/pages/show'
+import { CARD_BACK, showCards } from '../../data/pages/show'
 import { prefersReducedMotion } from '../../lib/device'
 import { CATCH, CONJURE, clamp01, smoother } from '../../lib/showTimeline'
 import { emit, stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
 import { PAL, mix, shade } from '../../lib/palette'
-import { PLAIN_CARDS, cardBack, cardFront, cardFrontPlain, cardShadow, CARD_PX, CARD_RADIUS, CTA_BOX, smokePuff } from './cardArt'
+import { cardShadow, CARD_PX, CARD_RADIUS, CTA_BOX, printedCard, smokePuff } from './cardArt'
 import { show } from './state'
 
-const W = 0.5
 const H = 0.7
+/** as wide as the printed cards' proportions make it */
+const W = (H * CARD_PX.w) / CARD_PX.h
 const THICK = 0.004
 /** the paper's bow: how far the middle stands off the line between the long edges */
 const BEND = 0.006
@@ -209,8 +210,8 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       const p = edge.attributes.position as THREE.BufferAttribute
       for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + bow(p.getX(i)))
     }
-    const fronts = showCards.map(PLAIN_CARDS ? cardFrontPlain : cardFront)
-    const backMap = cardBack()
+    const fronts = showCards.map((c) => printedCard(c.face, '#e9d8ae'))
+    const backMap = printedCard(CARD_BACK, '#5a0b0b')
     const shadowMap = cardShadow()
     // paper: lit, matte, with only a breath of its own light so the print never sinks in a dark frame
     const face = new THREE.MeshStandardMaterial({ map: fronts[0], emissiveMap: fronts[0], emissive: PAL.lightCore, emissiveIntensity: 0.11, roughness: 0.85, metalness: 0, alphaTest: 0.5, fog: false, toneMapped: false })
@@ -613,7 +614,7 @@ export function ThrownCard({ fine }: { fine: boolean }) {
 
     // the real link sits exactly over the printed button
     const link = stage.cta
-    if (link && !PLAIN_CARDS && h > CTA_AT && b.leave < 0.2 && (!relay || b.swap > 0.85)) {
+    if (link && showCards[b.act].cta && h > CTA_AT && b.leave < 0.2 && (!relay || b.swap > 0.85)) {
       px(CTA_BOX.x, CTA_BOX.y, p0)
       px(CTA_BOX.x + CTA_BOX.w, CTA_BOX.y + CTA_BOX.h, p1)
       // never smaller than a 44 px target: a small printed button gets an invisible margin round it
@@ -625,8 +626,11 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       link.style.transform = `translate(${lx.toFixed(1)}px,${ly.toFixed(1)}px)`
       link.style.width = `${lw.toFixed(1)}px`
       link.style.height = `${lh.toFixed(1)}px`
-      const url = showCards[b.act].registerUrl
-      if (url && link.href !== url) link.href = url
+      const cta = showCards[b.act].cta!
+      if (link.getAttribute('href') !== cta.href) {
+        link.setAttribute('href', cta.href)
+        link.setAttribute('aria-label', cta.label)
+      }
     }
   })
 

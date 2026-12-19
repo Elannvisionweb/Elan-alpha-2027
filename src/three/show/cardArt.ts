@@ -3,10 +3,10 @@ import { isTba, TBA } from '../../data/fest'
 import type { ShowCard, Suit } from '../../data/pages/show'
 import { PAL, mix, rgba, shade } from '../../lib/palette'
 
-/** Card proportions. Text and the Register hit-area are laid out in these pixels. */
-export const CARD_PX = { w: 1280, h: 1792 }
-/** the printed Register button, in card pixels (the live link is projected over it) */
-export const CTA_BOX = { x: 290, y: 1396, w: 700, h: 184 }
+/** Card proportions: the design team's printed cards, in their own pixels. The live-link box is laid out in these. */
+export const CARD_PX = { w: 1342, h: 1803 }
+/** the button printed on a card (the Workshops card's "Explore workshops" ticket): the live link is projected over it */
+export const CTA_BOX = { x: 100, y: 1095, w: 572, h: 145 }
 /** corner radius in card pixels: the corners are cut out of the texture's alpha */
 export const CARD_RADIUS = 76
 
@@ -1067,5 +1067,34 @@ export function cardFrontPlain(card: ShowCard, idx: number) {
     draw()
     t.needsUpdate = true
   })
+  return t
+}
+
+/**
+ * A printed card (front or back) from the design team's art. The texture starts as plain stock in the card's shape, so
+ * the card is never invisible while the picture downloads, then takes the picture as soon as it has decoded.
+ */
+export function printedCard(url: string, stock: string) {
+  const { w, h } = CARD_PX
+  const c = document.createElement('canvas')
+  c.width = w
+  c.height = h
+  const x = c.getContext('2d')!
+  const t = texture(c)
+  cut(x)
+  x.fillStyle = stock
+  x.fillRect(0, 0, w, h)
+  const img = new Image()
+  img.decoding = 'async'
+  img.src = url
+  void img
+    .decode()
+    .then(() => {
+      x.setTransform(1, 0, 0, 1, 0, 0)
+      x.clearRect(0, 0, w, h)
+      x.drawImage(img, 0, 0, w, h)
+      t.needsUpdate = true
+    })
+    .catch(() => undefined)
   return t
 }
