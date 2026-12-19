@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import DarkRoom from '../components/DarkRoom'
 import HomeInfo from '../components/HomeInfo'
 import Programme from '../components/Programme'
 import Story from '../components/Story'
@@ -20,6 +21,7 @@ export default function HomeBelow() {
     <>
       <Story />
       <HomeInfo />
+      <DarkRoom />
       <Programme />
       <TicketDialog />
     </>
