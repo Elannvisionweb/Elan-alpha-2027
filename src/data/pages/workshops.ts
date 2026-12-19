@@ -1,29 +1,29 @@
 import type { PageIntro } from './types'
 
-/** WORKSHOPS — content from the fest's current site (Frontend/src/pages/Workshops). */
+/** WORKSHOPS — 40 hrs winter bootcamp / internship tracks at IIT Hyderabad. */
 export const workshopsIntro: PageIntro = {
   act: 'Act V',
   eyebrow: 'Workshops',
   title: 'The Apprentice Hall',
   script: 'hands-on experiential learning at IIT Hyderabad',
   intro:
-    'Workshops at Elan & nVision are engineered for intensive, hands-on learning in frontier domains — from foundational Machine Learning and AI to high-performance aeronautical design and simulation.',
+    'Workshops at Elan & nVision are engineered for intensive, hands-on learning in frontier domains — from Generative & Agentic AI and Drone Technology to ROS with IoT & Robotics and Cyber Security.',
   art: { src: '/assets/porcelain-mask.webp', alt: 'A cracked porcelain mask with rouged cheeks and gilded eye rims', w: 499, h: 687 },
 }
 
 export const workshopsAbout = [
-  'Designed and led in collaboration with industry pioneers and IIT Hyderabad scholars, each session combines core theory with direct experiential execution.',
-  'Beyond the technical curriculum, take advantage of networking opportunities, student catch-up sessions, and friendly games during breaks. Planning to attend from out of town? We provide affordable on-campus hostel accommodation and economical city shuttle transport to make your stay effortless.',
+  'Designed and led in collaboration with industry pioneers and IIT Hyderabad scholars, each 40-hour offline winter bootcamp and internship program combines core theory with direct experiential project execution.',
+  'Beyond the technical curriculum, earn an Advanced Certificate and take advantage of networking opportunities during breaks. Planning to attend from out of town? Optional on-campus stay facilities are also available for limited seats alongside economical city shuttle transport.',
 ]
 
 export const workshopsStay = {
   tag: 'Campus Stay & Transit',
   title: 'Planning Your Visit?',
-  text: 'Stay overnight on campus and experience life at IIT Hyderabad. In-campus accommodation and designated city shuttles are available at student-friendly rates.',
+  text: 'Stay overnight on campus and experience life at IIT Hyderabad. Optional in-campus accommodation (limited seats) and designated city shuttles are available at student-friendly rates.',
   cta: 'Get Accommodation',
 }
 
-export const workshopsBadge = '2 Active Tracks · Oct 31 – Nov 1'
+export const workshopsBadge = '4 Active Tracks · Starting 26th Dec · 40-Hr Bootcamp'
 
 export interface Workshop {
   id: string
@@ -39,49 +39,86 @@ export interface Workshop {
   coordinators: { name: string; phone: string; tel: string }[]
 }
 
+const SHARED_COORDINATORS = [
+  { name: 'Akhil', phone: '9704960508', tel: '+919704960508' },
+  { name: 'Tejeswar', phone: '8179771767', tel: '+918179771767' },
+]
+
 export const workshops: Workshop[] = [
   {
-    id: 'ml-foundations',
-    title: 'ML Foundations: From Basics to Building Models',
-    domain: 'Artificial Intelligence',
-    subtitle: 'Organized by Elan & nVision, Student Body of IIT Hyderabad',
-    poster: { src: '/assets/site/workshops/ml-foundations.webp', alt: 'Machine Learning Foundations workshop poster', w: 800, h: 1000 },
-    dates: '31st Oct & 1st Nov 2026',
+    id: 'drone-technology',
+    title: 'Drone Technology',
+    domain: 'Drone Technology',
+    subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/drone-technology.webp', alt: 'Drone Technology 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
+    dates: '26th Dec 2027',
     venue: 'IIT Hyderabad Campus',
-    unstopUrl: 'https://unstop.com/p/ml-foundations-from-basics-to-building-models-iit-hyderabad-1773767?lb=eWyGjzSO&utm_medium=Share&utm_source=workshops&utm_campaign=Eventsei51134',
+    unstopUrl: 'https://unstop.com/p/drone-design-development-flight-iit-hyderabad-1827090',
     description:
-      'Step into the world of Artificial Intelligence with an exclusive, hands-on workshop designed to take you from foundational mathematics and Python libraries to training and evaluating real-world predictive models directly on campus.',
+      'An intensive 40-hour offline winter bootcamp and internship program covering end-to-end drone design, hardware development, integration, and flight mechanics directly on campus.',
     highlights: [
-      'Build a strong foundation in core Machine Learning concepts',
-      'Gain valuable insights directly from IIT Hyderabad PhD researchers',
-      'Receive official certification for all registered participants',
-      'Experience campus life with interactive sessions & activities',
+      'Advanced Certificate Program organized by Elan & nVision, IIT Hyderabad',
+      '40-hour offline hands-on training with real-world project work',
+      'Drone design, development, assembly, and flight fundamentals',
+      'Optional on-campus stay facility available for limited seats',
     ],
-    coordinators: [
-      { name: 'Akhil', phone: '9704960508', tel: '+919704960508' },
-      { name: 'Tejeswar', phone: '8179771767', tel: '+918179771767' },
-    ],
+    coordinators: SHARED_COORDINATORS,
   },
   {
-    id: 'fighter-aircraft-design',
-    title: '2-Day Fixed Wing Fighter Aircraft Design',
-    domain: 'Aerospace & Modelling',
-    subtitle: 'Organized by IIT Hyderabad in association with Namoona Aviation',
-    poster: { src: '/assets/site/workshops/fighter-aircraft.webp', alt: 'Fixed Wing Fighter Aircraft Design workshop poster', w: 800, h: 1000 },
-    dates: '31st Oct & 1st Nov 2026',
+    id: 'ros-iot-robotics',
+    title: 'ROS with IoT and Robotics',
+    domain: 'IoT & Robotics',
+    subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/ros-iot-robotics.webp', alt: 'ROS with IoT and Robotics 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
+    dates: '26th Dec 2027',
     venue: 'IIT Hyderabad Campus',
-    unstopUrl: 'https://unstop.com/p/fixed-wing-fighter-aircraft-design-a-hands-on-deep-dive-into-sizing-modelling-simulation-and-fly-demo-iit-hyderabad-1773186',
+    unstopUrl: 'https://unstop.com/p/iot-robotics-ros-foundations-and-applications-iit-hyderabad-1827088',
     description:
-      'A comprehensive, hands-on deep dive into modern fighter aircraft engineering. Learn aeronautical sizing, aerofoil selection, Fusion 360 3D CAD modelling, aerodynamic CFD simulations, avionics electronics, followed by a live flight demo.',
+      'A hands-on 40-hour offline winter bootcamp and internship program diving into Robot Operating System (ROS) foundations, connected IoT systems, and applied robotics projects.',
     highlights: [
-      'Fixed wing aircraft aerodynamics, configurations and mission sizing',
-      'Aerofoil selection & parametric 3D CAD design in Fusion 360',
-      'Computational Fluid Dynamics (CFD) simulation with Simscale',
-      'Practical hands-on electronics assembly with a live flight demonstration',
+      'Advanced Certificate Program organized by Elan & nVision, IIT Hyderabad',
+      '40-hour offline training with guided robotics & IoT project build',
+      'ROS foundations, sensor integration, and autonomous robotics applications',
+      'Optional on-campus stay facility available for limited seats',
     ],
-    coordinators: [
-      { name: 'Manogna', phone: '9154420779', tel: '+919154420779' },
-      { name: 'Tejeswar', phone: '8179771767', tel: '+918179771767' },
+    coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'cyber-security',
+    title: 'Cyber Security with Ethical Hacking',
+    domain: 'Cyber Security',
+    subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/cyber-security.webp', alt: 'Cyber Security with Ethical Hacking 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
+    dates: '26th Dec 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/cybersecurity-and-ethical-hacking-foundations-tools-and-emerging-applications-iit-hyderabad-1827081',
+    description:
+      'An intensive 40-hour offline winter bootcamp and internship program focused on cybersecurity foundations, industry ethical hacking tools, and emerging security applications.',
+    highlights: [
+      'Advanced Certificate Program organized by Elan & nVision, IIT Hyderabad',
+      '40-hour offline training with practical security lab projects',
+      'Cybersecurity foundations, ethical hacking tools, and emerging applications',
+      'Optional on-campus stay facility available for limited seats',
     ],
+    coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'generative-agentic-ai',
+    title: 'Generative and Agentic AI',
+    domain: 'Generative & Agentic AI',
+    subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
+    poster: { src: '/assets/site/workshops/generative-agentic-ai.webp', alt: 'Generative and Agentic AI 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
+    dates: '26th Dec 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/generative-and-agentic-ai-foundations-frameworks-and-autonomous-applications-iit-hyderabad-1827048',
+    description:
+      'A 40-hour offline winter bootcamp and internship program exploring Generative AI foundations, modern agentic frameworks, and building autonomous real-world applications.',
+    highlights: [
+      'Advanced Certificate Program organized by Elan & nVision, IIT Hyderabad',
+      '40-hour offline training with autonomous AI project execution',
+      'Generative & agentic AI foundations, frameworks, and autonomous applications',
+      'Optional on-campus stay facility available for limited seats',
+    ],
+    coordinators: SHARED_COORDINATORS,
   },
 ]

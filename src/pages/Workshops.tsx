@@ -224,7 +224,7 @@ function Exhibit({ w, i }: { w: Workshop; i: number }) {
                 alt={w.poster.alt}
                 width={w.poster.w}
                 height={w.poster.h}
-                loading="lazy"
+                loading="eager"
                 decoding="async"
               />
               <span className="wex__sheen" aria-hidden />
