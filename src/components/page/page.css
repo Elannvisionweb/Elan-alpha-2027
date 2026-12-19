@@ -348,37 +348,6 @@
   will-change: transform;
 }
 
-/* the pelmet across the top: velvet with a braid and scalloped swags, a bead at each point */
-.rcurtain__valance {
-  --swag: clamp(56px, 7vw, 120px);
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  height: clamp(74px, 12vh, 132px);
-  will-change: transform;
-  background:
-    linear-gradient(180deg, var(--rc-gold-hi), var(--rc-gold) 40%, var(--rc-gold-lo)) 0 0 / 100% 9px no-repeat,
-    linear-gradient(180deg, var(--rc-gold-lo), var(--rc-gold-hi) 45%, var(--rc-gold-lo)) 0 calc(100% - var(--swag) / 2 - 2px) / 100% 6px no-repeat,
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.5) 0, transparent calc(var(--swag) * 0.3), color-mix(in srgb, var(--p-light-core) 10%, transparent) calc(var(--swag) * 0.5), transparent calc(var(--swag) * 0.7), rgb(0 0 0 / 0.5) var(--swag)),
-    linear-gradient(180deg, rgb(0 0 0 / 0.6), transparent 60%),
-    var(--p-curtain);
-  mask:
-    linear-gradient(#000, #000) top / 100% calc(100% - var(--swag) / 2) no-repeat,
-    radial-gradient(circle at 50% 0, #000 calc(var(--swag) / 2 - 1px), transparent calc(var(--swag) / 2)) bottom / var(--swag) calc(var(--swag) / 2) repeat-x;
-  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.7));
-}
-.rcurtain__valance::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 12px;
-  background: radial-gradient(circle at 50% 50%, var(--rc-gold-hi) 0 2px, var(--rc-gold) 3px 4.5px, transparent 5px) 0 0 / var(--swag) 12px repeat-x;
-}
-
 /* the follow-spot: a pool on the velvet and a faint beam from the gallery */
 .rcurtain__spot {
   position: absolute;

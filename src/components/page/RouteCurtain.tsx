@@ -7,7 +7,7 @@ import './page.css'
 import { themed } from '../../data/fest'
 
 /**
- * Between pages the house curtain comes in: the valance drops, two velvet drapes sweep shut from the wings (gathered at
+ * Between pages the house curtain comes in: two velvet drapes sweep shut from the wings (gathered at
  * first, falling open into full folds as they travel), a follow-spot finds the centre and a lit marquee plaque spells
  * out where you are going. The route changes behind them, then the drapes are hauled back into the wings, bunching up
  * as they go. Everything that moves is a transform or an opacity, so it stays on the compositor on phones too.
@@ -36,7 +36,6 @@ export default function RouteCurtain({ prepare }: { prepare?: (to: string) => Pr
               resolve()
             },
           })
-          .fromTo(q('.rcurtain__valance'), { yPercent: -105 }, { yPercent: 0, duration: 0.45, ease: 'power3.out' }, 0)
           .fromTo(
             q('.rcurtain__drape--l'),
             { xPercent: -101, scaleX: 0.42, skewX: 0 },
@@ -93,7 +92,6 @@ export default function RouteCurtain({ prepare }: { prepare?: (to: string) => Pr
       // hauled back into the wings, bunching into gathers as they go
       .to(q('.rcurtain__drape--l'), { xPercent: -101, scaleX: 0.38, duration: 0.95, ease: 'power3.inOut' }, 0.15)
       .to(q('.rcurtain__drape--r'), { xPercent: 101, scaleX: 0.38, duration: 0.95, ease: 'power3.inOut' }, 0.15)
-      .to(q('.rcurtain__valance'), { yPercent: -105, duration: 0.5, ease: 'power3.in' }, 0.75)
   }, [path])
 
   return (
@@ -105,7 +103,6 @@ export default function RouteCurtain({ prepare }: { prepare?: (to: string) => Pr
         <span className="rcurtain__sheen" />
       </div>
       <div className="rcurtain__spot" />
-      <div className="rcurtain__valance" />
       <div className="rcurtain__plaque">
         <span className="rcurtain__kicker">Now showing</span>
         <span className="rcurtain__title" />
