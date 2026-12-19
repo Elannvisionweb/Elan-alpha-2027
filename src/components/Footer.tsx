@@ -124,7 +124,7 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-            <p className="finale__sub">Sponsorship heads</p>
+            <p className="finale__sub">Contact</p>
             <ul className="finale__calls">
               {sponsorshipHeads.map((h) => (
                 <li key={h.phone}>
