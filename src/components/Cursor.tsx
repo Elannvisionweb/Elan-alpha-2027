@@ -4,8 +4,9 @@ import { gsap } from '../lib/motion'
 import './cursor.css'
 
 /**
- * A bone-white dot with a lagging ring. The ring swells over anything
- * clickable, and over the stage it reads DRAG. Fine pointers only.
+ * A cream dot with a lagging gold ring. Over anything clickable the ring turns
+ * into a small gold diamond; over the 3D stage gold arrows sit either side of
+ * it (cursor.css). Fine pointers only.
  */
 export default function Cursor() {
   const dot = useRef<HTMLDivElement>(null)

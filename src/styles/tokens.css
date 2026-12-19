@@ -111,7 +111,8 @@
   --p-signal: #c3101f;
   --p-signal-2: #c3101f;
   --p-hot: #c3101f;
-  --p-interact: #8cff3f;
+  /* hover glows and focus rings: warm gilt, as the cursor (was a lime green the team disliked) */
+  --p-interact: #ecc56e;
   --p-poison: #5cffb0;
   --p-fill: #9db8ff;
   --p-light-core: #fff0dc;

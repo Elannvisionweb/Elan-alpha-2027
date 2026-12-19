@@ -76,13 +76,14 @@
 .nav__links a[aria-current] {
   color: #fff;
 }
+/* hover: warm gilt (as the cursor), not green */
 .nav__links a:hover {
-  color: var(--absinthe);
-  text-shadow: var(--glow-absinthe);
+  color: #f3d58e;
+  text-shadow: 0 0 14px rgb(232 192 106 / 0.55);
 }
 .nav__links a:hover::after {
-  background: var(--absinthe);
-  box-shadow: var(--glow-absinthe);
+  background: #e8c06a;
+  box-shadow: 0 0 8px rgb(232 192 106 / 0.8);
 }
 .nav__links a:hover::after,
 .nav__links a[aria-current]::after {
@@ -208,8 +209,8 @@
   transition: color var(--d-micro), text-shadow var(--d-micro);
 }
 .menu__links a:not(.btn):hover {
-  color: var(--absinthe);
-  text-shadow: 0 3px 0 color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)), var(--glow-absinthe);
+  color: #f3d58e;
+  text-shadow: 0 3px 0 color-mix(in srgb, var(--p-curtain) 15%, var(--p-bg)), 0 0 18px rgb(232 192 106 / 0.5);
 }
 .menu__no {
   font-family: var(--f-body);

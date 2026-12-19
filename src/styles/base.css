@@ -279,9 +279,9 @@ html[data-stage-active='1'] .grain {
 .btn--ghost {
   --bg: transparent;
   --fg: var(--bone);
-  --fill: color-mix(in srgb, var(--p-poison) 10%, transparent);
+  --fill: color-mix(in srgb, var(--p-interact) 10%, transparent);
   --fill-fg: var(--gaslight);
-  --halo: color-mix(in srgb, var(--p-poison) 35%, transparent);
+  --halo: color-mix(in srgb, var(--p-interact) 35%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-text) 50%, transparent);
 }
 .btn--ghost::before {

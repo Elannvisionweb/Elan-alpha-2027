@@ -19,67 +19,102 @@ html.has-cursor * {
   cursor: none !important;
 }
 .cursor-dot {
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 -3px;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px 0 0 -2.5px;
   border-radius: 50%;
-  background: var(--cream);
+  background: #fff4dc;
+  box-shadow: 0 0 6px rgb(255 214 140 / 0.7);
   transition: opacity 0.25s;
 }
 .cursor-dot.is-hidden {
   opacity: 0;
 }
+/*
+ * The gilt cursor: a thin gold ring round the dot. Over anything you can click it turns into a
+ * small gold diamond (a card suit, for the gala); over the 3D stage a pair of gold arrows sit
+ * either side of the ring to say it can be dragged. Never a big disc, never green.
+ * The ring is placed with `translate` (Cursor.tsx), so its own `scale` / `rotate` never move it.
+ */
 .cursor-ring {
-  width: 74px;
-  height: 74px;
-  margin: -37px 0 0 -37px;
-  scale: 0.5135;
+  --gold: #e8c06a;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
   border-radius: 50%;
-  border: 2px solid color-mix(in srgb, var(--p-text) 45%, transparent);
+  border: 1.5px solid color-mix(in srgb, var(--gold) 62%, transparent);
   place-items: center;
-  transition: scale 0.28s var(--ease-out), background 0.25s, border-color 0.25s, opacity 0.2s;
+  transition:
+    scale 0.3s var(--ease-out),
+    rotate 0.35s var(--ease-out),
+    border-radius 0.3s var(--ease-out),
+    background-color 0.25s,
+    border-color 0.25s,
+    box-shadow 0.3s,
+    opacity 0.2s;
 }
+/* the old DRAG label stays in the markup for nothing: the arrows say it now */
 .cursor-ring span {
-  font-family: var(--f-body);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  padding-left: 0.16em;
-  line-height: 1;
-  user-select: none;
-  text-transform: uppercase;
-  color: var(--ink);
-  opacity: 0;
-  transition: opacity 0.25s;
+  display: none;
 }
+/* clickable: a gold diamond, the dot steps aside */
 .cursor-ring.is-hover {
-  scale: 0.865;
-  border-color: var(--absinthe);
-  background: color-mix(in srgb, var(--p-interact) 8%, transparent);
-  box-shadow: 0 0 14px color-mix(in srgb, var(--p-interact) 35%, transparent);
+  scale: 0.62;
+  rotate: 45deg;
+  border-radius: 5px;
+  border-color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 16%, transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 45%, transparent);
+}
+/* the 3D stage: ‹ › either side of the ring */
+.cursor-ring::before,
+.cursor-ring::after {
+  position: absolute;
+  top: 50%;
+  font: 600 15px/1 var(--f-body, system-ui), sans-serif;
+  color: var(--gold);
+  opacity: 0;
+  translate: 0 -55%;
+  transition:
+    opacity 0.25s,
+    translate 0.3s var(--ease-out);
+  pointer-events: none;
+}
+.cursor-ring::before {
+  content: '‹';
+  right: 100%;
+}
+.cursor-ring::after {
+  content: '›';
+  left: 100%;
 }
 .cursor-ring.is-drag {
-  scale: 1;
-  border-color: transparent;
-  background: color-mix(in srgb, var(--p-text) 88%, transparent);
+  border-color: var(--gold);
 }
-.cursor-ring.is-drag span {
+.cursor-ring.is-drag::before,
+.cursor-ring.is-drag::after {
   opacity: 1;
 }
-/* in the walkable carnival the big DRAG disc sat over the play area: a small ring is enough there */
-html[data-explore] .cursor-ring.is-drag {
-  scale: 0.4;
-  background: transparent;
-  border-color: color-mix(in srgb, var(--p-text) 55%, transparent);
+.cursor-ring.is-drag::before {
+  translate: -5px -55%;
 }
-html[data-explore] .cursor-ring.is-drag span {
+.cursor-ring.is-drag::after {
+  translate: 5px -55%;
+}
+/* in the walkable carnival the arrows would sit over the play area: just the ring there */
+html[data-explore] .cursor-ring.is-drag::before,
+html[data-explore] .cursor-ring.is-drag::after {
   opacity: 0;
 }
 .cursor-ring.is-torch {
   border-color: transparent;
 }
+/* pressed: the ring tightens */
 .cursor-ring.is-down {
-  scale: 0.405;
+  scale: 0.78;
+}
+.cursor-ring.is-hover.is-down {
+  scale: 0.5;
 }
 
 /*

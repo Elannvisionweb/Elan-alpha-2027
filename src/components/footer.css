@@ -185,8 +185,8 @@
   transition: color var(--d-micro);
 }
 .finale__cols a:not(.btn):hover {
-  color: var(--absinthe);
-  text-shadow: var(--glow-absinthe);
+  color: #f3d58e;
+  text-shadow: 0 0 12px rgb(232 192 106 / 0.45);
 }
 .finale__mails {
   display: grid;
@@ -282,7 +282,7 @@
   color: var(--text-dim);
 }
 .finale__top:hover {
-  color: var(--absinthe);
+  color: #f3d58e;
 }
 
 @media (max-width: 900px) {
