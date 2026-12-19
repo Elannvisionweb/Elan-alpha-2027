@@ -261,82 +261,229 @@
   gap: 0.9em;
 }
 
-/* ───────────── route curtain ───────────── */
+/* ───────────── route curtain (the house curtain between pages) ───────────── */
 .rcurtain {
+  --rc-gold: color-mix(in srgb, var(--p-metal) 40%, #d8b25c);
+  --rc-gold-hi: color-mix(in srgb, var(--rc-gold) 55%, #fff6d8);
+  --rc-gold-lo: color-mix(in srgb, var(--rc-gold) 45%, #2a1606);
+  --rc-fold: clamp(54px, 6.4vw, 124px);
   position: fixed;
   inset: 0;
   z-index: 880;
+  overflow: hidden;
   pointer-events: none;
   visibility: hidden;
+  contain: strict;
 }
-/* the house curtain (curtain role): velvet folds catching a little light,
-   the top lost in shadow and a stitched hem at the foot */
-.rcurtain__panel {
+
+/* the drapes: velvet in sculpted folds, darker at the flies and the floor, fine pile on top */
+.rcurtain__drape {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 50.5%;
+  width: 51%;
+  overflow: hidden;
+  will-change: transform;
   background:
-    linear-gradient(180deg, color-mix(in srgb, var(--p-bg) 92%, transparent), color-mix(in srgb, var(--p-bg) 35%, transparent) 20%, transparent 42%, transparent 80%, color-mix(in srgb, var(--p-bg) 60%, transparent) 97%),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-bg) 55%, transparent) 0, transparent 2.6%, color-mix(in srgb, var(--p-light-core) 9%, transparent) 4.6%, transparent 6.6%, color-mix(in srgb, var(--p-bg) 55%, transparent) 10%),
-    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.18) 22%, transparent 45%, transparent 74%, rgb(0 0 0 / 0.55) 97%),
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.62) 0,
+      rgb(0 0 0 / 0.12) calc(var(--rc-fold) * 0.22),
+      color-mix(in srgb, var(--p-light-core) 13%, transparent) calc(var(--rc-fold) * 0.42),
+      color-mix(in srgb, var(--p-light-core) 4%, transparent) calc(var(--rc-fold) * 0.55),
+      rgb(0 0 0 / 0.2) calc(var(--rc-fold) * 0.78),
+      rgb(0 0 0 / 0.62) var(--rc-fold)
+    ),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.09) 0 1px, transparent 1px 3px),
     var(--p-curtain);
-  box-shadow: 0 0 80px rgb(0 0 0 / 0.85);
+  box-shadow: 0 0 90px rgb(0 0 0 / 0.9);
 }
-/* the stitched hem */
-.rcurtain__panel::after {
-  content: '';
-  position: absolute;
+.rcurtain__drape--l {
   left: 0;
+  transform-origin: 0 50%;
+}
+.rcurtain__drape--r {
   right: 0;
-  bottom: 0;
-  height: 22px;
-  background:
-    linear-gradient(90deg, transparent 0 4px, color-mix(in srgb, var(--p-text) 50%, transparent) 4px 12px) 0 9px / 16px 1px repeat-x,
-    linear-gradient(180deg, color-mix(in srgb, var(--p-curtain) 64%, var(--p-bg)), color-mix(in srgb, var(--p-surface) 42%, var(--p-bg)));
-  box-shadow: 0 -2px 0 color-mix(in srgb, var(--p-bg) 60%, transparent);
+  transform-origin: 100% 50%;
 }
-/* the edge where the two flaps meet rolls back into shadow */
-.rcurtain__panel--l {
-  left: 0;
-}
-.rcurtain__panel--l::before,
-.rcurtain__panel--r::before {
+/* the leading edge: a rolled fold in shadow, then a gold-braid trim */
+.rcurtain__drape::before {
   content: '';
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 7%;
-  pointer-events: none;
+  width: clamp(26px, 4vw, 64px);
+  background:
+    linear-gradient(90deg, var(--rc-gold-lo), var(--rc-gold-hi) 35%, var(--rc-gold) 55%, var(--rc-gold-lo)) var(--rc-x, right) / 7px 100% no-repeat,
+    linear-gradient(var(--rc-dir, 90deg), transparent, rgb(0 0 0 / 0.75));
 }
-.rcurtain__panel--l::before {
-  right: 0;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p-bg) 70%, transparent));
-}
-.rcurtain__panel--r {
+.rcurtain__drape--l::before {
   right: 0;
 }
-.rcurtain__panel--r::before {
+.rcurtain__drape--r::before {
   left: 0;
-  background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--p-bg) 70%, transparent));
+  --rc-x: left;
+  --rc-dir: 270deg;
 }
-.rcurtain__label {
+/* the hem: a braid band and a gold bullion fringe */
+.rcurtain__drape::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: clamp(26px, 3.4vh, 40px);
+  background:
+    linear-gradient(180deg, var(--rc-gold-lo), var(--rc-gold-hi) 40%, var(--rc-gold-lo)) top / 100% 7px no-repeat,
+    repeating-linear-gradient(90deg, var(--rc-gold) 0 2px, var(--rc-gold-lo) 2px 3px, transparent 3px 5px) 0 7px / 100% 100% no-repeat,
+    linear-gradient(180deg, transparent 60%, rgb(0 0 0 / 0.5));
+  mask: linear-gradient(#000, #000) top / 100% 7px no-repeat, linear-gradient(180deg, #000 55%, transparent) 0 7px / 100% 100% no-repeat;
+}
+/* light catching the pile as it travels */
+.rcurtain__sheen {
+  position: absolute;
+  inset: 0 -40%;
+  background: linear-gradient(100deg, transparent 35%, color-mix(in srgb, var(--p-light-core) 16%, transparent) 50%, transparent 65%);
+  will-change: transform;
+}
+
+/* the pelmet across the top: velvet with a braid and scalloped swags, a bead at each point */
+.rcurtain__valance {
+  --swag: clamp(56px, 7vw, 120px);
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: clamp(74px, 12vh, 132px);
+  will-change: transform;
+  background:
+    linear-gradient(180deg, var(--rc-gold-hi), var(--rc-gold) 40%, var(--rc-gold-lo)) 0 0 / 100% 9px no-repeat,
+    linear-gradient(180deg, var(--rc-gold-lo), var(--rc-gold-hi) 45%, var(--rc-gold-lo)) 0 calc(100% - var(--swag) / 2 - 2px) / 100% 6px no-repeat,
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.5) 0, transparent calc(var(--swag) * 0.3), color-mix(in srgb, var(--p-light-core) 10%, transparent) calc(var(--swag) * 0.5), transparent calc(var(--swag) * 0.7), rgb(0 0 0 / 0.5) var(--swag)),
+    linear-gradient(180deg, rgb(0 0 0 / 0.6), transparent 60%),
+    var(--p-curtain);
+  mask:
+    linear-gradient(#000, #000) top / 100% calc(100% - var(--swag) / 2) no-repeat,
+    radial-gradient(circle at 50% 0, #000 calc(var(--swag) / 2 - 1px), transparent calc(var(--swag) / 2)) bottom / var(--swag) calc(var(--swag) / 2) repeat-x;
+  filter: drop-shadow(0 12px 18px rgb(0 0 0 / 0.7));
+}
+.rcurtain__valance::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 12px;
+  background: radial-gradient(circle at 50% 50%, var(--rc-gold-hi) 0 2px, var(--rc-gold) 3px 4.5px, transparent 5px) 0 0 / var(--swag) 12px repeat-x;
+}
+
+/* the follow-spot: a pool on the velvet and a faint beam from the gallery */
+.rcurtain__spot {
   position: absolute;
   left: 50%;
   top: 50%;
-  translate: -50% -50%;
-  max-width: calc(100vw - 32px);
-  padding: 0.2em 0.9em 0.3em;
-  text-align: center;
-  font-family: var(--f-script);
-  font-size: clamp(1.8rem, 5vw, 3.4rem);
-  line-height: 1.2;
-  color: var(--bone);
-  background: color-mix(in srgb, var(--p-bg) 82%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p-metal) 70%, transparent), 0 10px 40px rgb(0 0 0 / 0.7);
-  text-shadow: 0 0 18px color-mix(in srgb, var(--p-signal) 60%, transparent);
+  z-index: 1;
+  width: min(120vw, 1100px);
+  aspect-ratio: 1;
+  margin: calc(min(120vw, 1100px) / -2) 0 0 calc(min(120vw, 1100px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--p-light-core) 22%, transparent) 0, color-mix(in srgb, var(--p-light-halo) 10%, transparent) 28%, transparent 62%);
   opacity: 0;
+  will-change: transform, opacity;
+}
+
+/* the marquee plaque */
+.rcurtain__plaque {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  width: max-content;
+  max-width: calc(100vw - 40px);
+  margin: 0;
+  padding: clamp(18px, 2.6vw, 30px) clamp(26px, 4vw, 58px) clamp(16px, 2.4vw, 28px);
+  translate: -50% -50%;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in srgb, var(--p-curtain) 45%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--p-bg) 88%, var(--p-surface)), var(--p-bg));
+  border: 2px solid var(--rc-gold);
+  outline: 1px solid color-mix(in srgb, var(--rc-gold) 55%, transparent);
+  outline-offset: 5px;
+  box-shadow: 0 26px 60px rgb(0 0 0 / 0.75), inset 0 0 30px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  visibility: hidden;
+  will-change: transform, opacity;
+}
+/* marquee bulbs round the frame: two sets that take turns, a chase */
+.rcurtain__plaque::before,
+.rcurtain__plaque::after {
+  content: '';
+  position: absolute;
+  inset: -15px;
+  pointer-events: none;
+  --b: radial-gradient(circle, #fff8e0 0 1.6px, color-mix(in srgb, var(--rc-gold-hi) 90%, transparent) 2.4px, color-mix(in srgb, var(--rc-gold) 35%, transparent) 4px, transparent 5.5px);
+  background: var(--b) 0 0 / 22px 12px repeat-x, var(--b) 0 100% / 22px 12px repeat-x, var(--b) 0 0 / 12px 22px repeat-y, var(--b) 100% 0 / 12px 22px repeat-y;
+}
+.rcurtain__plaque::after {
+  background-position: 11px 0, 11px 100%, 0 11px, 100% 11px;
+  opacity: 0.25;
+}
+.rcurtain.is-on .rcurtain__plaque::before {
+  animation: rc-chase 0.6s steps(1) infinite;
+}
+.rcurtain.is-on .rcurtain__plaque::after {
+  animation: rc-chase 0.6s steps(1) infinite reverse;
+}
+@keyframes rc-chase {
+  0% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+.rcurtain__kicker {
+  font-family: var(--f-body);
+  font-size: clamp(0.62rem, 0.55rem + 0.25vw, 0.78rem);
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--rc-gold);
+}
+.rcurtain__kicker::before,
+.rcurtain__kicker::after {
+  content: '✦';
+  margin-inline: 0.8em;
+  font-size: 0.8em;
+  opacity: 0.8;
+}
+.rcurtain__title {
+  font-family: var(--f-display);
+  font-size: clamp(2rem, 1.2rem + 4.4vw, 4.8rem);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  color: var(--rc-gold-hi);
+  text-shadow: 0 2px 0 var(--rc-gold-lo), 0 0 26px color-mix(in srgb, var(--p-light-halo) 45%, transparent);
+  text-wrap: balance;
+}
+.rcurtain__word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.rcurtain__ch {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+@media (max-width: 640px) {
+  .rcurtain__plaque::before,
+  .rcurtain__plaque::after {
+    inset: -12px;
+  }
+  .rcurtain__title {
+    font-size: clamp(1.7rem, 9vw, 2.6rem);
+  }
 }
 
 /* ───────────── colourways + playbill sheet (events, competitions) ───────────── */
