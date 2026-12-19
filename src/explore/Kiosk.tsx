@@ -27,6 +27,12 @@ const LENS_Y = 1.42
 const HOLD = 5.2
 /** a kiosk repaints its screen only inside this distance (metres) */
 const LIVE_R = 55
+/** inside this distance the screen animates at full rate; beyond it the drift and scanlines are too small to read,
+ *  so it repaints a few times a second. Several kiosks stand in view of the walk's start, and each repaint is a
+ *  960x540 upload: at full rate together they cost the first seconds of the walk their frames. */
+const NEAR_R = 22
+/** the frame (by clock time) that last repainted a screen: one upload a frame across all kiosks */
+let paintedAt = -1
 
 /* ───────────────────────── shared pieces (built once) ───────────────────────── */
 
@@ -362,9 +368,11 @@ export function Kiosk({ board }: { board: Board }) {
         screen.lastPaint = -1
       }
       const glitch = calm ? 0 : Math.max(0, 1 - (t - screen.glitchAt) / 0.28)
-      const every = glitch > 0 ? 0.07 : 0.14
-      if (screen.lastPaint < 0 || t - screen.lastPaint > every) {
+      const every = d < NEAR_R ? (glitch > 0 ? 0.07 : 0.14) : glitch > 0 ? 0.14 : 0.5
+      // a fresh slide (lastPaint < 0) always paints; otherwise wait a frame if another screen already uploaded
+      if (screen.lastPaint < 0 || (t - screen.lastPaint > every && paintedAt !== t)) {
         screen.lastPaint = t
+        paintedAt = t
         paintScreen(screen.g, board.slides[idx], { accent: board.accent, name: board.sign, t: calm ? 0 : t, slide: idx, of: board.slides.length, glitch })
         screen.tex.needsUpdate = true
       }

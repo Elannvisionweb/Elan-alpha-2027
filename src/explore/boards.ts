@@ -68,14 +68,14 @@ const sponsors: Slide[] = [
 ]
 
 /*
- * Placed round the plaza so each reads as its own stall: the left (-x) towards the Pronite stage, the right (+x)
- * towards the wheel. Each spot was checked against the collision grid (world.ts), so none stands inside a prop.
+ * Placed along the walk as the designer set them in elan-world.blend (2026-12-19). Each spot was checked against
+ * the collision grid (world.ts), so none stands inside a prop.
  */
 export const BOARDS: Board[] = [
-  { id: 'competitions', x: 22.2, z: 130.7, yaw: -0.3, sign: 'Competitions', prompt: 'View competitions', accent: '#ffb35c', slides: competitions },
-  { id: 'events', x: -39, z: 118, yaw: 0.6, sign: 'Events', prompt: 'See the events', accent: '#ff5d7a', slides: events },
-  { id: 'workshops', x: 34, z: 118, yaw: -0.55, sign: 'Workshops', prompt: 'See the workshops', accent: '#6fe3d0', slides: workshopSlides },
-  { id: 'stay', x: -50, z: 166, yaw: 0.7, sign: 'Stay', prompt: 'Plan your stay', accent: '#ffd36a', slides: stay },
+  { id: 'competitions', x: 8.25, z: 131.62, yaw: -0.3, sign: 'Competitions', prompt: 'View competitions', accent: '#ffb35c', slides: competitions },
+  { id: 'events', x: -6.46, z: 107.6, yaw: 0.6, sign: 'Events', prompt: 'See the events', accent: '#ff5d7a', slides: events },
+  { id: 'workshops', x: 7.79, z: 117.34, yaw: -0.55, sign: 'Workshops', prompt: 'See the workshops', accent: '#6fe3d0', slides: workshopSlides },
+  { id: 'stay', x: -9.61, z: 144.82, yaw: 0.078, sign: 'Stay', prompt: 'Plan your stay', accent: '#ffd36a', slides: stay },
   { id: 'sponsors', x: 62, z: 104, yaw: -0.85, sign: 'Sponsors', prompt: 'Meet the patrons', accent: '#8fb8ff', slides: sponsors },
 ]
 
