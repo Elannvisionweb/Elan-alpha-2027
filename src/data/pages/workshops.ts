@@ -23,7 +23,7 @@ export const workshopsStay = {
   cta: 'Get Accommodation',
 }
 
-export const workshopsBadge = '7 Active Tracks · Winter Bootcamps & Jan 9–10 Workshops'
+export const workshopsBadge = '8 Active Tracks · Winter Bootcamps & Jan 9–10 Workshops'
 
 export interface Workshop {
   id: string
@@ -177,5 +177,27 @@ export const workshops: Workshop[] = [
       'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
     ],
     coordinators: SHARED_COORDINATORS,
+  },
+  {
+    id: 'fixed-wing-aircraft-design',
+    title: 'Fixed Wing Fighter Aircraft Design',
+    domain: 'Aerospace & Flight',
+    subtitle: '2-Day Interactive Workshop · In association with Namoona Aviation & Intern Forage',
+    poster: { src: '/assets/site/workshops/fixed-wing-aircraft-design.webp', alt: '2-Day Fixed Wing Fighter Aircraft Design workshop poster', w: 800, h: 1000 },
+    dates: '9th & 10th Jan 2027',
+    venue: 'IIT Hyderabad Campus',
+    unstopUrl: 'https://unstop.com/p/fixed-wing-fighter-aircraft-design-a-hands-on-deep-dive-into-sizing-modelling-simulation-and-fly-demo-duplicate-iit-hy-1870809',
+    description:
+      'A two-day hands-on workshop organized by the student body of IIT Hyderabad in association with Namoona Aviation and Intern Forage — covering fixed-wing aircraft sizing, Fusion 360 modelling, CFD & Simscale simulation, electronics, 3D printing, and a live flight demo.',
+    highlights: [
+      'Fixed Wing Aircraft basics, types & sizing for range, endurance, and payload',
+      'Aerofoil selection and Fusion 360 CAD modelling',
+      'Introduction to CFD and Simscale simulation',
+      'Hands-on electronics, live 3D printing demo, and flight demo',
+    ],
+    coordinators: [
+      { name: 'Manogna', phone: '9154420779', tel: '+919154420779' },
+      { name: 'Tejeswar', phone: '8179771767', tel: '+918179771767' },
+    ],
   },
 ]
