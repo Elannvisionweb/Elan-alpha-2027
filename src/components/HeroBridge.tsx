@@ -23,8 +23,9 @@ function framing(w: number, h: number) {
  * curtain, once the stage has drawn the midway and handed the inside's shaders to the driver (`sceneReady`) and the
  * thrown card's canvas is up with its shaders done (`cardReady`: its mount and first frames are the longest stalls
  * left, and while its shaders compile the stage's frames can wait behind them). Hero opens the curtain two frames into
- * the fade (in the fade's 0.45 s the live curtain parts by ~2%), not after it. The inside's first draws finish under
- * the opening at a few ms a frame.
+ * the fade (in the fade's 0.45 s the live curtain parts by ~2%), not after it. sceneReady now waits for the inside's
+ * first draws and both canvases' compiles to finish on the GPU (StageScene: gpuFence): on Direct3D they finish there,
+ * after the calls return, and froze the opening for up to 1.6 s on the medium and high tiers.
  */
 export default function HeroBridge({ waiting, onFade, onGone }: { waiting: boolean; onFade: () => void; onGone: () => void }) {
   // the stage drawn and its inside handed to the driver (sceneReady), and the card's canvas up (cardReady); or, should
@@ -38,17 +39,39 @@ export default function HeroBridge({ waiting, onFade, onGone }: { waiting: boole
     return () => window.removeEventListener('resize', fit)
   }, [])
 
+  // settled: first uncovered (the stage's canvas back in the compositor's frame, under the still picture: bridge.css),
+  // then the fade, once the long frame that costs has gone by (two frames after it), or after eight frames that never
+  // showed one. It lands a few frames after the class changes, on the GPU process: a fixed two frames let it slip
+  // into the opening on a slow GPU
+  const [fading, setFading] = useState(false)
   useEffect(() => {
     if (!settled) return
+    let id = 0
+    let last = 0
+    let frames = 0
+    let after = -1
+    const tick = (t: number) => {
+      if (last && t - last > 120 && after < 0) after = 0
+      else if (after >= 0) after++
+      last = t
+      if (after >= 2 || ++frames >= 8) return setFading(true)
+      id = requestAnimationFrame(tick)
+    }
+    id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(id)
+  }, [settled])
+
+  useEffect(() => {
+    if (!fading) return
     performance.mark?.('bridge:fade')
     onFade()
     // it fades (bridge.css), then goes; still under the loader, nobody sees it go
     const id = window.setTimeout(onGone, useApp.getState().phase === 'loading' ? 0 : 480)
     return () => window.clearTimeout(id)
-  }, [settled, onFade, onGone])
+  }, [fading, onFade, onGone])
 
   return (
-    <div className={`bridge ${settled ? 'is-fading' : ''} ${waiting && !settled ? 'is-waiting' : ''}`} aria-hidden>
+    <div className={`bridge ${settled ? 'is-uncovered' : ''} ${fading ? 'is-fading' : ''} ${waiting && !settled ? 'is-waiting' : ''}`} aria-hidden>
       <img className="bridge__still" src={frame.src} style={{ width: frame.width, height: frame.height }} alt="" decoding="async" />
       <p className="bridge__hint">Preparing the stage…</p>
     </div>

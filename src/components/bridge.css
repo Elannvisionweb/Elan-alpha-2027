@@ -15,8 +15,20 @@
   overflow: hidden;
   background: #000;
   pointer-events: none;
+  /* its own layer from the start, painted while the curtain is held: promoted only when the fade began, its first
+     paint landed in the curtain's opening */
+  will-change: opacity;
+}
+/* The stage is ready: a hair short of opaque for a couple of frames before the fade (HeroBridge). Fully covered, the
+   stage's canvas drops out of the compositor's frame, and bringing a full-screen WebGL canvas back cost one frame of
+   ~450 ms on an Intel UHD at the medium tier (measured 2026-12-21): as the fade's first frame it was the curtain's
+   first frame of parting. Here it lands on the still picture. Held there the whole time instead, the stage would be
+   composited (and its GPU time spent) under the picture all through the warm-up. */
+.bridge.is-uncovered {
+  opacity: 0.995;
 }
 .bridge__still {
+  will-change: opacity;
   /* sized in script by the live camera's lens (HeroBridge: framing), centred as the camera's view is */
   position: absolute;
   left: 50%;
