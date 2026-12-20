@@ -11,6 +11,9 @@ import { stage, stageEvents } from './store'
  * visitor presses the toggle.
  */
 
+/** Set to `true` once the custom audio is ready to re-enable sound and its toggle. */
+export const SOUND_ENABLED = false
+
 const KEY = 'elan-sound-v1'
 type Listener = (on: boolean) => void
 
@@ -51,6 +54,7 @@ class SoundEngine {
   }
 
   get preferred() {
+    if (!SOUND_ENABLED) return false
     try {
       return localStorage.getItem(KEY) === 'on'
     } catch {
@@ -69,6 +73,7 @@ class SoundEngine {
   }
 
   async toggle(force?: boolean) {
+    if (!SOUND_ENABLED) return
     const next = force ?? !this.on
     if (next) await this.start()
     else this.stop()

@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react'
-import { sound } from '../lib/sound'
+import { SOUND_ENABLED, sound } from '../lib/sound'
 import './sound.css'
 
 /** Opt-in sound. Browsers only allow audio after a gesture, so this click is that gesture. */
 export default function SoundToggle() {
+  return SOUND_ENABLED ? <SoundToggleInner /> : null
+}
+
+function SoundToggleInner() {
   const [on, setOn] = useState(sound.on)
   // returning visitors who chose sound get a gentle reminder instead of autoplay
   const [hint, setHint] = useState(() => sound.preferred)

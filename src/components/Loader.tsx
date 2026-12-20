@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fest, themed } from '../data/fest'
 import { introSeen, prefersReducedMotion } from '../lib/device'
 import { gsap, ScrollTrigger } from '../lib/motion'
-import { sound } from '../lib/sound'
+import { SOUND_ENABLED, sound } from '../lib/sound'
 import { emit, useApp } from '../lib/store'
 import './loader.css'
 import './gate.css'
@@ -266,14 +266,16 @@ export default function Loader() {
       <div className="loader__dark" aria-hidden />
 
       <div className="loader__controls">
-        <button className={`lsound ${soundOn ? 'is-on' : ''}`} onClick={() => sound.toggle()} aria-pressed={soundOn} data-cursor="hover">
-          <span className="lsound__bars" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
-          {soundOn ? 'Sound on' : sound.preferred ? 'Resume sound' : 'Enter with sound'}
-        </button>
+        {SOUND_ENABLED && (
+          <button className={`lsound ${soundOn ? 'is-on' : ''}`} onClick={() => sound.toggle()} aria-pressed={soundOn} data-cursor="hover">
+            <span className="lsound__bars" aria-hidden>
+              <i />
+              <i />
+              <i />
+            </span>
+            {soundOn ? 'Sound on' : sound.preferred ? 'Resume sound' : 'Enter with sound'}
+          </button>
+        )}
         {loaded && (
           <button className="lskip" onClick={() => useApp.getState().requestSkip()} data-cursor="hover">
             Skip intro
