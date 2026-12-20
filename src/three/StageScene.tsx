@@ -2,7 +2,7 @@ import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
@@ -83,9 +83,9 @@ const WARM_LAYER = 31
 const WARM_BUDGET = 12
 
 /**
- * What still compiles after the first frame (sceneReady): the inside's light set and the thrown card's overlay. The
- * gate no longer waits for the stage, so both can land on the curtain's opening; the intro holds at the closed
- * curtain until they are done (Hero, on `stageSettled`). Reset each time the stage mounts.
+ * What compiles after the midway is first drawn: the inside's light set and the thrown card's overlay. Both finish
+ * (on the GPU: gpuFence) under the closed-curtain picture, before the curtain parts; `stageSettled` says they have.
+ * Reset each time the stage mounts.
  */
 const settling = { inside: false, card: false }
 function settle(part: keyof typeof settling) {
@@ -145,7 +145,7 @@ preloadStageTextures()
 /** a User Timing mark for each warm-up step (DevTools' Performance panel shows them; scripts read them) */
 const mark = (name: string) => performance.mark?.(name)
 
-function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: boolean }) {
+function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDrawn: () => void; offscreen: boolean }) {
   const st = useRef<{
     step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'fencing' | 'done'
     /** the GPU has finished the inside's first draws (gpuFence) */
@@ -289,6 +289,8 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       }
       scene.visible = true
       mark('stage:drawn')
+      // the card's canvas mounts now, to compile alongside the inside's first draws (both under the closed picture)
+      onDrawn()
       // ready (the closed-curtain picture fades and the curtain opens: Hero) once the inside is drawn too, below
       if (s.step === 'done') requestAnimationFrame(onReady)
       return
@@ -1139,6 +1141,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
   const ready = useApp((s) => s.sceneReady)
   const [cardOn, setCardOn] = useState(ready)
   if (ready && !cardOn) setCardOn(true)
+  const onDrawn = useCallback(() => setCardOn(true), [])
 
   useEffect(() => {
     settling.inside = false
@@ -1227,7 +1230,7 @@ export default function StageScene({ quality, images, active, onReady, onContext
         )}
         <Suspense fallback={null}>
           <World quality={quality} textures={textures} images={images} />
-          <FirstFrame onReady={onReady} offscreen={post} />
+          <FirstFrame onReady={onReady} onDrawn={onDrawn} offscreen={post} />
           <Warmup offscreen={post} />
         </Suspense>
         {/* the walk, in its own boundary (its code arriving must never suspend the show), mounted after ShowCamera so it
