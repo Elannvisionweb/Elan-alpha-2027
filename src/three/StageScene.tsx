@@ -147,7 +147,9 @@ const mark = (name: string) => performance.mark?.(name)
 
 function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: boolean }) {
   const st = useRef<{
-    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'done'
+    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'fencing' | 'done'
+    /** the GPU has finished the inside's first draws (gpuFence) */
+    fenced: (() => boolean) | null
     textures: THREE.Texture[]
     objects: THREE.Object3D[]
     /** lit objects the inside can show, drawn again with the inside light set (Zone: OUTSIDE_LIGHT) */
@@ -159,7 +161,7 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
     compiled: Promise<unknown> | null
     /** objects only the tent's inside shows: first drawn after the gate is up (see 'inside' below) */
     late: THREE.Object3D[]
-  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null, compiled: null, late: [] })
+  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null, compiled: null, late: [], fenced: null })
   useEffect(() => () => {
     st.current.restore?.()
     st.current.rt?.dispose()
@@ -287,9 +289,7 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       }
       scene.visible = true
       mark('stage:drawn')
-      // ready (the closed-curtain picture fades and the curtain opens: Hero) once the inside's shaders are handed to
-      // the driver too, below: that hand-off holds the main thread (~70 ms desktop, ~530 ms on a 4x phone), and in the
-      // opening it would be a stall. Their first draws after it are a few ms a frame.
+      // ready (the closed-curtain picture fades and the curtain opens: Hero) once the inside is drawn too, below
       if (s.step === 'done') requestAnimationFrame(onReady)
       return
     }
@@ -305,7 +305,6 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       mark('stage:inside-start')
       const insideCompiled = Promise.all([warmAll(gl, scene, camera), warmInside(gl, scene, camera, true)])
       mark('stage:inside-submitted')
-      requestAnimationFrame(onReady)
       void insideCompiled.finally(() => {
         s.step = 'inside-drawing'
         // compiled off the main thread: what is left is one first draw each, at a few ms a frame
@@ -314,17 +313,50 @@ function FirstFrame({ onReady, offscreen }: { onReady: () => void; offscreen: bo
       gl.setRenderTarget(prev)
       return
     }
-    // While the gate is up the loader still covers the stage: the full budget. Once the intro plays, a small one.
-    const budget = useApp.getState().phase === 'loading' ? WARM_BUDGET : 3
-    while (s.late.length && performance.now() - t0 < budget) drawLive(gl, scene, camera, s.late.splice(0, 2), s.rt, 'current')
-    while (!s.late.length && s.inside.length && performance.now() - t0 < budget) drawLive(gl, scene, camera, s.inside.splice(0, 2), s.rt)
+    if (s.step === 'fencing') {
+      if (!s.fenced?.()) return
+      s.step = 'done'
+      mark('stage:inside-done')
+      requestAnimationFrame(onReady)
+      return
+    }
+    // The inside's first draws, all under the closed-curtain picture (HeroBridge waits for them: sceneReady). On
+    // Direct3D (ANGLE) a lit shader's compile finishes at its first draw, on the GPU process, which then shows
+    // nothing else, the page's own compositing included: drawn under the opening, they froze it for 0.5-3 s on the
+    // medium and high tiers (measured 2026-12-21). Under the picture, whose spot and announcement are done by then,
+    // nothing moves to freeze.
+    while (s.late.length && performance.now() - t0 < WARM_BUDGET) drawLive(gl, scene, camera, s.late.splice(0, 2), s.rt, 'current')
+    while (!s.late.length && s.inside.length && performance.now() - t0 < WARM_BUDGET) drawLive(gl, scene, camera, s.inside.splice(0, 2), s.rt)
     if (s.late.length || s.inside.length) return
     s.rt?.dispose()
     s.rt = null
-    s.step = 'done'
-    mark('stage:inside-done')
+    // the draws are queued, not done: ready once the GPU says it has finished them
+    s.fenced = gpuFence(gl)
+    s.step = 'fencing'
   })
   return null
+}
+
+/**
+ * Whether the GPU has finished everything queued so far, asked without waiting (a WebGL2 fence, polled each frame).
+ * Shader compiles finish on the GPU process after the calls that cause them return, so a warm-up is only done once this
+ * says so. WebGL1: reports done at once.
+ */
+export function gpuFence(gl: THREE.WebGLRenderer): () => boolean {
+  const c = gl.getContext() as WebGL2RenderingContext
+  if (typeof c.fenceSync !== 'function') return () => true
+  const f = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0)
+  c.flush()
+  let done = !f
+  return () => {
+    if (done) return true
+    const r = c.clientWaitSync(f!, 0, 0)
+    if (r === c.ALREADY_SIGNALED || r === c.CONDITION_SATISFIED || r === c.WAIT_FAILED) {
+      done = true
+      c.deleteSync(f)
+    }
+    return done
+  }
 }
 
 /**
@@ -846,6 +878,7 @@ function anyDrawable(o: THREE.Object3D): boolean {
 
 function CardRoot({ quality }: { quality: Quality }) {
   const warmed = useRef(0)
+  const cardFence = useRef<(() => boolean) | null>(null)
   useFrame(({ camera, gl, scene }) => {
     const src = cardLink.camera
     const cam = camera as THREE.PerspectiveCamera
@@ -867,11 +900,16 @@ function CardRoot({ quality }: { quality: Quality }) {
       performance.mark?.('card:warm')
       void warmAll(gl, scene, camera).finally(() => {
         prerender(gl, scene, camera, false)
-        settle('card')
         // the curtain opens after this (HeroBridge): while the card's shaders are still compiling, the stage's own
-        // frames can wait behind them in the GPU process (a 250-300 ms stall in the opening on a 4x phone, measured)
-        useApp.getState().setCardReady()
+        // frames wait behind them in the GPU process. The prerender's first draws finish that compile after this call
+        // returns (a 196 + 55 ms stall in the opening on an Intel UHD, measured): ready once the GPU says so
+        cardFence.current = gpuFence(gl)
       })
+    }
+    if (cardFence.current?.()) {
+      cardFence.current = null
+      settle('card')
+      useApp.getState().setCardReady()
     }
   }, -100)
   // R3F's own render is off (a positive priority): the overlay draws only while some of the card is showing, and
