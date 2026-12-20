@@ -44,6 +44,10 @@ const SHARED_COORDINATORS = [
   { name: 'Tejeswar', phone: '8179771767', tel: '+918179771767' },
 ]
 
+const JAN_COORDINATORS = [
+  { name: 'Srihaas', phone: '9848539183', tel: '+919848539183' },
+]
+
 export const workshops: Workshop[] = [
   {
     id: 'drone-technology',
@@ -138,7 +142,7 @@ export const workshops: Workshop[] = [
       'Certificate for all Participants',
       'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
     ],
-    coordinators: SHARED_COORDINATORS,
+    coordinators: JAN_COORDINATORS,
   },
   {
     id: 'semiconductor-manufacturing',
@@ -157,7 +161,7 @@ export const workshops: Workshop[] = [
       'Certificate for all Participants',
       'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
     ],
-    coordinators: SHARED_COORDINATORS,
+    coordinators: JAN_COORDINATORS,
   },
   {
     id: 'generative-agentic-ai-jan',
@@ -176,7 +180,7 @@ export const workshops: Workshop[] = [
       'Certificate for all Participants',
       'Explore IIT Hyderabad Campus on 9th & 10th Jan 2027',
     ],
-    coordinators: SHARED_COORDINATORS,
+    coordinators: JAN_COORDINATORS,
   },
   {
     id: 'fixed-wing-aircraft-design',
