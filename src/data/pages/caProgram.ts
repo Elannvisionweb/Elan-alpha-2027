@@ -6,7 +6,7 @@ import type { PageIntro } from './types'
  * `applyUrl` is the "Claim your act" form; empty until the team shares it, and the
  * buttons then read "Form opens soon" instead of linking anywhere.
  */
-export const caApplyUrl = ''
+export const caApplyUrl = 'https://unstop.com/o/vsFOLeY?utm_medium=Share&utm_source=elannvi40945&utm_campaign=Events'
 
 /** the page's row on the home playbill: an encore after the numbered acts */
 export const caIntro: PageIntro = {
