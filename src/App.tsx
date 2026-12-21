@@ -3,6 +3,7 @@ import Cursor from './components/Cursor'
 import Footer from './components/Footer'
 import Haunt from './components/Haunt'
 import Nav from './components/Nav'
+import { Recovery } from './components/Recovery'
 import RouteCurtain from './components/page/RouteCurtain'
 import { ROUTES } from './data/nav'
 import { detectQuality, prefersReducedMotion } from './lib/device'
@@ -55,8 +56,17 @@ function PageMounted({ path }: { path: string }) {
   return null
 }
 
-// the rendering tier, for CSS too: weak devices drop the full-screen blended layers
-if (typeof document !== 'undefined') document.documentElement.dataset.quality = detectQuality()
+// the rendering tier, for CSS too: weak devices drop the full-screen blended layers. A browser that throws while
+// probing (a locked-down WebView, a blocked WebGL) gets the light tier rather than a page that never starts
+if (typeof document !== 'undefined') {
+  let tier = 'low'
+  try {
+    tier = detectQuality()
+  } catch {
+    /* keep 'low' */
+  }
+  document.documentElement.dataset.quality = tier
+}
 
 export default function App() {
   const path = usePath()
@@ -93,10 +103,13 @@ export default function App() {
       <main id="main" tabIndex={-1}>
         {/* always mounted (pinned scroll sections move DOM around it); dormant on the 3D home */}
         <Haunt active={path !== '/'} />
-        <Suspense fallback={<div className="page-pending" aria-busy="true" />}>
-          <Page key={path} />
-          <PageMounted path={path} />
-        </Suspense>
+        {/* a page that fails to load or throws shows a reload card here, inside the site's frame, never a blank screen */}
+        <Recovery page key={path}>
+          <Suspense fallback={<div className="page-pending" aria-busy="true" />}>
+            <Page key={path} />
+            <PageMounted path={path} />
+          </Suspense>
+        </Recovery>
       </main>
       <Footer />
       <RouteCurtain prepare={preloadPage} />

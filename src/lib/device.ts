@@ -101,12 +101,17 @@ export function aniso(want: number): number {
 
 /** Pick an initial rendering tier; PerformanceMonitor can still lower it at runtime. */
 export function detectQuality(): Quality {
-  const forced = new URLSearchParams(location.search).get('quality')
-  if (forced === 'high' || forced === 'medium' || forced === 'low') return forced
-  const tier = pickQuality()
-  // a device that could not hold its tier last time (StageScene: capTier) starts a tier lower
-  const cap = tierCap()
-  return cap && RANK[cap] < RANK[tier] ? cap : tier
+  try {
+    const forced = new URLSearchParams(location.search).get('quality')
+    if (forced === 'high' || forced === 'medium' || forced === 'low') return forced
+    const tier = pickQuality()
+    // a device that could not hold its tier last time (StageScene: capTier) starts a tier lower
+    const cap = tierCap()
+    return cap && RANK[cap] < RANK[tier] ? cap : tier
+  } catch {
+    // a browser that throws while probing (a locked-down WebView): the light tier, never a crash at start-up
+    return 'low'
+  }
 }
 
 const RANK: Record<Quality, number> = { low: 0, medium: 1, high: 2 }

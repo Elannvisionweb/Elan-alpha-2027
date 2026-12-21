@@ -1,0 +1,61 @@
+/* the card shown instead of a blank screen when a page fails (Recovery.tsx). Plain on purpose: it must render even
+   when the page's own styles and fonts never arrived. */
+.recovery-root {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse 85% 70% at 50% 28%, #74100f, #560a0f 58%, #32050c 100%), #32050c;
+}
+.recovery-page {
+  display: grid;
+  place-items: center;
+  min-height: 80svh;
+  padding: 120px 24px 80px;
+}
+.recovery {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 26rem;
+  text-align: center;
+  color: #ecdcc0;
+  font: 16px/1.55 Georgia, 'Times New Roman', serif;
+}
+.recovery__kicker {
+  margin: 0;
+  font: 700 12px/1 system-ui, sans-serif;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #e8c06a;
+}
+.recovery__title {
+  margin: 0;
+  font-family: var(--f-display, Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem);
+  line-height: 1;
+  color: #f3e6cc;
+}
+.recovery__text {
+  margin: 0;
+  opacity: 0.85;
+}
+.recovery__btn {
+  margin-top: 6px;
+  padding: 14px 24px;
+  font: 600 13px/1 system-ui, sans-serif;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #3a0c10;
+  background: #ecdcc0;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.recovery__btn:focus-visible {
+  outline: 2px solid #e8c06a;
+  outline-offset: 3px;
+}

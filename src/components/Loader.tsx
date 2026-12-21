@@ -82,10 +82,19 @@ export default function Loader() {
 
   useEffect(() => sound.subscribe(setSoundOn), [])
 
-  // the static boot backdrop in index.html has done its job once the card is up
+  // the static boot card in index.html (the name and a breathing rule) stays over the loader until the loader's own
+  // title can show (its font is in, or 1.5 s passed), then fades: the name never blinks out in between
   useEffect(() => {
-    document.getElementById('boot')?.remove()
-  }, [])
+    if (!fontReady) return
+    const boot = document.getElementById('boot')
+    if (!boot) return
+    boot.style.opacity = '0'
+    const id = window.setTimeout(() => boot.remove(), 380)
+    return () => {
+      window.clearTimeout(id)
+      boot.remove()
+    }
+  }, [fontReady])
 
   useEffect(() => {
     const a = window.setTimeout(() => setMinDone(true), MIN_SHOW)

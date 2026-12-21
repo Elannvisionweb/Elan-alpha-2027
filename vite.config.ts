@@ -19,7 +19,11 @@ function cspInlineScriptHashes(): Plugin {
     },
     closeBundle() {
       const html = fs.readFileSync(path.join(outDir, 'index.html'), 'utf8')
-      const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(([, body]) => `'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`)
+      // hashed as the browser reads the script: the HTML parser turns CRLF / CR into LF before CSP checks the hash,
+      // and a Windows checkout writes index.html with CRLF (a multi-line inline script would otherwise be blocked)
+      const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(
+        ([, body]) => `'sha256-${createHash('sha256').update(body.replace(/\r\n?/g, '\n'), 'utf8').digest('base64')}'`,
+      )
       const file = path.join(outDir, '_headers')
       const headers = fs.readFileSync(file, 'utf8')
       if (!headers.includes('INLINE_SCRIPT_HASHES')) throw new Error('public/_headers: the Content-Security-Policy has lost its INLINE_SCRIPT_HASHES placeholder')

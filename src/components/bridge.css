@@ -37,6 +37,21 @@
   translate: -50% -50%;
   opacity: 0;
 }
+/* under the still: a drawn closed curtain, lit on the same cue. The still covers it once it has loaded; on a slow or
+   failed load the visitor sees velvet in the spot instead of a black screen */
+.bridge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 34% 60% at 50% 42%, rgb(255 220 170 / 0.16), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.45) 0 3.5%, transparent 7%, rgb(255 255 255 / 0.05) 9.5%, transparent 12%, rgb(0 0 0 / 0.3) 15%),
+    linear-gradient(180deg, #4d0710, #2a0309 70%, #120104);
+}
+.stage-going .bridge::before {
+  animation: bridge-spot calc(0.4s * var(--k)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--o) + 1.05s * var(--k) + var(--spot)) both;
+}
 /* the cold follow-spot snaps on to the seam (Hero: seamSpot, power4.out) */
 .stage-going .bridge__still {
   animation: bridge-spot calc(0.4s * var(--k)) cubic-bezier(0.165, 0.84, 0.44, 1) calc(var(--o) + 1.05s * var(--k) + var(--spot)) both;

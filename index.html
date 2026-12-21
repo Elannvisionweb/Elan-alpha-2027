@@ -17,12 +17,68 @@
       /* paint the theatre black before any JS arrives */
       html, body { background: #040306; margin: 0; }
       /* shown before any JavaScript arrives: the loader's own red card (loader.css), so it hands over invisibly */
-      #boot { position: fixed; inset: 0; z-index: 799; overflow: hidden;
-        background: radial-gradient(ellipse 85% 70% at 50% 28%, #74100f, #560a0f 58%, #32050c 100%), #32050c; }
+      #boot { position: fixed; inset: 0; z-index: 799; overflow: hidden; display: grid; place-items: center; transition: opacity .35s;
+        background: radial-gradient(ellipse 85% 70% at 50% 28%, #74100f, #560a0f 58%, #32050c 100%), #32050c;
+        color: #ecdcc0; font: 15px/1.5 Georgia, 'Times New Roman', serif; text-align: center; }
+      /* never an empty red screen: the name and a breathing rule straight away, before any JavaScript */
+      .boot__card { display: grid; justify-items: center; gap: 22px; padding: 24px; }
+      .boot__name { width: min(78vw, 460px); height: auto; filter: drop-shadow(0 4px 18px rgba(0,0,0,.45)); }
+      .boot__rule { position: relative; width: min(52vw, 220px); height: 2px; overflow: hidden; background: rgba(236,220,192,.18); }
+      .boot__rule::after { content: ''; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, #e8c06a, transparent);
+        animation: boot-run 1.4s ease-in-out infinite; }
+      @keyframes boot-run { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      .boot__help { display: grid; justify-items: center; gap: 14px; max-width: 22rem; }
+      .boot__help[hidden] { display: none; }
+      .boot__help p { margin: 0; opacity: .85; }
+      .boot__help button { font: 600 13px/1 system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: #3a0c10;
+        background: #ecdcc0; border: 0; border-radius: 3px; padding: 14px 22px; cursor: pointer; }
+      @media (prefers-reduced-motion: reduce) { .boot__rule::after { animation: none; transform: translateX(75%); } }
     </style>
   </head>
   <body>
-    <div id="boot" aria-hidden="true"></div>
+    <div id="boot">
+      <div class="boot__card">
+        <img class="boot__name" src="/assets/design/title.svg" alt="Elan &amp; nVision" width="824" height="138" />
+        <div class="boot__rule" aria-hidden="true"></div>
+        <div class="boot__help" id="boot-help" role="alert" hidden>
+          <p>The curtain is stuck. A slow or dropped connection, most likely.</p>
+          <button type="button" id="boot-reload">Tap to reload</button>
+        </div>
+      </div>
+    </div>
+    <script>
+      /* the boot screen's watchdog: if the app's code fails to load (a dropped connection, or an old file asked for
+         just after a deploy), reload once on its own; after that, or if it is simply very slow, offer a reload */
+      (function () {
+        var KEY = 'elan:boot-reload';
+        function help(msg) {
+          var h = document.getElementById('boot-help');
+          if (!h || !document.getElementById('boot')) return;
+          if (msg) h.querySelector('p').textContent = msg;
+          h.hidden = false;
+        }
+        function reloadOnce() {
+          try {
+            var last = +sessionStorage.getItem(KEY) || 0;
+            if (Date.now() - last < 60000) return false;
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) { return false; }
+          location.reload();
+          return true;
+        }
+        var btn = document.getElementById('boot-reload');
+        if (btn) btn.addEventListener('click', function () { location.reload(); });
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'SCRIPT' && document.getElementById('boot') && !reloadOnce()) help();
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e.reason, m = (r && (r.message || String(r))) || '';
+          if (/dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch/i.test(m) && document.getElementById('boot') && !reloadOnce()) help();
+        });
+        setTimeout(function () { help('Still raising the curtain. A slow connection? You can wait, or reload.'); }, 20000);
+      })();
+    </script>
     <div id="root"></div>
     <noscript>
       <p style="color:#ece4d4;font-family:Georgia,serif;padding:2rem;text-align:center">Elan &amp; nVision 2027 — please enable JavaScript to enter.</p>
