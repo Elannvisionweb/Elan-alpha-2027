@@ -52,8 +52,8 @@ export interface Domain {
  * Names, roles and photos follow the designed head cards (/assets/contact/heads).
  * Where the cards differ from the older roster they win, and the differences are
  * flagged here:
- *  - the third Sponsorship card is printed "Dhruv Goyal" under someone else's
- *    photo; the roster's third Sponsorship head is Ameya Khonde (card: sponsorship-head)
+ *  - the second Sponsorship card (sponsorship-head) was printed "Dhruv Goyal";
+ *    it now reads Ameya Khonde, re-lettered from the other cards' glyphs
  *  - spellings on the cards: Amar Krishna, Krati Mandovra, P. Sai Manogna
  */
 const head = (role: string, name: string, card: string, links?: HeadLinks): Head => ({ name, role, card, links })
