@@ -13,6 +13,7 @@ const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/workshops': () => import('./Workshops'),
   '/accommodation': () => import('./Accommodation'),
   ...(SPONSORS_ENABLED ? { '/sponsors': () => import('./SponsorsPage') } : {}),
+  '/ca-program': () => import('./CaProgram'),
   '/contact': () => import('./Contact'),
   '/campus-map': () => import('./CampusMap'),
 }

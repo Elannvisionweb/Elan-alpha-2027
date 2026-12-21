@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { accommodationIntro } from '../data/pages/accommodation'
+import { caIntro } from '../data/pages/caProgram'
 import { competitionsIntro } from '../data/pages/competitions'
 import { contactIntro } from '../data/pages/contact'
 import { eventsIntro } from '../data/pages/events'
@@ -18,6 +19,7 @@ const BILL: { to: string; intro: PageIntro }[] = [
   { to: '/accommodation', intro: accommodationIntro },
   ...(SPONSORS_ENABLED ? [{ to: '/sponsors', intro: sponsorsIntro }] : []),
   { to: '/contact', intro: contactIntro },
+  { to: '/ca-program', intro: caIntro },
 ]
 
 /**

@@ -1,0 +1,1113 @@
+/*
+ * The Campus Ambassador Program — the Ringmaster's call. A dark tent lit by one warm
+ * spotlight: oxblood and gilt on near-black, cream paper for the tickets and the house
+ * rules. Motion: caProgramMotion.ts. Elements GSAP animates take no CSS translate /
+ * rotate / scale of their own (their children carry any tilt or hover shift).
+ */
+
+.page--ca {
+  --ink: #0b0609;
+  --oxblood: #5c0b14;
+  --crimson: #a3121f;
+  --gilt: #d9b062;
+  --gilt-lit: #f3d58e;
+  --gilt-dim: color-mix(in srgb, #d9b062 40%, var(--ink));
+  --paper: #efe3c8;
+  --paper-ink: #3a0c10;
+  --hair: color-mix(in srgb, #f3d58e 16%, transparent);
+  position: relative;
+  isolation: isolate;
+  color: var(--bone);
+  background: var(--ink);
+}
+.page--ca section {
+  position: relative;
+}
+
+/* the tent: near-black, warmed from above, a faint stripe of canvas */
+.caveil {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(90% 60% at 50% -10%, color-mix(in srgb, var(--oxblood) 55%, transparent), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.018) 0 70px, transparent 70px 140px),
+    var(--ink);
+}
+.caveil__light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 45% at 50% 110%, color-mix(in srgb, var(--crimson) 14%, transparent), transparent 70%);
+}
+
+/* ───────────── shared heads ───────────── */
+.cahead {
+  max-width: 46rem;
+}
+.cahead.is-center {
+  margin-inline: auto;
+  text-align: center;
+}
+.cahead__kicker {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.cahead__title {
+  margin-top: 0.3em;
+  font-size: clamp(2.4rem, 1.5rem + 3.6vw, 5rem);
+  line-height: 1;
+  color: var(--bone);
+}
+.cahead__lede {
+  margin-top: 0.8rem;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-lg);
+  color: var(--text-dim);
+}
+
+/* the claim button when the form isn't out yet */
+.page--ca .ticket-btn.is-soon {
+  cursor: default;
+  pointer-events: none;
+}
+.page--ca .ticket-btn small {
+  font-size: 0.82em;
+  opacity: 0.7;
+  letter-spacing: 0.06em;
+}
+
+/* ───────────── hero ───────────── */
+.cahero {
+  min-height: 100svh;
+  display: grid;
+  align-items: center;
+  padding-block: clamp(110px, 15svh, 160px) clamp(70px, 10svh, 110px);
+  overflow: clip;
+}
+.cahero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+.cahero__eyebrow {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.cahero__title {
+  margin-top: 0.3em;
+  font-size: clamp(3.2rem, 1.6rem + 6vw, 8.2rem);
+  line-height: 0.92;
+  background: linear-gradient(180deg, #fff8e8 0%, var(--gilt-lit) 45%, var(--gilt) 80%, color-mix(in srgb, var(--gilt) 55%, var(--crimson)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 26px rgb(0 0 0 / 0.6));
+}
+/* room for the lettering's swashes while the letters rise through their masks */
+.cahero__title div {
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  padding: 0.14em 0.1em;
+  margin: -0.14em -0.1em;
+}
+.cahero__script {
+  margin-top: 0.4em;
+  font-family: var(--f-script);
+  font-size: clamp(1.5rem, 1rem + 1.8vw, 2.6rem);
+  color: color-mix(in srgb, var(--crimson) 45%, #ffb3a8);
+}
+.cahero__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.8rem;
+  margin-top: 2.2rem;
+}
+.cahero__alt {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bone);
+  padding-bottom: 0.45em;
+  border-bottom: 1px solid var(--hair);
+  transition:
+    color 0.3s,
+    border-color 0.3s;
+}
+.cahero__alt:hover {
+  color: var(--gilt-lit);
+  border-color: var(--gilt-lit);
+}
+
+/* the Ringmaster on a turning sunburst, under a spotlight */
+.cahero__stage {
+  position: relative;
+  margin: 0;
+  justify-self: center;
+  width: min(100%, 440px);
+  aspect-ratio: 487 / 900;
+  max-height: 78svh;
+}
+.cahero__burst {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 190%;
+  aspect-ratio: 1;
+  margin: -95% 0 0 -95%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--crimson) 40%, transparent) 0 7.5deg, transparent 7.5deg 15deg);
+  -webkit-mask-image: radial-gradient(closest-side, #000 18%, transparent 78%);
+  mask-image: radial-gradient(closest-side, #000 18%, transparent 78%);
+  opacity: 0.55;
+  animation: ca-turn 60s linear infinite;
+}
+@keyframes ca-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.cahero__spot {
+  position: absolute;
+  left: 50%;
+  top: -30%;
+  width: 150%;
+  height: 140%;
+  translate: -50% 0;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgb(255 232 180 / 0.16) 172deg, rgb(255 232 180 / 0.2) 180deg, rgb(255 232 180 / 0.16) 188deg, transparent 200deg);
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 95%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 95%);
+  pointer-events: none;
+}
+.cahero__ringmaster {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.65));
+}
+.cahero__floor {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: -2%;
+  height: 10%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 225 160 / 0.2), transparent);
+}
+.cahero__cue {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 0.66rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.cahero__cue span {
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, var(--gilt));
+}
+
+/* ───────────── the call ───────────── */
+.cacall {
+  padding-block: clamp(60px, 9vw, 130px);
+}
+.cacall__inner {
+  max-width: 62rem;
+}
+.cacall__text {
+  margin-top: 1.4rem;
+  font-family: var(--f-editorial);
+  font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2.5rem);
+  line-height: 1.35;
+  color: var(--bone);
+}
+
+/* ───────────── why: admit-one tickets ───────────── */
+.cawhy {
+  padding-block: clamp(50px, 7vw, 110px);
+}
+.cawhy__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(16px, 2vw, 28px);
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.caticket__card {
+  position: relative;
+  height: 100%;
+  padding: 3.4rem 1.5rem 1.6rem;
+  color: var(--paper-ink);
+  background:
+    radial-gradient(120% 80% at 30% 0%, #fbf3df, var(--paper) 60%, #dcc89c),
+    var(--paper);
+  border-radius: 6px;
+  rotate: var(--r);
+  box-shadow: 0 30px 50px -24px rgb(0 0 0 / 0.8);
+  transition:
+    translate 0.45s var(--ease-out),
+    rotate 0.45s var(--ease-out),
+    box-shadow 0.45s;
+  /* punched notches either side */
+  -webkit-mask: radial-gradient(circle 11px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle 11px at 0 62%, #0000 98%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 62%, #0000 98%, #000) right / 51% 100% no-repeat;
+}
+.caticket__card::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1px dashed color-mix(in srgb, var(--crimson) 45%, transparent);
+  border-radius: 3px;
+  pointer-events: none;
+}
+.caticket:hover .caticket__card {
+  translate: 0 -10px;
+  rotate: 0deg;
+  box-shadow: 0 40px 60px -22px rgb(0 0 0 / 0.85);
+}
+.caticket__stub {
+  position: absolute;
+  top: 1.1rem;
+  left: 1.5rem;
+  font-family: var(--f-ticket);
+  font-size: 0.66rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+.caticket__pip {
+  position: absolute;
+  top: 0.7rem;
+  right: 1.2rem;
+  font-size: 1.6rem;
+  color: var(--crimson);
+}
+.caticket:nth-child(odd) .caticket__pip {
+  color: var(--paper-ink);
+}
+.caticket__title {
+  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2rem);
+  line-height: 1;
+  color: var(--oxblood);
+}
+.caticket__text {
+  margin-top: 0.8rem;
+  font-family: var(--f-editorial);
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+/* ───────────── your script: a playbill ───────────── */
+.cascript {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+.cascript__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+.caplaybill {
+  position: relative;
+  padding: clamp(28px, 3vw, 44px);
+  background: linear-gradient(170deg, color-mix(in srgb, var(--oxblood) 80%, var(--ink)), color-mix(in srgb, var(--oxblood) 35%, var(--ink)));
+  border: 1px solid var(--gilt-dim);
+  border-radius: 6px;
+  box-shadow:
+    inset 0 0 0 6px color-mix(in srgb, var(--ink) 50%, transparent),
+    inset 0 0 0 7px var(--gilt-dim),
+    0 40px 70px -30px rgb(0 0 0 / 0.85);
+}
+.caplaybill__top {
+  text-align: center;
+  font-family: var(--f-display);
+  font-size: var(--t-lg);
+  letter-spacing: 0.08em;
+  color: var(--gilt-lit);
+}
+.caplaybill__list {
+  display: grid;
+  gap: 0;
+  margin-top: 1rem;
+}
+.caplaybill__list li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.95rem 0;
+  font-family: var(--f-editorial);
+  font-size: clamp(1.1rem, 1rem + 0.35vw, 1.3rem);
+  line-height: 1.4;
+  border-bottom: 1px dashed var(--hair);
+}
+.caplaybill__list li:last-child {
+  border-bottom: 0;
+}
+.caplaybill__pip {
+  font-size: 1.1rem;
+  text-align: center;
+  color: var(--gilt);
+}
+.caplaybill__list li:nth-child(4n + 2) .caplaybill__pip,
+.caplaybill__list li:nth-child(4n + 4) .caplaybill__pip {
+  color: color-mix(in srgb, var(--crimson) 60%, #ff8a80);
+}
+
+/* ───────────── the game: a gold track ───────────── */
+.cagame {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+.catrack {
+  position: relative;
+  margin-top: clamp(40px, 6vw, 80px);
+}
+.catrack__rail {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  top: 22px;
+  height: 2px;
+  background: var(--hair);
+}
+.catrack__fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--gilt-dim), var(--gilt-lit));
+  transform-origin: 0 50%;
+}
+.catrack__spot {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 90px;
+  height: 90px;
+  margin: -45px 0 0 -45px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 232 170 / 0.55), rgb(255 200 110 / 0.15) 55%, transparent);
+  pointer-events: none;
+}
+.catrack__steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(14px, 2vw, 28px);
+}
+.castep {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.castep__no {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  font-family: var(--f-editorial);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--ink);
+  background: radial-gradient(circle at 35% 30%, #fff1c4, var(--gilt) 55%, #8a6527);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px var(--ink),
+    0 0 0 6px var(--gilt-dim);
+}
+.castep__title {
+  margin-top: 1.1rem;
+  font-size: clamp(1.3rem, 1rem + 0.8vw, 1.8rem);
+  line-height: 1.05;
+  color: var(--gilt-lit);
+}
+.castep__text {
+  margin-top: 0.5rem;
+  max-width: 16rem;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+/* ───────────── the spoils: gilded medallions ───────────── */
+.caspoils {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+.caspoils__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 40px);
+  margin-top: clamp(36px, 5vw, 64px);
+}
+.camedal {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.camedal__coin {
+  display: grid;
+  place-items: center;
+  width: clamp(110px, 10vw, 140px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--oxblood) 60%, #000), var(--ink) 75%) padding-box,
+    conic-gradient(from 210deg, #6e4f1c, #f6e1a8, #a88440, #fff1c4, #7d5a22, #e7c77f, #6e4f1c) border-box;
+  border: 6px solid transparent;
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--gilt) 30%, transparent),
+    0 24px 40px -18px rgb(0 0 0 / 0.85);
+  transition: box-shadow 0.4s;
+}
+.camedal:hover .camedal__coin {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, var(--gilt) 50%, transparent),
+    0 0 34px color-mix(in srgb, var(--gilt) 35%, transparent),
+    0 24px 40px -18px rgb(0 0 0 / 0.85);
+}
+.camedal__title {
+  margin-top: 1.2rem;
+  font-size: clamp(1.3rem, 1rem + 0.8vw, 1.8rem);
+  line-height: 1.05;
+  color: var(--bone);
+}
+.camedal__text {
+  margin-top: 0.5rem;
+  max-width: 17rem;
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+
+/* ───────────── rules: the house-rules board ───────────── */
+.carules {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+.caboard {
+  position: relative;
+  padding: clamp(36px, 5vw, 64px) clamp(26px, 5vw, 70px);
+  color: var(--paper-ink);
+  background:
+    radial-gradient(120% 90% at 30% 10%, #fbf3df, var(--paper) 55%, #d8c08e),
+    var(--paper);
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 10px var(--paper),
+    inset 0 0 0 11px color-mix(in srgb, var(--crimson) 55%, transparent),
+    inset 0 0 0 14px var(--paper),
+    inset 0 0 0 15px color-mix(in srgb, var(--crimson) 35%, transparent),
+    0 50px 90px -40px rgb(0 0 0 / 0.9);
+}
+.caboard__kicker {
+  text-align: center;
+  font-family: var(--f-ticket);
+  font-size: var(--t-xs);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--crimson);
+}
+.caboard__title {
+  margin-top: 0.3em;
+  text-align: center;
+  font-size: clamp(2.4rem, 1.6rem + 3vw, 4.4rem);
+  line-height: 1;
+  color: var(--oxblood);
+}
+.caboard__list {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: clamp(22px, 3vw, 36px);
+  counter-reset: rule;
+}
+.caboard__list li {
+  position: relative;
+  padding-left: 2.2rem;
+  font-family: var(--f-editorial);
+  font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem);
+  line-height: 1.45;
+}
+.caboard__list li::before {
+  content: '♦';
+  position: absolute;
+  left: 0.3rem;
+  top: 0.05em;
+  color: var(--crimson);
+}
+.caboard__list strong {
+  color: var(--oxblood);
+}
+.caboard__seal {
+  margin-top: clamp(22px, 3vw, 34px);
+  text-align: right;
+  font-family: var(--f-script);
+  font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem);
+  color: var(--crimson);
+}
+
+/* ───────────── faq ───────────── */
+.cafaq {
+  padding-block: clamp(60px, 8vw, 120px);
+}
+.cafaq .faq {
+  padding-inline: clamp(12px, 2vw, 28px);
+  background: color-mix(in srgb, var(--oxblood) 22%, transparent);
+  border-radius: 6px;
+}
+
+/* ───────────── contacts ───────────── */
+.cacontacts {
+  padding-block: clamp(60px, 8vw, 110px);
+  border-top: 1px solid var(--hair);
+}
+.cacontacts__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+  margin-top: clamp(28px, 4vw, 48px);
+}
+.cacard {
+  position: relative;
+  display: grid;
+  gap: 0.3rem;
+  padding: 1.4rem 1.4rem 1.3rem;
+  color: var(--bone);
+  background: color-mix(in srgb, var(--oxblood) 28%, var(--ink));
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  transition:
+    border-color 0.4s,
+    background-color 0.4s;
+}
+.cacard::after {
+  content: '☏';
+  position: absolute;
+  top: 1rem;
+  right: 1.1rem;
+  font-size: 1.3rem;
+  color: var(--gilt-dim);
+  transition: color 0.3s;
+}
+.cacard:hover {
+  border-color: var(--gilt-lit);
+  background: color-mix(in srgb, var(--oxblood) 50%, var(--ink));
+}
+.cacard:hover::after {
+  color: var(--gilt-lit);
+}
+.cacard__role {
+  padding-right: 2rem;
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.cacard__name {
+  font-size: var(--t-xl);
+  line-height: 1.05;
+}
+.cacard__phone {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+
+/* ───────────── last call ───────────── */
+.caclose {
+  padding-block: clamp(90px, 12vw, 170px);
+  text-align: center;
+  background: radial-gradient(50% 70% at 50% 60%, color-mix(in srgb, var(--crimson) 18%, transparent), transparent 70%);
+}
+.caclose__inner {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+}
+.caclose__title {
+  font-size: clamp(3rem, 1.6rem + 5vw, 7rem);
+  line-height: 0.95;
+  background: linear-gradient(180deg, #fff8e8, var(--gilt-lit) 50%, var(--gilt));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.caclose__text {
+  margin-bottom: 1.2rem;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  font-size: var(--t-lg);
+  color: var(--text-dim);
+}
+
+
+/* ═════════════ the living tent ═════════════ */
+/* two searchlights sweeping slowly across the canvas */
+.caveil__beam {
+  position: absolute;
+  top: -20vh;
+  width: 60vw;
+  height: 150vh;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 168deg, rgb(255 214 150 / 0.07) 176deg, rgb(255 226 170 / 0.1) 180deg, rgb(255 214 150 / 0.07) 184deg, transparent 192deg);
+  transform-origin: 50% 0;
+  will-change: transform;
+}
+.caveil__beam--l {
+  left: -10vw;
+  animation: ca-sweep-l 14s ease-in-out infinite alternate;
+}
+.caveil__beam--r {
+  right: -10vw;
+  animation: ca-sweep-r 17s ease-in-out infinite alternate;
+}
+@keyframes ca-sweep-l {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(18deg);
+  }
+}
+@keyframes ca-sweep-r {
+  from {
+    transform: rotate(22deg);
+  }
+  to {
+    transform: rotate(-20deg);
+  }
+}
+/* playing cards drifting down through the dark */
+.caveil__cards {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.cafall {
+  position: absolute;
+  left: var(--x);
+  top: 0;
+  width: var(--s);
+  aspect-ratio: 5 / 7;
+  display: grid;
+  place-items: center;
+  border-radius: 12%;
+  background: linear-gradient(160deg, rgb(239 227 200 / 0.22), rgb(239 227 200 / 0.07));
+  border: 1px solid rgb(243 213 142 / 0.32);
+  color: rgb(243 213 142 / 0.6);
+  font-size: calc(var(--s) * 0.5);
+  line-height: 1;
+  opacity: 0.7;
+  animation: ca-fall var(--d) linear infinite;
+  animation-delay: var(--w);
+  will-change: transform;
+}
+.cafall.is-red {
+  color: rgb(214 70 80 / 0.55);
+}
+@keyframes ca-fall {
+  from {
+    transform: translate3d(0, -12vh, 0) rotate(-30deg) rotateY(0deg);
+  }
+  50% {
+    transform: translate3d(4vw, 50vh, 0) rotate(40deg) rotateY(180deg);
+  }
+  to {
+    transform: translate3d(-2vw, 112vh, 0) rotate(110deg) rotateY(360deg);
+  }
+}
+/* the visitor's own spotlight: follows the cursor on fine pointers */
+.caveil__follow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 720px;
+  height: 720px;
+  margin: -360px 0 0 -360px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 222 160 / 0.09), rgb(255 200 120 / 0.03) 55%, transparent);
+  opacity: 0;
+  transition: opacity 0.6s;
+  will-change: transform;
+}
+.page--ca[data-follow='on'] .caveil__follow {
+  opacity: 1;
+}
+
+/* ═════════════ hero extras ═════════════ */
+.cahero__burstwrap {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.cahero__figure {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+/* dust turning in the spotlight */
+.cahero__motes {
+  position: absolute;
+  inset: 0 10% 8%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cahero__motes i {
+  position: absolute;
+  left: var(--x);
+  bottom: 0;
+  width: var(--z);
+  height: var(--z);
+  border-radius: 50%;
+  background: rgb(255 232 180 / 0.8);
+  box-shadow: 0 0 6px rgb(255 214 140 / 0.8);
+  opacity: 0;
+  animation: ca-mote var(--d) linear infinite;
+  animation-delay: var(--w);
+}
+@keyframes ca-mote {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.8;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate3d(18px, -78svh, 0);
+    opacity: 0;
+  }
+}
+/* the cards flung from his hand */
+.cahero__fling {
+  position: absolute;
+  left: 76%;
+  top: 22%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.caflung {
+  position: absolute;
+  left: -16px;
+  top: -22px;
+  width: 32px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: linear-gradient(160deg, #fbf3df, #e2cfa4);
+  color: var(--paper-ink);
+  font-size: 18px;
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
+  opacity: 0;
+}
+.caflung.is-red {
+  color: var(--crimson);
+}
+
+/* the marquee band */
+.caband {
+  position: relative;
+  z-index: 1;
+  margin-block: -10px 10px;
+  padding-block: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #b0141f, #7e0c16);
+  border-block: 2px solid var(--gilt);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8);
+  rotate: -1.6deg;
+  width: 104%;
+  margin-left: -2%;
+}
+.caband__track {
+  display: flex;
+  width: max-content;
+  animation: ca-band 32s linear infinite;
+  will-change: transform;
+}
+.caband__run {
+  display: flex;
+  gap: 0;
+  padding-right: 2rem;
+  white-space: nowrap;
+  font-family: var(--f-display);
+  font-size: clamp(1.3rem, 1rem + 1.2vw, 2.1rem);
+  letter-spacing: 0.06em;
+  color: #fff3d6;
+}
+.caband__run > span {
+  padding-right: 2rem;
+}
+.caband__run b {
+  padding-left: 1.2rem;
+  font-weight: 400;
+  color: var(--gilt-lit);
+}
+@keyframes ca-band {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* a gilt divider with a suit at its heart */
+.cadivider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  width: min(80%, 560px);
+  margin-inline: auto;
+  color: var(--gilt);
+}
+.cadivider__line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gilt-dim) 30%, var(--gilt));
+}
+.cadivider__line:last-child {
+  background: linear-gradient(270deg, transparent, var(--gilt-dim) 30%, var(--gilt));
+}
+.cadivider__pip {
+  font-size: 1.3rem;
+  text-shadow: 0 0 14px rgb(232 192 106 / 0.6);
+}
+
+/* ═════════════ section extras ═════════════ */
+/* a gloss sweeping across a ticket under the cursor */
+.caticket__shine {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.caticket__shine::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.5), transparent);
+  transform: skewX(-14deg) translateX(0);
+  transition: transform 0.9s var(--ease-out);
+}
+.caticket:hover .caticket__shine::after {
+  transform: skewX(-14deg) translateX(460%);
+}
+.caticket {
+  perspective: 900px;
+}
+
+/* the coin turns over under the cursor, a glint runs over it */
+.camedal__coin {
+  position: relative;
+  overflow: hidden;
+  perspective: 600px;
+}
+.camedal__face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.9s var(--ease-out);
+  transform-style: preserve-3d;
+}
+.camedal__face svg {
+  width: 52%;
+  height: 52%;
+  fill: none;
+  stroke: var(--gilt-lit);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.camedal:hover .camedal__face {
+  transform: rotateY(360deg);
+}
+.camedal__glint {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(120deg, transparent 35%, rgb(255 240 200 / 0.35) 50%, transparent 65%);
+  transform: translateX(-120%);
+  transition: transform 1s var(--ease-out);
+  pointer-events: none;
+}
+.camedal:hover .camedal__glint {
+  transform: translateX(120%);
+}
+
+/* the rules board hangs on two ropes from the rigging */
+.caboard__hang {
+  position: relative;
+  max-width: 900px;
+  margin-inline: auto;
+  padding-top: 70px;
+  transform-origin: 50% 0;
+}
+.caboard__rope {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 78px;
+  background: repeating-linear-gradient(180deg, #a88440 0 5px, #6e4f1c 5px 8px);
+}
+.caboard__rope--l {
+  left: 14%;
+}
+.caboard__rope--r {
+  right: 14%;
+}
+.caboard__rope::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  bottom: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1c4, var(--gilt) 55%, #6e4f1c);
+}
+
+/* the confetti of suits at the last call */
+.caclose {
+  overflow: hidden;
+}
+.caclose__burst {
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.caclose__burst span {
+  position: absolute;
+  font-size: 22px;
+  color: var(--gilt-lit);
+  opacity: 0;
+}
+.caclose__burst span.is-red {
+  color: color-mix(in srgb, var(--crimson) 60%, #ff8a80);
+}
+
+/* phones and weak GPUs: fewer moving lights */
+@media (max-width: 720px) {
+  .caveil__beam--r,
+  .cafall:nth-child(n + 7) {
+    display: none;
+  }
+}
+html[data-quality='low'] .caveil__beam,
+html[data-quality='low'] .caveil__cards,
+html[data-quality='low'] .cahero__motes {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .caveil__beam,
+  .cafall,
+  .cahero__motes i,
+  .caband__track {
+    animation: none;
+  }
+  .cafall {
+    display: none;
+  }
+}
+
+/* ───────────── narrow screens ───────────── */
+@media (max-width: 1023px) {
+  .cahero__grid,
+  .cascript__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cahero__stage {
+    order: -1;
+    width: min(52vw, 260px);
+  }
+  .cawhy__grid,
+  .caspoils__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* the track runs down the side on narrow screens */
+  .catrack__rail {
+    left: 22px;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    height: auto;
+  }
+  .catrack__fill {
+    transform-origin: 50% 0;
+  }
+  .catrack__spot {
+    left: 50%;
+    top: 0;
+  }
+  .catrack__steps {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .castep {
+    grid-template-columns: 46px 1fr;
+    justify-items: start;
+    column-gap: 18px;
+    text-align: left;
+  }
+  .castep__no {
+    grid-row: span 2;
+  }
+  .castep__title {
+    margin-top: 0.4rem;
+  }
+  .castep__text {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .cawhy__grid,
+  .caspoils__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cahero__cue {
+    display: none;
+  }
+  .caticket__card {
+    rotate: 0deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cahero__burst {
+    animation: none;
+  }
+}
+html[data-quality='low'] .cahero__burst {
+  animation: none;
+}
+html[data-quality='low'] .cahero__title,
+html[data-quality='low'] .cahero__ringmaster {
+  filter: none;
+}

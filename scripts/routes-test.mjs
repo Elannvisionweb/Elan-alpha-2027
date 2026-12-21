@@ -17,6 +17,7 @@ const ROUTES = [
   ['/workshops', 'The Apprentice Hall'],
   ['/accommodation', 'Accommodation'],
   ['/sponsors', 'Patrons of the Gala'],
+  ['/ca-program', 'Step Into the Spotlight'],
   ['/contact', 'Deal Us In'],
 ]
 const results = []
@@ -80,7 +81,7 @@ for (const [label, viewport, extra] of [
     ok(!info.canvas, `${label} ${route}: no WebGL canvas`)
     ok(!info.boot, `${label} ${route}: boot backdrop removed`)
     ok(info.navVisible === 'visible', `${label} ${route}: nav visible`)
-    if (label === 'desktop') ok(info.current?.toLowerCase() === route.slice(1).toLowerCase() || (route === '/contact' && info.current === 'About & Contact'), `${label} ${route}: aria-current = ${info.current}`)
+    if (label === 'desktop') ok(info.current?.toLowerCase() === route.slice(1).toLowerCase() || (route === '/contact' && info.current === 'About & Contact') || (route === '/ca-program' && info.current === 'CA Program'), `${label} ${route}: aria-current = ${info.current}`)
     ok(info.overflowX <= 1, `${label} ${route}: no horizontal overflow (${info.overflowX}px)`)
     await p.screenshot({ path: path.join(out, `${label}${route.replace('/', '-')}-top.png`) })
     // mid-page shot, then all the way down
