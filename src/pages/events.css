@@ -1,442 +1,892 @@
-/* Events — the bill hoarding: bills pasted over dark wooden boards, torn and weathered. */
+/*
+ * Events — the Programme: a fairground at night. Midnight sky with string lights,
+ * velvet and gilt for the stage, red-and-cream stripes for the stalls. Motion:
+ * events/eventsMotion.ts (+ fireworks.ts). Elements GSAP animates take no CSS
+ * translate / rotate / scale of their own; their children carry any hover shift.
+ * Looping effects animate HTML elements by transform / opacity only (never SVG).
+ */
 
-.hoarding {
-  --planks: 132px;
+.page--events {
+  --night: #07060f;
+  --night-2: #110c1e;
+  --velvet: #6a0a16;
+  --crimson: #b3141f;
+  --gilt: #d9b062;
+  --gilt-lit: #f3d58e;
+  --gilt-dim: color-mix(in srgb, #d9b062 40%, var(--night));
+  --cream: #f1e6cc;
+  --cream-ink: #3a0c10;
+  --hair: color-mix(in srgb, #f3d58e 16%, transparent);
   position: relative;
-  padding-block: var(--section-y);
-  overflow: hidden;
-  background:
-    /* the light only reaches the middle of the fence */
-    radial-gradient(ellipse 55% 60% at 50% 40%, transparent 30%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 20%, var(--p-bg)) 80%, transparent) 100%),
-    linear-gradient(180deg, var(--void) 0%, transparent 12% 88%, var(--void) 100%),
-    /* gaps between the boards, then each board's own grain and tone */
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-bg) 95%, transparent) 0 3px, color-mix(in srgb, var(--p-light-core) 4%, transparent) 3px 5px, transparent 5px var(--planks)),
-    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.18) 0 calc(var(--planks) * 0.3), transparent 0 var(--planks)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='700'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.14 .004' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .01 0 0 0 0 .04 1.5 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, color-mix(in srgb, var(--p-text) 5%, var(--p-surface)), var(--p-surface) 60%, var(--p-surface));
+  isolation: isolate;
+  color: var(--bone);
+  background: var(--night);
 }
-/* old paste and a stencilled warning on the boards */
-.hoarding::after {
-  content: 'Bill stickers will be prosecuted';
-  position: absolute;
-  left: 50%;
-  bottom: clamp(18px, 3vw, 40px);
-  translate: -50% 0;
-  font-family: var(--f-display);
-  font-size: clamp(0.9rem, 0.6rem + 1vw, 1.4rem);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: color-mix(in srgb, var(--p-text) 14%, transparent);
+.page--events section {
+  position: relative;
+}
+
+/* ───────────── the night sky behind everything ───────────── */
+.evsky {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 50% 110%, color-mix(in srgb, var(--velvet) 35%, transparent), transparent 60%),
+    linear-gradient(180deg, #05040c, #0d0a1c 55%, #120a18);
 }
-.hoarding__head {
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  margin-bottom: clamp(36px, 5vw, 64px);
+.evsky__glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 40% at 50% 0%, rgb(124 76 200 / 0.12), transparent 70%);
+}
+/* far-off string lights twinkling */
+.evsky__lights i {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe2a8;
+  box-shadow: 0 0 8px 2px rgb(255 200 120 / 0.55);
+  opacity: 0.35;
+  animation: ev-twinkle var(--d) ease-in-out infinite alternate;
+  animation-delay: var(--w);
+}
+@keyframes ev-twinkle {
+  to {
+    opacity: 0.95;
+  }
+}
+
+/* ───────────── shared heads ───────────── */
+.evhead {
+  max-width: 44rem;
+}
+.evhead.is-center {
+  margin-inline: auto;
   text-align: center;
 }
-.hoarding__title {
-  font-size: clamp(2.3rem, 1.4rem + 3.6vw, 4.6rem);
-  line-height: 0.95;
-  color: var(--bone);
-  text-shadow: 0.03em 0.03em 0 var(--candy-deep), 0.06em 0.06em 0 color-mix(in srgb, var(--p-surface) 63%, var(--p-bg));
+.evhead__kicker {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
 }
-.hoarding__lede {
-  max-width: 46ch;
+.evhead__title {
+  margin-top: 0.25em;
+  font-size: clamp(2.6rem, 1.5rem + 4.2vw, 5.6rem);
+  line-height: 0.98;
+  background: linear-gradient(180deg, #fff8e8, var(--gilt-lit) 55%, var(--gilt));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.evhead__lede {
+  margin-top: 0.7rem;
   font-family: var(--f-editorial);
   font-style: italic;
   font-size: var(--t-lg);
   color: var(--text-dim);
 }
 
-.hoarding__wall {
+/* ───────────── hero ───────────── */
+.evhero {
+  min-height: 100svh;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  align-items: start;
-  gap: clamp(18px, 2.4vw, 34px) clamp(14px, 1.8vw, 26px);
-}
-.hoarding__wall > .tbas { grid-column: 1 / 8; grid-row: 1; --r: -1.2deg; }
-.hoarding__wall > .ekind--pronites { grid-column: 8 / 13; grid-row: 1 / 4; --r: 1.6deg; margin-top: 28px; }
-.hoarding__wall > .ekind--workshops { grid-column: 1 / 5; grid-row: 2 / 4; --r: 1.4deg; }
-.hoarding__wall > .ekind--informals { grid-column: 5 / 8; grid-row: 2 / 4; --r: -2deg; margin-top: 18px; }
-
-/* ── a bill ── */
-.hbill {
-  --r: 0deg;
-  --stock: var(--p-text);
-  --ink: var(--p-surface);
-  --accent: var(--p-curtain);
-  --torn: polygon(0 1.4%, 6% 0, 13% 1.2%, 21% 0.3%, 30% 1.5%, 38% 0, 47% 1%, 55% 0.2%, 63% 1.4%, 72% 0.2%, 80% 1.2%, 88% 0, 95% 1.3%, 100% 0.4%, 99.3% 12%, 100% 25%, 99.2% 38%, 100% 52%, 99.4% 66%, 100% 80%, 99.2% 92%, 100% 99.2%, 93% 100%, 85% 98.7%, 76% 100%, 66% 98.6%, 57% 99.8%, 47% 98.6%, 38% 100%, 28% 98.8%, 18% 100%, 9% 98.5%, 0 99.6%, 0.7% 88%, 0 74%, 0.8% 60%, 0 46%, 0.7% 32%, 0 18%);
-  rotate: var(--r);
-  filter: drop-shadow(0 14px 18px rgb(0 0 0 / 0.65));
-}
-.hbill:nth-child(even) {
-  --torn: polygon(0 0.4%, 9% 1.3%, 17% 0, 26% 1.1%, 34% 0.2%, 44% 1.5%, 52% 0.3%, 61% 1.2%, 69% 0, 78% 1.4%, 86% 0.2%, 94% 1.2%, 100% 0, 99.4% 14%, 100% 29%, 99.1% 43%, 100% 57%, 99.3% 71%, 100% 86%, 99.5% 100%, 90% 98.8%, 81% 100%, 71% 98.7%, 62% 99.9%, 52% 98.6%, 43% 100%, 33% 98.8%, 23% 100%, 13% 98.6%, 5% 99.8%, 0 98.8%, 0.6% 84%, 0 70%, 0.8% 55%, 0 41%, 0.6% 27%, 0 13%);
-}
-.hbill__sheet {
-  position: relative;
-  display: grid;
-  justify-items: start;
-  gap: 10px;
-  padding: clamp(22px, 2.6vw, 36px) clamp(20px, 2.4vw, 34px);
-  color: var(--ink);
-  background-color: var(--stock);
-  /* paste: brushed gloss streaks, wrinkles, grain, and the light falling off at the edges */
-  background-image:
-    radial-gradient(ellipse 80% 70% at 50% 35%, transparent 45%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 77%, var(--p-bg)) 22%, transparent) 100%),
-    linear-gradient(104deg, transparent 18%, rgb(255 255 255 / 0.07) 21%, transparent 25%, transparent 58%, rgb(255 255 255 / 0.05) 61%, transparent 65%),
-    repeating-linear-gradient(172deg, transparent 0 46px, rgb(0 0 0 / 0.05) 47px, transparent 49px),
-    var(--tex-grain);
-  clip-path: var(--torn);
-}
-.hbill__kicker {
-  font-family: var(--f-ticket);
-  font-size: var(--t-xs);
-  letter-spacing: 0.24em;
-  text-transform: uppercase;
-  color: var(--accent);
-}
-.hbill__title {
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: clamp(2.4rem, 1.4rem + 3vw, 4.4rem);
-  line-height: 0.92;
-  text-transform: uppercase;
-  color: var(--ink);
-}
-.hbill__text {
-  font-size: var(--t-sm);
-  line-height: 1.6;
-}
-.hbill__foot {
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px 20px;
-  margin-top: 6px;
-}
-.hbill__link {
-  font-family: var(--f-display);
-  font-size: var(--t-lg);
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-.hbill__link:hover {
-  text-decoration-thickness: 2px;
-}
-.hbill__art {
-  justify-self: stretch;
-  margin: 0 0 6px;
-  height: clamp(160px, 18vw, 260px);
-  overflow: hidden;
-  background: color-mix(in srgb, var(--p-surface) 85%, var(--p-bg));
-}
-.hbill__art img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
-  /* printed in one ink on cheap stock: graded to the night */
-  filter: grayscale(1) sepia(0.35) contrast(1.15) brightness(0.8);
-  mix-blend-mode: multiply;
-}
-
-/* stocks */
-.hbill--paper {
-  --focus: var(--focus-on-light);
-}
-/* on paper the art is printed in one brown-black ink */
-.hbill--paper .hbill__art {
-  background: transparent;
-}
-.hbill--paper .hbill__art img {
-  filter: grayscale(1) sepia(0.45) contrast(1.35) brightness(1.15);
-}
-.hbill--paper .tba,
-.hbill--snipe .tba {
-  color: color-mix(in srgb, var(--p-curtain) 62%, var(--p-bg));
-  border-color: color-mix(in srgb, color-mix(in srgb, var(--p-curtain) 62%, var(--p-bg)) 55%, transparent);
-}
-.hbill--blood {
-  --stock: var(--p-canvas-a);
-  --ink: var(--bone);
-  --accent: var(--p-text);
-}
-.hbill--blood .hbill__art {
-  background: color-mix(in srgb, var(--p-curtain) 64%, var(--p-bg));
-}
-.hbill--blood .hbill__art img {
-  mix-blend-mode: screen;
-  filter: grayscale(1) contrast(1.3) brightness(0.7);
-}
-.hbill--blood .tba {
-  color: var(--bone);
-  border-color: color-mix(in srgb, var(--p-text) 60%, transparent);
-}
-.hbill--night {
-  --stock: color-mix(in srgb, var(--p-surface) 67%, var(--p-bg));
-  --ink: var(--bone);
-  --accent: var(--moon);
-}
-.hbill--snipe {
-  --stock: var(--p-text);
-  --ink: var(--p-curtain);
-  --accent: var(--p-surface);
-  --focus: var(--focus-on-light);
-}
-.hbill--snipe .hbill__sheet {
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 18px;
-  padding-block: 18px;
-}
-.hbill--snipe .hbill__kicker {
-  grid-column: 1 / -1;
-}
-.hbill--snipe .hbill__title {
-  font-size: clamp(2rem, 1.4rem + 2vw, 3.2rem);
-}
-.hbill__soon {
-  font-family: var(--f-display);
-  font-size: var(--t-lg);
-  color: var(--p-surface);
-}
-
-/* the headline bill: lamp letters on black stock */
-.tbas .hbill__sheet {
-  justify-items: center;
+  padding-block: clamp(120px, 16svh, 170px) clamp(80px, 12svh, 120px);
+  overflow: clip;
   text-align: center;
-  padding-block: clamp(30px, 4vw, 56px);
-  background-image:
-    radial-gradient(ellipse 60% 50% at 50% 45%, color-mix(in srgb, var(--p-signal) 16%, transparent), transparent 70%),
-    var(--tex-grain);
 }
-.tbas__title {
-  display: grid;
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: clamp(2.6rem, 0.8rem + 6.6vw, 7.6rem);
-  line-height: 0.92;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--bone);
-  text-shadow: 0 0 0.35em color-mix(in srgb, var(--p-signal) 45%, transparent), 0.03em 0.03em 0 var(--candy-deep);
-}
-.tbas__word i {
-  font-style: normal;
-  white-space: pre;
-}
-.tbas__days {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-  width: 100%;
-  max-width: 560px;
-  margin-top: 8px;
-}
-.tbas__day {
-  display: grid;
-  gap: 2px;
-  padding: 12px 6px 10px;
-  color: var(--void);
-  background: var(--bone);
-  clip-path: polygon(0 4%, 50% 0, 100% 5%, 99% 100%, 50% 96%, 1% 100%);
-}
-.tbas__day:nth-child(2) {
-  background: var(--p-hot);
-  color: var(--bone);
-}
-.tbas__day span {
-  font-family: var(--f-ticket);
-  font-size: 0.66rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-.tbas__day b {
-  font-family: var(--f-display);
-  font-weight: 400;
-  font-size: var(--t-xl);
-  line-height: 1;
-}
-.tbas__day em {
-  font-family: var(--f-editorial);
-  font-weight: 600;
-}
-.hbill__small {
-  max-width: 44ch;
-  font-size: var(--t-sm);
-  color: var(--text-dim);
-}
-
-/* ── the headliners: bills already pasted over ── */
-.hoarding--acts {
-  background:
-    radial-gradient(ellipse 55% 60% at 50% 50%, transparent 30%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 20%, var(--p-bg)) 85%, transparent) 100%),
-    linear-gradient(180deg, var(--void) 0%, transparent 14% 86%, var(--void) 100%),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-bg) 95%, transparent) 0 3px, color-mix(in srgb, var(--p-light-core) 4%, transparent) 3px 5px, transparent 5px var(--planks)),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='700'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.14 .004' numOctaves='3' seed='2'/%3E%3CfeColorMatrix values='0 0 0 0 .02 0 0 0 0 .01 0 0 0 0 .04 1.5 0 0 0 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23w)'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, var(--p-surface), var(--p-surface));
-}
-.hoarding__wall--acts {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.hoarding__wall--acts .hbill:nth-child(1) { --r: -1.6deg; }
-.hoarding__wall--acts .hbill:nth-child(2) { --r: 1.2deg; margin-top: 30px; }
-.hoarding__wall--acts .hbill:nth-child(3) { --r: -0.8deg; }
-.hbill--veiled .hbill__sheet {
-  --stock: color-mix(in srgb, var(--p-surface) 67%, var(--p-bg));
-  --ink: var(--bone);
-  --accent: var(--moon);
-  aspect-ratio: 3 / 4;
-  align-content: end;
-  overflow: hidden;
-}
-.hbill__under {
+.evhero__fireworks {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  filter: grayscale(1) sepia(0.4) contrast(1.15) brightness(0.62);
+  z-index: 0;
+  pointer-events: none;
 }
-/* a dark wash so the lettering always sits on near-black */
-.hbill--veiled .hbill__sheet::before {
+.evhero__inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+}
+.evhero__eyebrow {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.evhero__title {
+  margin-top: 0.25em;
+  font-size: clamp(3.6rem, 1.6rem + 8vw, 10.5rem);
+  line-height: 0.9;
+  background: linear-gradient(180deg, #fffaf0 0%, var(--gilt-lit) 40%, var(--gilt) 78%, color-mix(in srgb, var(--gilt) 50%, var(--crimson)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 8px 34px rgb(255 190 100 / 0.22));
+}
+.evhero__title div {
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  padding: 0.14em 0.1em;
+  margin: -0.14em -0.1em;
+}
+.evhero__script {
+  margin-top: 0.4em;
+  font-family: var(--f-script);
+  font-size: clamp(1.4rem, 1rem + 1.6vw, 2.4rem);
+  color: color-mix(in srgb, var(--crimson) 40%, #ffb3a8);
+}
+.evhero__text {
+  margin-top: 1rem;
+  max-width: 44rem;
+  font-family: var(--f-editorial);
+  font-size: clamp(1.1rem, 1rem + 0.5vw, 1.4rem);
+  line-height: 1.55;
+  color: var(--text-dim);
+}
+.evhero__days {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 1.8rem;
+}
+.evhero__days li {
+  display: grid;
+  justify-items: center;
+  min-width: 8.5rem;
+  padding: 0.7rem 1.2rem;
+  border: 1px solid var(--hair);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--night-2) 70%, transparent);
+}
+.evhero__days span {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--gilt);
+}
+.evhero__days b {
+  font-family: var(--f-display);
+  font-weight: 400;
+  font-size: var(--t-xl);
+  line-height: 1.1;
+  color: var(--bone);
+}
+.evhero__days em {
+  font-family: var(--f-editorial);
+  font-size: 1rem;
+  color: var(--text-dim);
+}
+.evhero__jumps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.8rem 2rem;
+  margin-top: 2rem;
+}
+.evhero__jumps a {
+  font-size: var(--t-sm);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bone);
+  padding-bottom: 0.4em;
+  border-bottom: 1px solid var(--hair);
+  transition:
+    color 0.3s,
+    border-color 0.3s;
+}
+.evhero__jumps a:hover {
+  color: var(--gilt-lit);
+  border-color: var(--gilt-lit);
+}
+.evhero__cue {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  bottom: 22px;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-size: 0.66rem;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+}
+.evhero__cue span {
+  width: 1px;
+  height: 36px;
+  background: linear-gradient(180deg, transparent, var(--gilt));
+}
+
+/* the curtain that rises when the page opens (hidden by motion; never shown without it) */
+.evcurtain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  display: none;
+}
+.page--events[data-motion='on'] .evcurtain {
+  display: block;
+}
+.evcurtain__half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.5%;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.42) 0 4%, transparent 9%, rgb(255 255 255 / 0.06) 13%, transparent 17%, rgb(0 0 0 / 0.3) 22%),
+    linear-gradient(180deg, #7d0d18, #4b0710 80%, #2c0409);
+  box-shadow: inset 0 -40px 60px rgb(0 0 0 / 0.5);
+}
+.evcurtain__half--l {
+  left: 0;
+}
+.evcurtain__half--r {
+  right: 0;
+}
+.evcurtain__valance {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 70px;
+  background:
+    radial-gradient(60px 34px at 50% 0, #8e1220 97%, transparent) 0 0 / 120px 70px repeat-x,
+    linear-gradient(180deg, #5c0912, #8e1220);
+  border-bottom: 3px solid var(--gilt);
+}
+
+/* ───────────── the marquee band ───────────── */
+.evband {
+  position: relative;
+  z-index: 2;
+  padding-block: 14px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #b0141f, #7e0c16);
+  border-block: 2px solid var(--gilt);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.8);
+  rotate: 1.4deg;
+  width: 104%;
+  margin: 0 0 0 -2%;
+}
+.evband__track {
+  display: flex;
+  width: max-content;
+  animation: ev-band 34s linear infinite;
+  will-change: transform;
+}
+.evband__run {
+  display: flex;
+  white-space: nowrap;
+  font-family: var(--f-display);
+  font-size: clamp(1.3rem, 1rem + 1.2vw, 2.1rem);
+  letter-spacing: 0.06em;
+  color: #fff3d6;
+}
+.evband__run > span {
+  padding-right: 2rem;
+}
+.evband__run b {
+  padding-left: 1.2rem;
+  font-weight: 400;
+  color: var(--gilt-lit);
+}
+@keyframes ev-band {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+/* ───────────── the Main Stage reel ───────────── */
+.evstage {
+  padding-block: clamp(70px, 8vw, 110px) clamp(40px, 5vw, 70px);
+}
+.evstage__pin {
+  position: relative;
+}
+.evstage__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+.evstage__hint {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--gilt);
+}
+.evstage__hint span {
+  display: inline-block;
+  margin-left: 0.4em;
+}
+/* the spotlight the acts pass under */
+.evstage__spot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: min(70vw, 760px);
+  translate: -50% 0;
+  background:
+    conic-gradient(from 180deg at 50% -10%, transparent 160deg, rgb(255 230 175 / 0.08) 170deg, rgb(255 236 190 / 0.12) 180deg, rgb(255 230 175 / 0.08) 190deg, transparent 200deg),
+    radial-gradient(40% 14% at 50% 96%, rgb(255 220 150 / 0.16), transparent 70%);
+  pointer-events: none;
+}
+.evstage__viewport {
+  position: relative;
+  margin-top: clamp(30px, 4vw, 54px);
+  overflow: hidden;
+}
+.evstage__reel {
+  display: flex;
+  gap: clamp(18px, 2vw, 30px);
+  width: max-content;
+  padding: 30px max(var(--gutter), calc((100vw - 380px) / 2)) 50px;
+}
+.evact {
+  flex: none;
+  width: clamp(280px, 26vw, 380px);
+}
+.evact__card {
+  position: relative;
+  height: 100%;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  padding: 2.2rem 1.8rem 1.8rem;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--velvet) 72%, var(--night)), color-mix(in srgb, var(--velvet) 30%, var(--night)) 80%);
+  border: 1px solid var(--gilt-dim);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 0 0 6px color-mix(in srgb, var(--night) 45%, transparent),
+    inset 0 0 0 7px color-mix(in srgb, var(--gilt) 22%, transparent),
+    0 40px 70px -30px rgb(0 0 0 / 0.9);
+  transition:
+    translate 0.5s var(--ease-out),
+    box-shadow 0.5s;
+}
+.evact__card:hover {
+  translate: 0 -8px;
+}
+.evact.is-headline .evact__card {
+  background: linear-gradient(165deg, #fbf3df, var(--cream) 55%, #dcc595);
+  color: var(--cream-ink);
+  border-color: var(--gilt);
+  box-shadow:
+    inset 0 0 0 6px var(--cream),
+    inset 0 0 0 7px color-mix(in srgb, var(--crimson) 45%, transparent),
+    0 0 50px -6px rgb(243 213 142 / 0.35),
+    0 40px 70px -30px rgb(0 0 0 / 0.9);
+}
+.evact__ribbon {
+  position: absolute;
+  top: 18px;
+  right: -8px;
+  padding: 0.35em 1em;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fff3d6;
+  background: linear-gradient(180deg, #c2182a, #7e0c16);
+  box-shadow: 0 6px 14px rgb(0 0 0 / 0.4);
+}
+.evact__ribbon::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -8px;
+  border: 4px solid transparent;
+  border-top-color: #4b0710;
+  border-left-color: #4b0710;
+}
+.evact__pip {
+  position: absolute;
+  top: 1rem;
+  left: 1.2rem;
+  font-size: 1.3rem;
+  color: var(--gilt);
+}
+.evact.is-headline .evact__pip {
+  color: var(--crimson);
+}
+.evicon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.evact__icon {
+  width: 74px;
+  height: 74px;
+  margin: 1.4rem 0 1.2rem;
+  color: var(--gilt-lit);
+  filter: drop-shadow(0 0 10px rgb(243 213 142 / 0.35));
+}
+.evact.is-headline .evact__icon {
+  color: var(--crimson);
+  filter: none;
+}
+.evact__title {
+  font-size: clamp(1.9rem, 1.4rem + 1.2vw, 2.6rem);
+  line-height: 1;
+}
+.evact.is-headline .evact__title {
+  color: var(--velvet);
+}
+.evact__text {
+  margin-top: 0.9rem;
+  font-family: var(--f-editorial);
+  font-size: 1.12rem;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--bone) 86%, transparent);
+}
+.evact.is-headline .evact__text {
+  color: var(--cream-ink);
+}
+.evact__note {
+  margin-top: auto;
+  padding-top: 1rem;
+  font-size: var(--t-sm);
+  color: var(--gilt-lit);
+  border-top: 1px dashed var(--hair);
+}
+.evstage__progress {
+  width: min(60%, 420px);
+  height: 2px;
+  margin: 0 auto;
+  background: var(--hair);
+}
+.evstage__progress span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gilt-dim), var(--gilt-lit));
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+/* ───────────── the Carnival Grounds ───────────── */
+.evgrounds {
+  padding-block: clamp(90px, 11vw, 160px);
+  overflow: clip;
+}
+/* the Ferris wheel turning behind the stalls (an HTML wrapper turns, never the SVG itself) */
+.evwheel {
+  position: absolute;
+  right: -6vw;
+  top: 4%;
+  width: min(46vw, 640px);
+  aspect-ratio: 400 / 460;
+  opacity: 0.22;
+  pointer-events: none;
+}
+.evwheel__spin {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  animation: ev-wheel 70s linear infinite;
+  will-change: transform;
+}
+.evwheel svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gilt);
+  stroke-width: 3;
+}
+.evwheel__bulbs circle {
+  fill: var(--gilt-lit);
+  stroke: none;
+}
+@keyframes ev-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.evgrounds__grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(22px, 2.6vw, 38px);
+  margin-top: clamp(40px, 5vw, 70px);
+}
+.evstall__booth {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: translate 0.45s var(--ease-out);
+}
+.evstall:hover .evstall__booth {
+  translate: 0 -8px;
+}
+.evstall__awning {
+  position: relative;
+  height: 54px;
+  border-radius: 6px 6px 0 0;
+  background: repeating-linear-gradient(90deg, #c2182a 0 34px, #f4ead2 34px 68px);
+  box-shadow: inset 0 -10px 16px rgb(0 0 0 / 0.25);
+}
+/* scalloped edge */
+.evstall__awning::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 16px;
+  background:
+    radial-gradient(17px 16px at 17px 0, #c2182a 98%, transparent) 0 0 / 68px 16px repeat-x,
+    radial-gradient(17px 16px at 51px 0, #f4ead2 98%, transparent) 0 0 / 68px 16px repeat-x;
+}
+/* lit stalls: bulbs along the awning, two sets that take turns */
+.evstall__bulbs {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: -9px;
+  height: 10px;
+  display: none;
+}
+.evstall.is-lit .evstall__bulbs {
+  display: block;
+}
+.evstall__bulbs::before,
+.evstall__bulbs::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 67%, var(--p-bg)) 5%, transparent) 20%, color-mix(in srgb, color-mix(in srgb, var(--p-surface) 67%, var(--p-bg)) 94%, transparent) 68%);
+  background: radial-gradient(circle 4px at 8px 5px, #fff6dc, #ffc965 50%, transparent 72%) 0 0 / 32px 10px repeat-x;
+  animation: ev-chase 0.9s steps(1) infinite;
 }
-.hbill--veiled .hbill__sheet > :not(img) {
+.evstall__bulbs::after {
+  background-position: 16px 0;
+  animation-delay: 0.45s;
+}
+@keyframes ev-chase {
+  50% {
+    opacity: 0.15;
+  }
+}
+.evstall__body {
+  flex: 1;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 2rem 1.5rem 1.6rem;
+  color: var(--cream-ink);
+  background: linear-gradient(170deg, #fbf3df, var(--cream) 60%, #e0cba0);
+  border-radius: 0 0 6px 6px;
+  box-shadow: 0 30px 50px -26px rgb(0 0 0 / 0.85);
+}
+.evstall.is-lit .evstall__body {
+  box-shadow:
+    0 0 0 2px var(--gilt),
+    0 0 40px -8px rgb(255 201 101 / 0.45),
+    0 30px 50px -26px rgb(0 0 0 / 0.85);
+}
+.evstall__icon {
+  width: 52px;
+  height: 52px;
+  color: var(--crimson);
+}
+.evstall__title {
+  font-size: clamp(1.5rem, 1.15rem + 0.9vw, 2rem);
+  line-height: 1.02;
+  color: var(--velvet);
+}
+.evstall__text {
+  font-family: var(--f-editorial);
+  font-size: 1.08rem;
+  line-height: 1.45;
+}
+.evstall__tag {
+  margin-top: 0.3rem;
+  padding: 0.3em 0.8em;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fff3d6;
+  background: var(--crimson);
+  border-radius: 999px;
+}
+
+/* ───────────── two quieter tents ───────────── */
+.evmore {
+  padding-block: clamp(40px, 6vw, 90px);
+}
+.evmore__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 40px);
+}
+.evtent {
   position: relative;
-}
-/* the strip pasted across the name */
-.hbill__name {
-  justify-self: stretch;
-  margin: 4px -12% 4px;
-  padding: 0.25em 12% 0.3em;
-  rotate: -5deg;
-  font-family: var(--f-display);
-  font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.6rem);
-  line-height: 1;
+  padding: clamp(80px, 8vw, 110px) clamp(24px, 3vw, 40px) clamp(28px, 3vw, 40px);
   text-align: center;
-  color: var(--p-curtain);
-  background: var(--p-text);
-  box-shadow: 0 6px 10px rgb(0 0 0 / 0.5);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--night-2) 85%, transparent), color-mix(in srgb, var(--velvet) 25%, var(--night)));
+  border: 1px solid var(--hair);
+  border-radius: 8px;
+  overflow: hidden;
 }
-.hbill__night {
-  font-family: var(--f-script);
-  font-size: var(--t-xl);
-  color: var(--uv-lit);
+/* a striped tent roof */
+.evtent__flap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 64px;
+  background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--velvet) 90%, black) 0 28px, color-mix(in srgb, var(--gilt) 30%, var(--night)) 28px 56px);
+  clip-path: polygon(0 0, 100% 0, 100% 40%, 50% 100%, 0 40%);
+  opacity: 0.85;
 }
-.hbill__note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--t-sm);
+.evtent__icon {
+  width: 60px;
+  height: 60px;
+  color: var(--gilt-lit);
+}
+.evtent__title {
+  margin-top: 0.8rem;
+  font-size: clamp(2rem, 1.4rem + 1.6vw, 3rem);
+  line-height: 1;
+  color: var(--bone);
+}
+.evtent__text {
+  margin: 0.8rem auto 0;
+  max-width: 30rem;
+  font-family: var(--f-editorial);
+  font-size: 1.15rem;
+  line-height: 1.5;
   color: var(--text-dim);
 }
-.hbill--call {
-  grid-column: 1 / -1;
-  justify-self: center;
-  width: min(100%, 720px);
-  --r: 0.6deg;
-  --stock: var(--p-text);
-  --focus: var(--focus-on-light);
+
+/* ───────────── the headliners, under wraps ───────────── */
+.evacts {
+  padding-block: clamp(80px, 10vw, 140px);
 }
-.hbill--call .hbill__sheet {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px 22px;
+.evacts__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 2.4vw, 34px);
+  margin-top: clamp(36px, 5vw, 60px);
 }
-.hbill--call .hbill__title {
-  font-size: clamp(1.8rem, 1.3rem + 1.6vw, 2.8rem);
+.evveil__frame {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  padding: 1.6rem;
+  text-align: center;
+  overflow: hidden;
+  border-radius: 6px;
+  border: 10px solid transparent;
+  background:
+    linear-gradient(var(--night), var(--night)) padding-box,
+    conic-gradient(from 210deg, #6e4f1c, #f6e1a8, #a88440, #fff1c4, #7d5a22, #e7c77f, #6e4f1c) border-box;
+  box-shadow: 0 40px 70px -30px rgb(0 0 0 / 0.9);
 }
-.hbill--call .hbill__text {
-  grid-column: 1;
+.evveil__art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(0.5) contrast(1.1);
 }
-.hbill--call .tba {
-  grid-column: 2;
-  grid-row: 1 / 3;
-  color: color-mix(in srgb, var(--p-curtain) 62%, var(--p-bg));
-  border-color: color-mix(in srgb, color-mix(in srgb, var(--p-curtain) 62%, var(--p-bg)) 55%, transparent);
+/* the cloth over the frame: it lifts a little under the cursor */
+.evveil__cloth {
+  position: absolute;
+  inset: 0 0 18%;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.38) 0 6%, transparent 12%, rgb(255 255 255 / 0.05) 16%, transparent 20%),
+    linear-gradient(180deg, #7d0d18, #4b0710);
+  border-radius: 0 0 40% 40% / 0 0 14% 14%;
+  box-shadow: 0 16px 30px rgb(0 0 0 / 0.6);
+  transition: translate 0.8s var(--ease-out);
+}
+.evveil:hover .evveil__cloth {
+  translate: 0 -16%;
+}
+.evveil__slot,
+.evveil__name,
+.evveil__night {
+  position: relative;
+}
+.evveil__slot {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.evveil__name {
+  margin-top: 0.2em;
+  font-size: clamp(1.8rem, 1.3rem + 1.2vw, 2.6rem);
+  line-height: 1;
+  color: var(--bone);
+}
+.evveil__night {
+  margin-top: 0.3rem;
+  font-family: var(--f-editorial);
+  font-style: italic;
+  color: var(--text-dim);
 }
 
-/* hero jump links */
-.bhero__jumps {
+/* ───────────── the last marquee ───────────── */
+.evsoon {
+  padding-block: clamp(60px, 8vw, 120px) clamp(90px, 11vw, 160px);
+}
+.evmarquee {
+  position: relative;
+  max-width: 980px;
+  margin-inline: auto;
+  padding: clamp(44px, 6vw, 80px) clamp(24px, 5vw, 70px);
+  text-align: center;
+  background: radial-gradient(80% 90% at 50% 30%, color-mix(in srgb, var(--velvet) 75%, var(--night)), var(--night-2));
+  border-radius: 16px;
+  border: 2px solid var(--gilt-dim);
+  box-shadow: 0 0 80px -10px rgb(255 190 100 / 0.18), 0 50px 90px -40px rgb(0 0 0 / 0.9);
+}
+/* a ring of bulbs round the sign, two sets taking turns */
+.evmarquee__bulbs {
+  position: absolute;
+  inset: 6px;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.evmarquee__bulbs::before,
+.evmarquee__bulbs::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 12px;
+  border-radius: inherit;
+  background: radial-gradient(circle 4px at 6px 6px, #fff6dc, #ffc965 55%, transparent 80%) 0 0 / 28px 28px round;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ev-chase 1s steps(1) infinite;
+}
+.evmarquee__bulbs::after {
+  background-position: 14px 14px;
+  animation-delay: 0.5s;
+}
+.evmarquee__kicker {
+  font-size: var(--t-xs);
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--gilt-lit);
+}
+.evmarquee__title {
+  margin-top: 0.3em;
+  font-size: clamp(2.4rem, 1.4rem + 4vw, 5rem);
+  line-height: 1;
+  background: linear-gradient(180deg, #fffaf0, var(--gilt-lit) 55%, var(--gilt));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.evmarquee__links {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 22px;
-}
-.bhero__jumps a {
-  font-family: var(--f-display);
-  font-size: var(--t-lg);
-  color: var(--bone);
-  text-decoration: underline;
-  text-decoration-color: var(--p-signal);
-  text-underline-offset: 0.25em;
-}
-.bhero__jumps a:hover {
-  color: var(--gaslight);
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
 }
 
+/* ───────────── narrow screens ───────────── */
 @media (max-width: 1023px) {
-  .hoarding__wall {
+  /* no pin: the acts stack and come in one by one */
+  .evstage__reel {
+    width: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 24px var(--gutter) 30px;
+  }
+  .evact {
+    width: auto;
+  }
+  .evstage__hint,
+  .evstage__progress,
+  .evstage__spot {
+    display: none;
+  }
+  .evgrounds__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hoarding__wall > .tbas,
-  .hoarding__wall > .ekind--pronites {
-    grid-column: 1 / -1;
-    grid-row: auto;
-    margin-top: 0;
-  }
-  .hoarding__wall > .ekind--workshops,
-  .hoarding__wall > .ekind--informals {
-    grid-column: auto;
-    grid-row: auto;
-    margin-top: 0;
-  }
-  .hoarding__wall--acts {
+  .evacts__grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 700px) {
-  .hoarding__wall,
-  .hoarding__wall--acts {
+@media (max-width: 680px) {
+  .evstage__reel,
+  .evgrounds__grid,
+  .evmore__grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hbill {
-    --r: 0deg !important;
-    margin-top: 0 !important;
-  }
-  .hbill:nth-child(odd) {
-    rotate: -0.8deg;
-  }
-  .hbill:nth-child(even) {
-    rotate: 0.8deg;
-  }
-  .hbill--veiled .hbill__sheet {
-    aspect-ratio: 4 / 3;
-  }
-  .hbill--call .hbill__sheet {
+  .evacts__grid {
     grid-template-columns: minmax(0, 1fr);
+    max-width: 340px;
+    margin-inline: auto;
   }
-  .hbill--call .tba {
-    grid-column: 1;
-    grid-row: auto;
-    justify-self: start;
+  .evact__card {
+    min-height: 0;
   }
-  .hbill--snipe .hbill__sheet {
-    grid-template-columns: minmax(0, 1fr);
+  .evhero__cue {
+    display: none;
   }
-  .hoarding::after {
-    white-space: normal;
-    width: 90%;
-    text-align: center;
-    letter-spacing: 0.2em;
+  .evwheel {
+    width: 90vw;
+    right: -40vw;
+    opacity: 0.14;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evsky__lights i,
+  .evband__track,
+  .evwheel__spin,
+  .evstall__bulbs::before,
+  .evstall__bulbs::after,
+  .evmarquee__bulbs::before,
+  .evmarquee__bulbs::after {
+    animation: none;
+  }
+}
+html[data-quality='low'] .evsky__lights,
+html[data-quality='low'] .evhero__fireworks {
+  display: none;
+}
+html[data-quality='low'] .evwheel__spin {
+  animation: none;
+}
+html[data-quality='low'] .evhero__title,
+html[data-quality='low'] .evact__icon {
+  filter: none;
 }

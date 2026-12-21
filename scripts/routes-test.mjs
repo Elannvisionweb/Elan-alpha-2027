@@ -71,7 +71,8 @@ for (const [label, viewport, extra] of [
     const info = await p.evaluate(() => ({
       h1: document.querySelector('h1')?.textContent?.trim(),
       title: document.title,
-      canvas: !!document.querySelector('canvas'),
+      // decorative 2D canvases (the Events fireworks) don't count: only the 3D stage's must be gone
+      canvas: !!document.querySelector('canvas:not(.evhero__fireworks)'),
       boot: !!document.getElementById('boot'),
       current: document.querySelector('.nav__links a[aria-current="page"]')?.textContent,
       navVisible: getComputedStyle(document.querySelector('.nav__brand')).visibility,
@@ -117,13 +118,13 @@ for (const [label, viewport, extra] of [
   await p.waitForTimeout(300)
   await p.screenshot({ path: path.join(out, 'nav-curtain.png') })
   await p.waitForFunction(() => location.pathname === '/events' && document.querySelector('h1')?.textContent === 'The Programme', null, { timeout: 8000 })
-  const ev = await p.evaluate(() => ({ posters: document.querySelectorAll('.ekind').length, tickets: document.querySelectorAll('.cticket').length, schedule: !!document.querySelector('.tbas'), y: scrollY }))
-  ok(ev.posters > 0 && ev.tickets === 0 && ev.schedule, `nav → /events: ${ev.posters} event cards, to-be-announced band ${ev.schedule}, no competition tickets`)
+  const ev = await p.evaluate(() => ({ acts: document.querySelectorAll('.evact').length, stalls: document.querySelectorAll('.evstall').length, tickets: document.querySelectorAll('.cticket').length, soon: !!document.querySelector('.evmarquee'), y: scrollY }))
+  ok(ev.acts > 0 && ev.stalls > 0 && ev.tickets === 0 && ev.soon, `nav → /events: ${ev.acts} stage acts, ${ev.stalls} carnival stalls, line-up sign ${ev.soon}, no competition tickets`)
   await p.waitForTimeout(1200)
   await p.click('.nav__links a[href="/competitions"]')
   await p.waitForFunction(() => location.pathname === '/competitions' && document.querySelector('h1')?.textContent?.trim() === 'The Stage Is Yours', null, { timeout: 8000 })
   await p.waitForTimeout(1400)
-  const cp = await p.evaluate(() => ({ cards: document.querySelectorAll('.comp__in').length, posters: document.querySelectorAll('.ekind').length, y: scrollY, title: document.title }))
+  const cp = await p.evaluate(() => ({ cards: document.querySelectorAll('.comp__in').length, posters: document.querySelectorAll('.evact').length, y: scrollY, title: document.title }))
   ok(cp.cards >= 13 && cp.posters === 0, `nav → /competitions: ${cp.cards} competition cards, no event cards`)
   ok(cp.y === 0, `nav → /competitions: starts at top (y=${cp.y})`)
   ok(cp.title === 'Competitions · Elan & nVision', `document.title "${cp.title}"`)
@@ -166,7 +167,7 @@ for (const [label, viewport, extra] of [
   await p.click('.bill__row[href="/workshops"]')
   await p.waitForFunction(() => location.pathname === '/workshops' && document.querySelector('h1')?.textContent === 'The Apprentice Hall', null, { timeout: 8000 })
   await p.waitForTimeout(1200)
-  ok(!(await p.evaluate(() => !!document.querySelector('canvas'))), 'leaving home unmounts the WebGL canvas')
+  ok(!(await p.evaluate(() => !!document.querySelector('canvas:not(.evhero__fireworks)'))), 'leaving home unmounts the WebGL canvas')
   ok(!(await p.evaluate(() => document.documentElement.classList.contains('is-locked'))), 'scroll is unlocked on /workshops')
   await p.click('.nav__brand')
   await p.waitForFunction(() => location.pathname === '/', null, { timeout: 8000 })
