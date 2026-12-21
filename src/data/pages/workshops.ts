@@ -55,7 +55,7 @@ export const workshops: Workshop[] = [
     domain: 'Drone Technology',
     subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
     poster: { src: '/assets/site/workshops/drone-technology.webp', alt: 'Drone Technology 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
-    dates: '26th Dec 2027',
+    dates: '26th Dec 2026',
     venue: 'IIT Hyderabad Campus',
     unstopUrl: 'https://unstop.com/p/drone-design-development-flight-iit-hyderabad-1827090',
     description:
@@ -74,7 +74,7 @@ export const workshops: Workshop[] = [
     domain: 'IoT & Robotics',
     subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
     poster: { src: '/assets/site/workshops/ros-iot-robotics.webp', alt: 'ROS with IoT and Robotics 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
-    dates: '26th Dec 2027',
+    dates: '26th Dec 2026',
     venue: 'IIT Hyderabad Campus',
     unstopUrl: 'https://unstop.com/p/iot-robotics-ros-foundations-and-applications-iit-hyderabad-1827088',
     description:
@@ -93,7 +93,7 @@ export const workshops: Workshop[] = [
     domain: 'Cyber Security',
     subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
     poster: { src: '/assets/site/workshops/cyber-security.webp', alt: 'Cyber Security with Ethical Hacking 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
-    dates: '26th Dec 2027',
+    dates: '26th Dec 2026',
     venue: 'IIT Hyderabad Campus',
     unstopUrl: 'https://unstop.com/p/cybersecurity-and-ethical-hacking-foundations-tools-and-emerging-applications-iit-hyderabad-1827081',
     description:
@@ -112,7 +112,7 @@ export const workshops: Workshop[] = [
     domain: 'Generative & Agentic AI',
     subtitle: '40 hrs Winter Bootcamp & Internship Program · Organized by Elan & nVision, IIT Hyderabad',
     poster: { src: '/assets/site/workshops/generative-agentic-ai.webp', alt: 'Generative and Agentic AI 40 hrs winter bootcamp and internship program poster', w: 800, h: 1000 },
-    dates: '26th Dec 2027',
+    dates: '26th Dec 2026',
     venue: 'IIT Hyderabad Campus',
     unstopUrl: 'https://unstop.com/p/generative-and-agentic-ai-foundations-frameworks-and-autonomous-applications-iit-hyderabad-1827048',
     description:
