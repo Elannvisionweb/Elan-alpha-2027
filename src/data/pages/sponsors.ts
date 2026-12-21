@@ -7,7 +7,7 @@ export const SPONSORS_ENABLED = false
 
 export const sponsorshipHeads = [
   { name: 'Satya Chopra', phone: '98190 26005' },
-  { name: 'Shreedhanvi', phone: '83328 73230' },
+  { name: 'Shree Dhanvi', phone: '83328 73230' },
   { name: 'Ameya Khonde', phone: '94226 81926' },
 ]
 export const telOf = (phone: string) => `tel:+91${phone.replace(/\s+/g, '')}`

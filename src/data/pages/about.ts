@@ -114,7 +114,7 @@ export const domains: Domain[] = [
     tagline: 'Corporate Alliances & Strategic Capital',
     description: 'Securing major industry partnerships, brand sponsorships, co-branding activations, and long-term benefactor relations.',
     heads: [
-      head('Sponsorship Head', 'Shreedhanvi', 'shreedhanvi', { phone: '+91 83328 73230' }),
+      head('Sponsorship Head', 'Shree Dhanvi', 'shreedhanvi', { phone: '+91 83328 73230' }),
       head('Sponsorship Head', 'Ameya Khonde', 'sponsorship-head', { phone: '+91 94226 81926' }),
       head('Sponsorship Head', 'Satya Chopra', 'satya-chopra', { phone: '+91 98190 26005' }),
     ],
