@@ -71,6 +71,33 @@ export function isCoarsePointer(): boolean {
   return window.matchMedia('(pointer: coarse)').matches
 }
 
+/**
+ * A line too slow for the 3D stage (~12 MB of code, models and textures on a phone): Save-Data, a 2G/3G estimate from
+ * NetInfo, or this visit's own downloads so far averaging under ~500 KB/s (Safari has no NetInfo, so the page measures
+ * itself). Measured on a slow-4G phone, the stage took 46 s to show and then fell back to the flat one anyway; the flat
+ * stage is ready in a few seconds. Cached files say nothing about the line and are left out. `?stage=3d|flat` overrides.
+ */
+let slow: boolean | null = null
+export function slowLine(): boolean {
+  if (slow !== null) return slow
+  slow = false
+  try {
+    const forced = new URLSearchParams(location.search).get('stage')
+    if (forced === '3d' || forced === 'flat') return (slow = forced === 'flat')
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType ?? '')) return (slow = true)
+    const net = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => e.transferSize > 0 && e.responseEnd > 0)
+    const bytes = net.reduce((a, e) => a + e.transferSize, 0)
+    // too little to judge, or mostly served from the cache
+    if (bytes < 150 * 1024) return slow
+    const span = Math.max(...net.map((e) => e.responseEnd)) - Math.min(...net.map((e) => e.startTime))
+    slow = span > 0 && bytes / span < 500 // bytes per ms ≈ KB/s
+  } catch {
+    // no measure: keep the stage
+  }
+  return slow
+}
+
 let compact: boolean | null = null
 /**
  * Phones and tablets, and the low tier (integrated laptop GPUs, 4-core or 4 GB machines): their screens never show a

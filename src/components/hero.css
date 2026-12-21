@@ -674,7 +674,9 @@
   pointer-events: auto;
 }
 @media (max-width: 760px) {
-  .hero__signs {
+  /* the flat stage's too (.is-flat pinned them over the marquee's name, under the nav) */
+  .hero__signs,
+  .hero__signs.is-flat {
     left: 0;
     right: 0;
     top: auto;
@@ -687,6 +689,19 @@
   }
   .hero:not(.is-ready) .hero__signs {
     visibility: hidden;
+  }
+  /* the flat stage: one short row under the ticket button (the dates above already say when) */
+  .hero__signs.is-flat {
+    bottom: 10px;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .hero__signs.is-flat .hero__count {
+    display: none;
+  }
+  .hero__signs.is-flat button {
+    min-height: 34px;
+    font-size: 0.95rem;
   }
   /* the row of sign buttons takes the place of the swipe hint */
   .hero__look .hero__look-fine,
@@ -768,7 +783,8 @@ html[data-home] .grain {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 20px;
-  margin: 0;
+  /* below the stage, which is laid over the top of the hero (absolute): without this the list covered it */
+  margin: 100svh 0 0;
   padding: 48px clamp(16px, 4vw, 56px);
   list-style: none;
   background: var(--ink);
@@ -778,7 +794,8 @@ html[data-home] .grain {
   min-height: 100svh;
 }
 .hero:has(.show-acts:not(.sr-only)) .hero__stage,
-.hero:has(.show-acts:not(.sr-only)) .hero__overlay {
+.hero:has(.show-acts:not(.sr-only)) .hero__overlay,
+.hero:has(.show-acts:not(.sr-only)) .hero__fade {
   height: 100svh;
   bottom: auto;
 }

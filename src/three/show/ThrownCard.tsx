@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { CARD_BACK, showCards } from '../../data/pages/show'
-import { prefersReducedMotion } from '../../lib/device'
+import { compactUrl, prefersReducedMotion } from '../../lib/device'
 import { CATCH, CONJURE, clamp01, smoother } from '../../lib/showTimeline'
 import { emit, stage } from '../../lib/store'
 import { useDisposable } from '../useDisposable'
@@ -210,8 +210,9 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       const p = edge.attributes.position as THREE.BufferAttribute
       for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + bow(p.getX(i)))
     }
-    const fronts = showCards.map((c) => printedCard(c.face, '#e9d8ae'))
-    const backMap = printedCard(CARD_BACK, '#5a0b0b')
+    // phones and the low tier take the half-size prints (~1 MB less): the card never fills more than ~700 px of them
+    const fronts = showCards.map((c) => printedCard(compactUrl(c.face), '#e9d8ae'))
+    const backMap = printedCard(compactUrl(CARD_BACK), '#5a0b0b')
     const shadowMap = cardShadow()
     // paper: lit, matte, with only a breath of its own light so the print never sinks in a dark frame
     const face = new THREE.MeshStandardMaterial({ map: fronts[0], emissiveMap: fronts[0], emissive: PAL.lightCore, emissiveIntensity: 0.11, roughness: 0.85, metalness: 0, alphaTest: 0.5, fog: false, toneMapped: false })

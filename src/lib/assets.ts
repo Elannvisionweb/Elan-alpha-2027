@@ -73,9 +73,11 @@ function loadImage(url: string) {
 export async function preloadHero(
   onProgress: (p: number) => void,
   extra: { label: string; task: Promise<unknown> }[] = [],
+  /** only these images (the flat stage needs only the signpost); the rest come back null */
+  only?: ImageKey[],
 ): Promise<{ images: SceneImages; failures: string[] }> {
   const failures: string[] = []
-  const entries = Object.entries(IMAGES) as [ImageKey, string][]
+  const entries = (Object.entries(IMAGES) as [ImageKey, string][]).filter(([key]) => !only || only.includes(key))
   const total = entries.length + FONTS.length + EXTRA_GLYPHS.length + extra.length
   let done = 0
   const tick = () => onProgress(++done / total)
@@ -97,5 +99,6 @@ export async function preloadHero(
   const extraPromises = extra.map(({ label, task }) => withTimeout(task, TASK_TIMEOUT * 2).catch(() => failures.push(label)).finally(tick))
 
   const [pairs] = await Promise.all([Promise.all(imagePromises), Promise.all(fontPromises), Promise.all(extraPromises)])
-  return { images: Object.fromEntries(pairs) as SceneImages, failures }
+  const none = Object.fromEntries(Object.keys(IMAGES).map((k) => [k, null]))
+  return { images: { ...none, ...Object.fromEntries(pairs) } as SceneImages, failures }
 }
