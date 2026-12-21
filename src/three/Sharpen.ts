@@ -1,21 +1,25 @@
 import { wrapEffect } from '@react-three/postprocessing'
 import { Effect, EffectAttribute } from 'postprocessing'
 import * as THREE from 'three'
+import { CLEAN_GLSL } from './Sanitize'
 
 const fragment = /* glsl */ `
+  ${CLEAN_GLSL}
   uniform float amount;
   uniform vec2 split;
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+    // every tap cleaned of NaN/Inf (see Sanitize.ts): a bad pixel stays one dark dot, never a cross of five
     vec3 c = inputColor.rgb;
     // the colour channels only part during a blackout stutter
     if (split != vec2(0.0)) {
       c.r = texture2D(inputBuffer, uv + split).r;
       c.b = texture2D(inputBuffer, uv - split).b;
     }
-    vec3 n = texture2D(inputBuffer, uv + vec2(0.0, texelSize.y)).rgb;
-    vec3 s = texture2D(inputBuffer, uv - vec2(0.0, texelSize.y)).rgb;
-    vec3 e = texture2D(inputBuffer, uv + vec2(texelSize.x, 0.0)).rgb;
-    vec3 w = texture2D(inputBuffer, uv - vec2(texelSize.x, 0.0)).rgb;
+    c = cleanRgb(c);
+    vec3 n = cleanRgb(texture2D(inputBuffer, uv + vec2(0.0, texelSize.y)).rgb);
+    vec3 s = cleanRgb(texture2D(inputBuffer, uv - vec2(0.0, texelSize.y)).rgb);
+    vec3 e = cleanRgb(texture2D(inputBuffer, uv + vec2(texelSize.x, 0.0)).rgb);
+    vec3 w = cleanRgb(texture2D(inputBuffer, uv - vec2(texelSize.x, 0.0)).rgb);
     vec3 lo = min(c, min(n, min(s, min(e, w))));
     vec3 hi = max(c, max(n, max(s, max(e, w))));
     // the headroom left before clipping sets the strength, so bulbs and bloom never ring

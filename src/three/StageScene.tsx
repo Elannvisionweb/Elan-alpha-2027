@@ -15,6 +15,7 @@ import { Clown } from './Clown'
 import { Signpost } from './Signpost'
 import { stage, useApp } from '../lib/store'
 import { Sharpen } from './Sharpen'
+import { cleanBloom, cleanDepthOfField } from './Sanitize'
 import { Grade } from './Grade'
 import { Audience } from './show/Audience'
 import { House } from './show/House'
@@ -780,12 +781,17 @@ function tuneSmaa(effect: SMAAEffect | null) {
 /** Pulls focus onto the selected performer, so the ring falls away behind them. */
 function useFocusPull() {
   const dof = useRef<DepthOfFieldEffect>(null)
-  const live = useMemo(() => ({ on: true, update: null as DepthOfFieldEffect['update'] | null }), [])
+  const live = useMemo(() => ({ on: true, clean: null as DepthOfFieldEffect | null, update: null as DepthOfFieldEffect['update'] | null }), [])
   const mark = useMemo(() => markPoint(new THREE.Vector3()), [])
   const target = useMemo(() => new THREE.Vector3(), [])
   useFrame(() => {
     const e = dof.current
     if (!e) return
+    if (live.clean !== e) {
+      // its mask and near-bokeh passes read the raw scene: keep NaN/Inf out of the blur (see Sanitize.ts)
+      cleanDepthOfField(e)
+      live.clean = e
+    }
     const c = show.beat.close
     target.set(mark.x, mark.y + 1.6, mark.z + 0.5)
     e.target = target
@@ -819,7 +825,7 @@ function LeanPost({ bare }: { bare: boolean }) {
       {/* crisp edges and lettering wherever the picture is drawn below the screen's own density */}
       {!bare && !LEAN_OFF.has('nosharp') && <Sharpen amount={0.75} />}
       {/* a small glow, so bulbs, neon and the sign read as light, not as flat white shapes */}
-      {!bare && !LEAN_OFF.has('nobloom') && <Bloom mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />}
+      {!bare && !LEAN_OFF.has('nobloom') && <Bloom ref={cleanBloom} mipmapBlur levels={3} intensity={LOOK.bloom[1] * 0.85} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />}
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
       {/* the grade's colour (no halation): per-pixel maths folded into the tone-mapping pass, so nearly free */}
       <HueSaturation saturation={LOOK.grade.sat} />
@@ -840,7 +846,7 @@ function FullPost({ quality }: { quality: Quality }) {
       <Sharpen split={offset} amount={rich ? 0.6 : 0.7} />
       {rich && <DepthOfField ref={dof} worldFocusRange={5.5} bokehScale={0} height={620} />}
       {/* only the true highlights bloom: lamps and gilt catching a spot */}
-      <Bloom mipmapBlur levels={rich ? 6 : 3} intensity={LOOK.bloom[1]} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />
+      <Bloom ref={cleanBloom} mipmapBlur levels={rich ? 6 : 3} intensity={LOOK.bloom[1]} luminanceThreshold={LOOK.bloom[0]} luminanceSmoothing={0.12} radius={0.45} />
       <ToneMapping mode={LOOK.agx ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
       <HueSaturation saturation={LOOK.grade.sat} />
       {restyled ? <Grade black={0.004} contrast={0.32} halation={quality === 'high' ? 0.1 : 0} /> : <BrightnessContrast brightness={LOOK.grade.brightness} contrast={LOOK.grade.contrast} />}
