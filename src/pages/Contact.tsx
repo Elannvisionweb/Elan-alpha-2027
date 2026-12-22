@@ -111,7 +111,7 @@ function Hero() {
       <div className="wrap cthero__grid">
         <div className="cthero__text">
           <p className="cthero__eyebrow">
-            <span aria-hidden>♠</span> About &amp; Contact <span aria-hidden>♥</span>
+            <span aria-hidden>♠</span> Contact Us <span aria-hidden>♥</span>
           </p>
           <h1 id="page-title" className="cthero__title display">
             {contactIntro.title}

@@ -21,7 +21,7 @@ export const ROUTES: Route[] = [
   { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · Elan & nVision', inNav: true },
   ...(SPONSORS_ENABLED ? [{ path: '/sponsors', label: 'Sponsors', title: 'Sponsors · Elan & nVision', inNav: true }] : []),
   { path: '/ca-program', label: 'CA Program', title: 'Campus Ambassador Program · Elan & nVision', inNav: true },
-  { path: '/contact', label: 'About & Contact', title: 'About & Contact · Elan & nVision', inNav: true },
+  { path: '/contact', label: 'Contact Us', title: 'Contact Us · Elan & nVision', inNav: true },
   { path: '/campus-map', label: 'Campus Map', title: 'Campus Map · Elan & nVision', inNav: true },
 ]
 
