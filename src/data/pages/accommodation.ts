@@ -18,7 +18,7 @@ export const accommodationIntro: PageIntro = {
   art: { src: '/assets/collage-moon.webp', alt: 'A stone crescent moon with a face, surrounded by gold stars and sheet music', w: 570, h: 680 },
 }
 
-export const bookingUrl = 'https://unstop.com/p/accommodation-for-elan-nvision-2027-iit-hyderabad-1831595'
+export const bookingUrl = 'https://unstop.com/p/accommodation-for-elan-nvision-2027-elan-nvision-2027-iit-hyderabad-1873410'
 
 export const hero = {
   tag: 'Registrations live now',
