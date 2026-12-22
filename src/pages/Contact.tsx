@@ -191,7 +191,7 @@ function Company() {
     <section className="cteam" id="domains" aria-labelledby="cteam-title">
       <div className="wrap">
         <div className="cteam__top">
-          <Head id="cteam-title" kicker={`${coordinators} coordinators · ${domainCount} domains · ${headCount - coordinators} heads`} title="Domains & Leadership" lede="The company behind the show. Pick a domain and its heads are dealt to you." />
+          <Head id="cteam-title" kicker={`${coordinators} overall coordinators · ${domainCount} domains · ${headCount - coordinators} heads`} title="Domains & Leadership" lede="The company behind the show. Pick a domain and its heads are dealt to you." />
           <div className="cteam__views" role="group" aria-label="How to show the team">
             <button type="button" aria-pressed={view === 'hand'} onClick={() => setView('hand')}>
               One domain
