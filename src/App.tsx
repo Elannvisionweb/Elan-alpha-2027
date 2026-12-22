@@ -7,6 +7,7 @@ import { Recovery } from './components/Recovery'
 import RouteCurtain from './components/page/RouteCurtain'
 import { ROUTES } from './data/nav'
 import { detectQuality, prefersReducedMotion } from './lib/device'
+import { setPageHead } from './lib/head'
 import { getLenis, initSmoothScroll, initVelocitySkew, ScrollTrigger, scrollToTarget } from './lib/motion'
 import { usePath } from './lib/router'
 import { NotFoundPage, PAGES, preloadPage } from './pages/routes'
@@ -30,7 +31,11 @@ function PageMounted({ path }: { path: string }) {
 
   useEffect(() => {
     const route = ROUTES.find((r) => r.path === path)
-    document.title = route?.title ?? 'Page not found · Elan & nVision'
+    setPageHead(
+      route
+        ? { title: route.title, description: route.description, path: route.path }
+        : { title: 'Page not found · Elan & nVision', description: 'This page does not exist. Elan & nVision 2027, the techno-cultural fest of IIT Hyderabad.', path: null },
+    )
     const stopSkew = initVelocitySkew()
     let hashTimer = 0
     if (window.location.hash) hashTimer = window.setTimeout(() => scrollToTarget(window.location.hash), 400)

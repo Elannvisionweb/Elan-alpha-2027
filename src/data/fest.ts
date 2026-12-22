@@ -25,6 +25,8 @@ export const hasRegistration = (url: string | undefined) => !!url && url.trim().
  *   description: "Elan &amp; nVision, the annual techno-cultural fest of IIT Hyderabad. This year: Gala of the
  *     Grotesque. Events, schedule, headliners and registration."
  *   noscript: "Elan &amp; nVision · Gala of the Grotesque — please enable JavaScript to enter the gala."
+ * index.html's link-preview tags (og:/twitter: title and description), its JSON-LD Event description and
+ * public/og-image.jpg (scripts/make-og-image.mjs) stay theme-free until then too; add the theme to them on reveal day.
  */
 const THEME_REVEALED = false
 

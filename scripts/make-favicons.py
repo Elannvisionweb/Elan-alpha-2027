@@ -5,7 +5,8 @@ traced from the sunburst in public/assets/design/logo.webp. The second path (cla
 and the "!" dot) is under a pixel wide at 16 px and only blurs the burst into a disc, so the SVG hides it below
 24 px and the 16 px icon here leaves it out too.
 Run from the repo root:  python scripts/make-favicons.py
-Writes public/favicon.ico (16 + 32), favicon-32.png, favicon-192.png and apple-touch-icon.png.
+Writes public/favicon.ico (16 + 32 + 48), favicon-32.png, favicon-48.png (Google Search asks for multiples of
+48 px), favicon-192.png, favicon-512.png (web app manifest) and apple-touch-icon.png.
 """
 import re
 from PIL import Image, ImageDraw, ImageFilter
@@ -53,9 +54,12 @@ def crisp(img, amount):
 # tab sizes: glyph a touch larger (less dead tile) and sharpened
 ico16 = crisp(render(16, glyph_scale=1.16, polys=BOLD), 60)
 ico32 = crisp(render(32, glyph_scale=1.06), 70)
+ico48 = crisp(render(48, glyph_scale=1.03), 40)
 ico32.save('public/favicon-32.png', optimize=True)
-ico32.save('public/favicon.ico', sizes=[(16, 16), (32, 32)], append_images=[ico16])
+ico48.save('public/favicon-48.png', optimize=True)
+ico48.save('public/favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)], append_images=[ico16, ico32])
 render(192).save('public/favicon-192.png', optimize=True)
+render(512, ss=8).save('public/favicon-512.png', optimize=True)
 # iOS masks its own rounded corners and shows transparency as black: full-bleed square tile
 render(180, rx=0).convert('RGB').save('public/apple-touch-icon.png', optimize=True)
-print('wrote favicon.ico, favicon-32.png, favicon-192.png, apple-touch-icon.png')
+print('wrote favicon.ico, favicon-32/48/192/512.png, apple-touch-icon.png')

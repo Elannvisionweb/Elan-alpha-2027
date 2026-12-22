@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://elannvision.org/sitemap.xml
