@@ -10,6 +10,9 @@ import './contact.css'
 const HEADS = '/assets/contact/heads'
 const BANNERS = '/assets/contact/banners'
 const headCount = domains.reduce((n, d) => n + d.heads.length, 0)
+/* the overall coordinators sit above the domains, so they are not counted as one */
+const coordinators = domains.find((d) => d.id === 'overall')?.heads.length ?? 0
+const domainCount = domains.filter((d) => d.id !== 'overall').length
 /* the opening fan: three cards, face down, offset from the middle */
 const HAND = [-1, 0, 1]
 
@@ -115,7 +118,7 @@ function Hero() {
           </h1>
           <p className="cthero__script">{contactIntro.script}</p>
           <p className="cthero__lede">
-            Elan &amp; nVision is IIT Hyderabad&rsquo;s techno-cultural fest, run by {domains.length} domains and {headCount} heads. Every one of them is a card in this deck. Write, call, or find the person who runs what you need.
+            Elan &amp; nVision is IIT Hyderabad&rsquo;s techno-cultural fest, run by {coordinators} overall coordinators and {headCount - coordinators} heads across {domainCount} domains. Every one of them is a card in this deck. Write, call, or find the person who runs what you need.
           </p>
           <div className="cthero__cta">
             <a className="btn btn--gold" href={`mailto:${fest.contactEmail}`}>
@@ -188,7 +191,7 @@ function Company() {
     <section className="cteam" id="domains" aria-labelledby="cteam-title">
       <div className="wrap">
         <div className="cteam__top">
-          <Head id="cteam-title" kicker={`${domains.length} fest verticals · ${headCount} heads`} title="Domains & Leadership" lede="The company behind the show. Pick a domain and its heads are dealt to you." />
+          <Head id="cteam-title" kicker={`${coordinators} coordinators · ${domainCount} domains · ${headCount - coordinators} heads`} title="Domains & Leadership" lede="The company behind the show. Pick a domain and its heads are dealt to you." />
           <div className="cteam__views" role="group" aria-label="How to show the team">
             <button type="button" aria-pressed={view === 'hand'} onClick={() => setView('hand')}>
               One domain
