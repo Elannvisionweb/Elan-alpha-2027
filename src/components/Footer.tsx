@@ -4,13 +4,20 @@ import { gsap, revealChars, revealLines, scrollToTarget, useGSAP } from '../lib/
 import { ROUTES } from '../data/nav'
 import { inboxes } from '../data/pages/contact'
 import { sponsorshipHeads, telOf } from '../data/pages/sponsors'
-import { Link } from '../lib/router'
+import { Link, usePath } from '../lib/router'
 import { Logo } from './Nav'
 import TentEdge from './TentEdge'
 import './footer.css'
 
+const competitionHeads = [
+  { name: 'Anushka Gupta', phone: '93585 15278' },
+  { name: 'Gouresh Dusa', phone: '98336 46382' },
+]
+
 export default function Footer() {
   const root = useRef<HTMLElement>(null)
+  const path = usePath()
+  const calls = path === '/sponsors' ? sponsorshipHeads : path === '/competitions' ? competitionHeads : []
 
   useGSAP(
     () => {
@@ -124,16 +131,20 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-            <p className="finale__sub">Contact</p>
-            <ul className="finale__calls">
-              {sponsorshipHeads.map((h) => (
-                <li key={h.phone}>
-                  <a href={telOf(h.phone)}>
-                    <span>{h.name}</span> <b>+91 {h.phone}</b>
-                  </a>
-                </li>
-              ))}
-            </ul>
+            {calls.length > 0 && (
+              <>
+                <p className="finale__sub">Contact</p>
+                <ul className="finale__calls">
+                  {calls.map((h) => (
+                    <li key={h.phone}>
+                      <a href={telOf(h.phone)}>
+                        <span>{h.name}</span> <b>+91 {h.phone}</b>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             <Link className="finale__more" to="/contact">
               All contacts →
             </Link>
