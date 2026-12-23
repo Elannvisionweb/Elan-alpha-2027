@@ -53,8 +53,8 @@ export const fest = {
     { day: 2 as const, label: 'Day 02', title: 'The Spectacle', date: 'Jan 9' },
     { day: 3 as const, label: 'Day 03', title: 'The Finale', date: 'Jan 10' },
   ],
-  /** PLACEHOLDER: empty → CTAs point to the Box Office block in the footer */
-  registrationUrl: '',
+  /** fest registration (from the team, 2026-12-23). Empty → CTAs point to the Box Office block in the footer */
+  registrationUrl: 'https://events.gigpoint.in/iith',
   /** VERIFIED (elan.org.in): organisation-wide address for queries */
   contactEmail: 'elan.nvision@sa.iith.ac.in',
   /** from the team (2026-12-19): business & sponsorship, competition queries, workshop queries */

@@ -113,6 +113,55 @@
 .menu__links .reg-art img {
   height: 58px;
 }
+/* "Registrations open": a small lit tag pinned to the nav's Register art */
+.nav__cta.reg-art {
+  position: relative;
+}
+.reg-open {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  transform: translate(-50%, 2px);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px 2px 6px;
+  border-radius: 999px;
+  background: rgb(10 6 20 / 0.82);
+  border: 1px solid color-mix(in srgb, var(--candy-lit) 55%, transparent);
+  color: #f3e6c8;
+  font: 600 0.62rem/1.3 var(--f-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reg-open::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6ee07a;
+  box-shadow: 0 0 6px #6ee07a;
+  animation: reg-blink 1.6s ease-in-out infinite;
+}
+@keyframes reg-blink {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reg-open::before {
+    animation: none;
+  }
+}
+.menu__reg-note {
+  margin: 6px 0 0;
+  color: #f3e6c8;
+  font-size: 0.8rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
 
 .nav__burger {
   display: none;

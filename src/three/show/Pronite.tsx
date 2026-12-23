@@ -1092,7 +1092,7 @@ export function Fireworks({ quality }: { quality: Quality }) {
       if (!el) return
       const label = (el.textContent ?? '').toLowerCase()
       const href = el.getAttribute('href') ?? ''
-      if (!label.includes('register') && !el.classList.contains('ticket-btn') && !/register|#tickets/i.test(href)) return
+      if (!label.includes('register') && !el.classList.contains('ticket-btn') && !el.classList.contains('reg-art') && !/register|#tickets/i.test(href)) return
       const now = performance.now() / 1000
       // a short volley: five shells, staggered
       for (let i = 0; i < 5; i++) queue.current.push({ at: now + i * 0.38 + Math.random() * 0.15, sound: true })

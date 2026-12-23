@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fest } from '../data/fest'
+import { fest, hasRegistration } from '../data/fest'
 import { prefersReducedMotion } from '../lib/device'
 import { getLenis, gsap, scrollToTarget } from '../lib/motion'
 import { useApp } from '../lib/store'
@@ -70,6 +70,11 @@ export default function Nav() {
     setOpen(false)
     scrollToTarget('#tickets')
   }
+  /* with registration live the Register art goes straight to it; until then it scrolls to the Box Office */
+  const regOpen = hasRegistration(fest.registrationUrl)
+  const reg = regOpen
+    ? { href: fest.registrationUrl, target: '_blank', rel: 'noopener noreferrer', onClick: () => setOpen(false) }
+    : { href: '#tickets', onClick: tickets }
   const isCurrent = (to: string) => (path === to ? 'page' : undefined)
 
   return (
@@ -89,8 +94,13 @@ export default function Nav() {
         </ul>
       </nav>
       <SoundToggle />
-<a className="nav__cta reg-art" href="#tickets" onClick={tickets}>
-        <img src="/assets/ui/register.webp" alt="Register" width={738} height={233} />
+<a className="nav__cta reg-art" {...reg}>
+        <img src="/assets/ui/register.webp" alt={regOpen ? 'Register: registrations are open (opens in a new tab)' : 'Register'} width={738} height={233} />
+        {regOpen && (
+          <span className="reg-open" aria-hidden>
+            Registrations open
+          </span>
+        )}
       </a>
       <button className="nav__burger" aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
         <span className="sr-only">{open ? 'Close menu' : 'Open menu'}</span>
@@ -111,9 +121,10 @@ export default function Nav() {
               </li>
             ))}
             <li style={{ '--i': ROUTES.length } as React.CSSProperties}>
-              <a className="reg-art" href="#tickets" onClick={tickets}>
-                <img src="/assets/ui/register.webp" alt="Register" width={738} height={233} />
+              <a className="reg-art" {...reg}>
+                <img src="/assets/ui/register.webp" alt={regOpen ? 'Register: registrations are open (opens in a new tab)' : 'Register'} width={738} height={233} />
               </a>
+              {regOpen && <p className="menu__reg-note">Registrations are open</p>}
             </li>
           </ul>
         </nav>
