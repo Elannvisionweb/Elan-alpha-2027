@@ -271,13 +271,26 @@
 
 /* below this the links (now set larger, with more air between them) would crowd the logo: the menu takes over */
 @media (max-width: 1399px) {
-  .nav > nav,
-  .nav__cta {
+  .nav > nav {
     display: none;
   }
   .nav__burger {
     display: block;
     margin-left: 4px; /* the sound toggle takes the auto margin */
+  }
+  /* the Register ticket stays up on smaller screens: last in the row, pushed to the right edge */
+  .nav__cta {
+    order: 1;
+    margin-left: auto;
+  }
+}
+@media (max-width: 760px) {
+  .nav__cta img {
+    height: 36px;
+  }
+  .reg-open {
+    font-size: 0.56rem;
+    padding: 1px 7px 1px 5px;
   }
 }
 html.menu-open {

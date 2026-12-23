@@ -72,10 +72,15 @@ export function isCoarsePointer(): boolean {
 }
 
 /**
- * A line too slow for the 3D stage (~12 MB of code, models and textures on a phone): Save-Data, a 2G/3G estimate from
- * NetInfo, or this visit's own downloads so far averaging under ~500 KB/s (Safari has no NetInfo, so the page measures
- * itself). Measured on a slow-4G phone, the stage took 46 s to show and then fell back to the flat one anyway; the flat
- * stage is ready in a few seconds. Cached files say nothing about the line and are left out. `?stage=3d|flat` overrides.
+ * A line too slow for the 3D stage (~12 MB of code, models and textures on a phone): Save-Data, a 2G estimate from
+ * NetInfo, or this visit's own downloads so far arriving at under ~300 KB/s (Safari has no NetInfo, so the page
+ * measures itself). Measured on a slow-4G phone, the stage took 46 s to show and then fell back to the flat one anyway;
+ * the flat stage is ready in a few seconds. Cached files say nothing about the line and are left out. `?stage=3d|flat`
+ * overrides.
+ *
+ * Only the time bytes are actually arriving counts (the union of each file's responseStart→responseEnd): on a phone
+ * the gaps between waves of requests are the CPU parsing code, not the line, and counting them made fast 5G phones
+ * look slow. NetInfo's "3g" is left to the measurement too: it is an RTT guess that a busy 5G cell can trip.
  */
 let slow: boolean | null = null
 export function slowLine(): boolean {
@@ -85,13 +90,24 @@ export function slowLine(): boolean {
     const forced = new URLSearchParams(location.search).get('stage')
     if (forced === '3d' || forced === 'flat') return (slow = forced === 'flat')
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (c?.saveData || /^(slow-2g|2g|3g)$/.test(c?.effectiveType ?? '')) return (slow = true)
+    if (c?.saveData || /^(slow-2g|2g)$/.test(c?.effectiveType ?? '')) return (slow = true)
     const net = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => e.transferSize > 0 && e.responseEnd > 0)
     const bytes = net.reduce((a, e) => a + e.transferSize, 0)
     // too little to judge, or mostly served from the cache
-    if (bytes < 150 * 1024) return slow
-    const span = Math.max(...net.map((e) => e.responseEnd)) - Math.min(...net.map((e) => e.startTime))
-    slow = span > 0 && bytes / span < 500 // bytes per ms ≈ KB/s
+    if (bytes < 300 * 1024) return slow
+    // time with at least one download in flight
+    const spans = net.map((e) => [e.responseStart || e.startTime, e.responseEnd]).sort((x, y) => x[0] - y[0])
+    let busy = 0
+    let [from, to] = spans[0]
+    for (const [s, e] of spans) {
+      if (s > to) {
+        busy += to - from
+        from = s
+        to = e
+      } else to = Math.max(to, e)
+    }
+    busy += to - from
+    slow = busy > 0 && bytes / busy < 300 // bytes per ms ≈ KB/s (~2.4 Mbps)
   } catch {
     // no measure: keep the stage
   }

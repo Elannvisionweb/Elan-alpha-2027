@@ -127,17 +127,36 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     if (useFallback && loaded) useApp.getState().setSceneReady()
   }, [useFallback, loaded])
 
-  // watchdog: if the GPU never produces a frame, switch to the fallback stage.
+  // watchdog: if the stage stops getting anywhere, switch to the fallback stage.
   // Only time the page is actually visible counts — background tabs get no frames,
-  // and they must not come back to the fallback stage.
+  // and they must not come back to the fallback stage. Any progress restarts the wait: a file finished downloading
+  // or a warm-up step done (StageScene marks each one 'stage:…'). A phone on a cold first visit can spend well over
+  // 25 s fetching and compiling while moving steadily; timing the whole of it sent such phones to the flat stage.
   useEffect(() => {
     if (!loaded || stageHeld || sceneReady || useFallback) return
     let waited = 0
+    // counted with an observer: the resource timeline itself stops growing once its buffer (250 entries) is full
+    let moved = false
+    let obs: PerformanceObserver | null = null
+    try {
+      obs = new PerformanceObserver((list) => {
+        if (list.getEntries().some((e) => e.entryType === 'resource' || e.name.startsWith('stage:'))) moved = true
+      })
+      obs.observe({ entryTypes: ['resource', 'mark'] })
+    } catch {
+      // no observer: the plain timeout below still applies
+    }
     const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') waited += 500
+      if (moved) {
+        moved = false
+        waited = 0
+      } else if (document.visibilityState === 'visible') waited += 500
       if (waited >= FIRST_FRAME_MS) setFailed(true)
     }, 500)
-    return () => window.clearInterval(id)
+    return () => {
+      window.clearInterval(id)
+      obs?.disconnect()
+    }
   }, [loaded, stageHeld, sceneReady, useFallback])
 
   // pause rendering when the hero is off-screen
