@@ -3,7 +3,7 @@ import { accommodationIntro } from '../data/pages/accommodation'
 import { caIntro } from '../data/pages/caProgram'
 import { competitionsIntro } from '../data/pages/competitions'
 import { contactIntro } from '../data/pages/contact'
-import { eventsIntro } from '../data/pages/events'
+import { EVENTS_ENABLED, eventsIntro } from '../data/pages/events'
 import { SPONSORS_ENABLED, sponsorsIntro } from '../data/pages/sponsors'
 import type { PageIntro } from '../data/pages/types'
 import { workshopsIntro } from '../data/pages/workshops'
@@ -13,7 +13,7 @@ import { Link } from '../lib/router'
 import './programme.css'
 
 const BILL: { to: string; intro: PageIntro }[] = [
-  { to: '/events', intro: eventsIntro },
+  ...(EVENTS_ENABLED ? [{ to: '/events', intro: eventsIntro }] : []),
   { to: '/competitions', intro: competitionsIntro },
   { to: '/workshops', intro: workshopsIntro },
   { to: '/accommodation', intro: accommodationIntro },

@@ -1,4 +1,5 @@
 import { themed } from './fest'
+import { EVENTS_ENABLED } from './pages/events'
 import { SPONSORS_ENABLED } from './pages/sponsors'
 /**
  * Site map — one entry per page. Every page has its own route; the order here is
@@ -17,7 +18,7 @@ export interface Route {
 
 export const ROUTES: Route[] = [
   { path: '/', label: 'Home', title: themed('Elan & nVision · Gala of the Grotesque', 'Elan & nVision 2027'), description: 'Elan & nVision 2027, IIT Hyderabad’s 18th techno-cultural fest, Jan 8–10, Kandi, Sangareddy: competitions, workshops, events, pronites, CA Program, accommodation.', inNav: false },
-  { path: '/events', label: 'Events', title: 'Events · Elan & nVision', description: 'Events at Elan & nVision 2027, IIT Hyderabad, January 8–10: pronites, workshops, shows, stalls and carnival games across the campus.', inNav: true },
+  ...(EVENTS_ENABLED ? [{ path: '/events', label: 'Events', title: 'Events · Elan & nVision', description: 'Events at Elan & nVision 2027, IIT Hyderabad, January 8–10: pronites, workshops, shows, stalls and carnival games across the campus.', inNav: true }] : []),
   { path: '/competitions', label: 'Competitions', title: 'Competitions · Elan & nVision', description: 'Cultural, technical and literary competitions at Elan & nVision 2027, IIT Hyderabad’s techno-cultural fest, January 8–10.', inNav: true },
   { path: '/workshops', label: 'Workshops', title: 'Workshops · Elan & nVision', description: 'Hands-on workshops at Elan & nVision 2027, IIT Hyderabad: Generative and Agentic AI, drones, ROS with IoT and robotics, cyber security and more.', inNav: true },
   { path: '/accommodation', label: 'Accommodation', title: 'Accommodation · Elan & nVision', description: 'Stay on the IIT Hyderabad campus for Elan & nVision 2027, January 8–10: where to stay and how to book.', inNav: true },

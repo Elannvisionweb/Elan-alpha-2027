@@ -1,4 +1,5 @@
 import { lazy, type ComponentType } from 'react'
+import { EVENTS_ENABLED } from '../data/pages/events'
 import { SPONSORS_ENABLED } from '../data/pages/sponsors'
 
 /**
@@ -8,7 +9,7 @@ import { SPONSORS_ENABLED } from '../data/pages/sponsors'
  */
 const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   '/': () => import('./Home'),
-  '/events': () => import('./EventsPage'),
+  ...(EVENTS_ENABLED ? { '/events': () => import('./EventsPage') } : {}),
   '/competitions': () => import('./Competitions'),
   '/workshops': () => import('./Workshops'),
   '/accommodation': () => import('./Accommodation'),

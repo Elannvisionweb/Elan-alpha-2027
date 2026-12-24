@@ -1,9 +1,8 @@
 import type { PageIntro } from './types'
 
-/**
- * EVENTS — this edition's line-up is not announced, so the page says so. The three
- * kinds of event are described with the wording from the fest's current site.
- */
+/** Set to `true` once the Events line-up is ready to re-enable `/events` across nav, home, and Explore. */
+export const EVENTS_ENABLED = false
+
 export const eventsIntro: PageIntro = {
   act: 'Act II',
   eyebrow: 'Events',

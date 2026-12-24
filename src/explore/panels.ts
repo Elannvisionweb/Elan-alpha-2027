@@ -1,7 +1,7 @@
 import { fest, festHighlights, pastArtists, themed } from '../data/fest'
 import { accommodationIntro, bookingUrl, generalInfo, gettingThere, inclusions } from '../data/pages/accommodation'
 import { competitionCategories, competitions, competitionsIntro } from '../data/pages/competitions'
-import { eventKinds, eventsIntro, headliners } from '../data/pages/events'
+import { EVENTS_ENABLED, eventKinds, eventsIntro, headliners } from '../data/pages/events'
 import { SPONSORS_ENABLED, sponsorsIntro, sponsorTiers } from '../data/pages/sponsors'
 import { workshops, workshopsIntro } from '../data/pages/workshops'
 import type { StationId } from './boards'
@@ -52,7 +52,7 @@ const builders: Record<StationId, () => PanelContent> = {
       { title: 'Headliners', sub: 'Revealed one by one', items: headliners.map((h) => ({ text: `${h.slot} · ${h.night}`, note: h.name ?? 'Soon' })) },
       { title: 'Past stars', sub: 'Who has played here', body: pastArtists.slice(0, 8).join(' · ') },
     ],
-    page: { to: '/events', label: 'Open the full programme' },
+    page: EVENTS_ENABLED ? { to: '/events', label: 'Open the full programme' } : { to: '/competitions', label: 'See competitions' },
   }),
   competitions: () => ({
     kicker: kicker('The Midway Notice'),
