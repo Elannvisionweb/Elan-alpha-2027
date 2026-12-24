@@ -56,34 +56,120 @@ const flipOf = (sw: number) => (sw <= 0 ? 0 : outBack(smoother(clamp01((sw - 0.0
 /** the paper's bow at a point across the card (x in metres from its centre) */
 const bow = (x: number) => BEND * (1 - Math.pow((2 * x) / W, 2))
 
-/** the card's outline, its straight edges divided so the edge can follow the paper's bow */
-function cardShape() {
-  const s = new THREE.Shape()
-  const r = (CARD_RADIUS / CARD_PX.w) * W
-  const [w, h] = [W / 2, H / 2]
-  const n = 12
-  const line = (x0: number, y0: number, x1: number, y1: number) => {
-    for (let i = 1; i <= n; i++) s.lineTo(lerp(x0, x1, i / n), lerp(y0, y1, i / n))
+/** the corner radius in metres: the printed cards' own (cardArt: CARD_RADIUS) */
+const RADIUS = (CARD_RADIUS / CARD_PX.w) * W
+/** across and up: how finely the faces are divided, so they bow like paper */
+const COLS = 20
+const ROWS = 6
+/** segments in each rounded corner: at the card's largest (~830 px tall) a chord sags under a tenth of a pixel */
+const ARC = 12
+
+/**
+ * The card's outline, counter-clockwise from the bottom edge: straight edges divided like the faces (so the foil edge
+ * can follow the bow) and circular corners. The faces, the sheen and the foil edge are all cut to it, so no part of
+ * the card has square corners for anything to show through.
+ */
+function cardOutline() {
+  const [w, h, r] = [W / 2, H / 2, RADIUS]
+  const pts: THREE.Vector2[] = []
+  const line = (x0: number, y0: number, x1: number, y1: number, n: number) => {
+    for (let i = 0; i < n; i++) pts.push(new THREE.Vector2(lerp(x0, x1, i / n), lerp(y0, y1, i / n)))
   }
-  s.moveTo(-w + r, -h)
-  line(-w + r, -h, w - r, -h)
-  s.quadraticCurveTo(w, -h, w, -h + r)
-  line(w, -h + r, w, h - r)
-  s.quadraticCurveTo(w, h, w - r, h)
-  line(w - r, h, -w + r, h)
-  s.quadraticCurveTo(-w, h, -w, h - r)
-  line(-w, h - r, -w, -h + r)
-  s.quadraticCurveTo(-w, -h, -w + r, -h)
-  return s
+  const arc = (cx: number, cy: number, a0: number) => {
+    for (let i = 0; i < ARC; i++) {
+      const a = a0 + (i / ARC) * (Math.PI / 2)
+      pts.push(new THREE.Vector2(cx + r * Math.cos(a), cy + r * Math.sin(a)))
+    }
+  }
+  line(-w + r, -h, w - r, -h, COLS)
+  arc(w - r, -h + r, -Math.PI / 2)
+  line(w, -h + r, w, h - r, ROWS)
+  arc(w - r, h - r, 0)
+  line(w - r, h, -w + r, h, COLS)
+  arc(-w + r, h - r, Math.PI / 2)
+  line(-w, h - r, -w, -h + r, ROWS)
+  arc(-w + r, -h + r, Math.PI)
+  return pts
 }
 
-/** one side of the card: a fine grid bowed like paper (dir -1 for the back, which is turned round) */
+/** the outline as a Shape, for the extruded foil edge */
+function cardShape() {
+  return new THREE.Shape(cardOutline())
+}
+
+/**
+ * One side of the card, bowed like paper (dir -1 for the back, which is turned round), cut to the card's outline in
+ * the geometry itself: a grid for the body (as fine across as the old 20 x 6 plane, so it bows the same), a one-row
+ * strip along the top and the bottom between the corners, and a fan in each corner. Every vertex is shared, so the
+ * shading stays smooth, and the four outer corners are simply not there. UVs run 0..1 across the full card, as on a
+ * plane, so the print lands exactly where it did.
+ */
 function sheet(dir: 1 | -1) {
-  const g = new THREE.PlaneGeometry(W, H, 20, 6)
-  const p = g.attributes.position as THREE.BufferAttribute
-  for (let i = 0; i < p.count; i++) p.setZ(i, dir * bow(p.getX(i)))
+  const [w, h, r] = [W / 2, H / 2, RADIUS]
+  const pos: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  const ids = new Map<string, number>()
+  const v = (x: number, y: number) => {
+    const key = `${x.toFixed(6)},${y.toFixed(6)}`
+    let i = ids.get(key)
+    if (i === undefined) {
+      i = pos.length / 3
+      ids.set(key, i)
+      pos.push(x, y, dir * bow(x))
+      uv.push(x / W + 0.5, y / H + 0.5)
+    }
+    return i
+  }
+  const quad = (x0: number, y0: number, x1: number, y1: number) => {
+    const [a, b, c, d] = [v(x0, y0), v(x1, y0), v(x1, y1), v(x0, y1)]
+    index.push(a, b, c, a, c, d)
+  }
+  const inner = Array.from({ length: COLS - 1 }, (_, i) => lerp(-w + r, w - r, i / (COLS - 2)))
+  const xs = [-w, ...inner, w]
+  const ys = Array.from({ length: ROWS + 1 }, (_, j) => lerp(-h + r, h - r, j / ROWS))
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) quad(xs[i], ys[j], xs[i + 1], ys[j + 1])
+  for (let i = 0; i < inner.length - 1; i++) {
+    quad(inner[i], -h, inner[i + 1], -h + r)
+    quad(inner[i], h - r, inner[i + 1], h)
+  }
+  const fan = (cx: number, cy: number, a0: number) => {
+    const c = v(cx, cy)
+    for (let i = 0; i < ARC; i++) {
+      const p = (k: number) => {
+        const a = a0 + (k / ARC) * (Math.PI / 2)
+        // the arc's ends are exactly the strips' and the body's corner vertices
+        return k === 0 || k === ARC ? v(cx + r * Math.round(Math.cos(a)), cy + r * Math.round(Math.sin(a))) : v(cx + r * Math.cos(a), cy + r * Math.sin(a))
+      }
+      index.push(c, p(i), p(i + 1))
+    }
+  }
+  fan(w - r, -h + r, -Math.PI / 2)
+  fan(w - r, h - r, 0)
+  fan(-w + r, h - r, Math.PI / 2)
+  fan(-w + r, -h + r, Math.PI)
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(index)
   g.computeVertexNormals()
   return g
+}
+
+/**
+ * Light that only adds: colour is summed, the overlay's alpha is left as it is. The card draws on its own
+ * transparent canvas, and three's AdditiveBlending also writes alpha, so an additive plane turned its dark parts
+ * into opaque black on that canvas (the sheen's square corners showed as black triangles in the turn-over). With
+ * alpha untouched, a premultiplied canvas composites the colour as pure added light.
+ */
+const addLight = <M extends THREE.Material>(m: M): M => {
+  m.blending = THREE.CustomBlending
+  m.blendEquation = THREE.AddEquation
+  m.blendSrc = THREE.SrcAlphaFactor
+  m.blendDst = THREE.OneFactor
+  m.blendSrcAlpha = THREE.ZeroFactor
+  m.blendDstAlpha = THREE.OneFactor
+  return m
 }
 
 /** a camera-space point from a spot on screen (NDC) and a distance in front of the lens */
@@ -215,8 +301,8 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     const backMap = printedCard(compactUrl(CARD_BACK), '#5a0b0b')
     const shadowMap = cardShadow()
     // paper: lit, matte, with only a breath of its own light so the print never sinks in a dark frame
-    const face = new THREE.MeshStandardMaterial({ map: fronts[0], emissiveMap: fronts[0], emissive: PAL.lightCore, emissiveIntensity: 0.11, roughness: 0.85, metalness: 0, alphaTest: 0.5, fog: false, toneMapped: false })
-    const back = new THREE.MeshStandardMaterial({ map: backMap, emissiveMap: backMap, emissive: PAL.lightCore, emissiveIntensity: 0.1, roughness: 0.5, metalness: 0, alphaTest: 0.5, fog: false, toneMapped: false })
+    const face = new THREE.MeshStandardMaterial({ map: fronts[0], emissiveMap: fronts[0], emissive: PAL.lightCore, emissiveIntensity: 0.11, roughness: 0.85, metalness: 0, fog: false, toneMapped: false })
+    const back = new THREE.MeshStandardMaterial({ map: backMap, emissiveMap: backMap, emissive: PAL.lightCore, emissiveIntensity: 0.1, roughness: 0.5, metalness: 0, fog: false, toneMapped: false })
     crisp(face)
     crisp(back)
     // the foil edge: only its sides are drawn (the caps would show through the bow)
@@ -224,9 +310,9 @@ export function ThrownCard({ fine }: { fine: boolean }) {
     const rim = new THREE.MeshStandardMaterial({ color: PAL.metal, emissive: shade(PAL.metal, 0.5), emissiveIntensity: 0.35, roughness: 0.32, metalness: 0, fog: false, toneMapped: false })
     const shadow = new THREE.MeshBasicMaterial({ map: shadowMap, color: shade(PAL.bg, 0.5), transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })
     const shadowGeo = new THREE.PlaneGeometry(W * 1.5, H * 1.4)
-    const hot = new THREE.MeshBasicMaterial({ color: mix(PAL.hot, PAL.lightCore, 0.3), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false })
+    const hot = addLight(new THREE.MeshBasicMaterial({ color: mix(PAL.hot, PAL.lightCore, 0.3), transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }))
     const hotGeo = new THREE.PlaneGeometry((CTA_BOX.w / CARD_PX.w) * W, (CTA_BOX.h / CARD_PX.h) * H)
-    const sheen = new THREE.ShaderMaterial({ uniforms: { uPos: { value: -1 }, uAmt: { value: 0 } }, vertexShader: sheenVert, fragmentShader: sheenFrag, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+    const sheen = addLight(new THREE.ShaderMaterial({ uniforms: { uPos: { value: -1 }, uAmt: { value: 0 } }, vertexShader: sheenVert, fragmentShader: sheenFrag, transparent: true, depthWrite: false }))
 
     // the one motion streak: a thin ribbon along the last stretch of the path, in the act's colour
     const streakGeo = new THREE.BufferGeometry()
@@ -238,13 +324,13 @@ export function ThrownCard({ fine }: { fine: boolean }) {
       index.push(n, n + 1, n + 2, n + 1, n + 3, n + 2)
     }
     streakGeo.setIndex(index)
-    const streakMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })
+    const streakMat = addLight(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }))
 
     const sparkGeo = new THREE.BufferGeometry()
     sparkGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3))
     sparkGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3))
     sparkGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(SPARKS), 1))
-    const sparkMat = new THREE.ShaderMaterial({ uniforms: { uScale: { value: 1 } }, vertexShader: sparkVert, fragmentShader: sparkFrag, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+    const sparkMat = addLight(new THREE.ShaderMaterial({ uniforms: { uScale: { value: 1 } }, vertexShader: sparkVert, fragmentShader: sparkFrag, transparent: true, depthWrite: false }))
     const puffGeo = new THREE.PlaneGeometry(1, 1)
     const puffMats = Array.from({ length: PUFFS }, (_, i) => new THREE.MeshBasicMaterial({ map: smokePuff(i + 3), transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false }))
     return { front, backGeo, edge, fronts, backMap, shadowMap, face, back, hidden, rim, shadow, shadowGeo, hot, hotGeo, sheen, streakGeo, streakMat, sparkGeo, sparkMat, puffGeo, puffMats }

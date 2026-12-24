@@ -7,8 +7,12 @@ import { PAL, mix, rgba, shade } from '../../lib/palette'
 export const CARD_PX = { w: 1342, h: 1803 }
 /** the button printed on a card (the Workshops card's "Explore workshops" ticket): the live link is projected over it */
 export const CTA_BOX = { x: 100, y: 1095, w: 572, h: 145 }
-/** corner radius in card pixels: the corners are cut out of the texture's alpha */
-export const CARD_RADIUS = 76
+/**
+ * Corner radius in card pixels, matched to the printed cards (public/assets/cards: their gold border turns on a
+ * ~84 px circle, full and half size alike). The 3D card's geometry is cut to this outline (ThrownCard: cardOutline),
+ * so the corners never depend on the texture's alpha.
+ */
+export const CARD_RADIUS = 84
 
 /** the card's colours, all from the palette: pale stock, black ink, the loud accent for red suits, metal foil */
 const FACE = mix(PAL.text, PAL.lightCore, 0.45)
@@ -1074,14 +1078,19 @@ export function cardFrontPlain(card: ShowCard, idx: number) {
  * A printed card (front or back) from the design team's art. The texture starts as plain stock in the card's shape, so
  * the card is never invisible while the picture downloads, then takes the picture as soon as it has decoded.
  */
+/**
+ * A printed card as a texture. It is opaque edge to edge: the print goes over a fill of its own border colour, so
+ * the few pixels its rounded corners leave clear are gold, not transparent black. (Transparent canvas pixels are
+ * black, and once the card is small the texture's mipmaps blend that black into the corners.) The card's geometry
+ * does the cutting.
+ */
 export function printedCard(url: string, stock: string) {
   const { w, h } = CARD_PX
   const c = document.createElement('canvas')
   c.width = w
   c.height = h
-  const x = c.getContext('2d')!
+  const x = c.getContext('2d', { willReadFrequently: false })!
   const t = texture(c)
-  cut(x)
   x.fillStyle = stock
   x.fillRect(0, 0, w, h)
   const img = new Image()
@@ -1090,9 +1099,14 @@ export function printedCard(url: string, stock: string) {
   void img
     .decode()
     .then(() => {
-      x.setTransform(1, 0, 0, 1, 0, 0)
       x.clearRect(0, 0, w, h)
       x.drawImage(img, 0, 0, w, h)
+      // the border's colour, from the middle of the top edge (inside the foil, clear of the corners)
+      const [r, g, b, a] = x.getImageData(w >> 1, 8, 1, 1).data
+      x.globalCompositeOperation = 'destination-over'
+      x.fillStyle = a > 200 ? `rgb(${r} ${g} ${b})` : stock
+      x.fillRect(0, 0, w, h)
+      x.globalCompositeOperation = 'source-over'
       t.needsUpdate = true
     })
     .catch(() => undefined)
