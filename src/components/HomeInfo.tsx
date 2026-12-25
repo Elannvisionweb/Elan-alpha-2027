@@ -8,6 +8,7 @@ import { isCoarsePointer, prefersReducedMotion } from '../lib/device'
 import { gsap, revealChars, revealLines, useGSAP } from '../lib/motion'
 import { Link } from '../lib/router'
 import { countUp } from './page/Stats'
+import Aftermovie from './Aftermovie'
 import './homeinfo.css'
 
 gsap.registerPlugin(DrawSVGPlugin, ScrambleTextPlugin)
@@ -37,7 +38,7 @@ const FAN = [
 ]
 
 /**
- * Below the stage, what the four cards said, as three scenes of the show:
+ * Below the stage, what the four cards said, as three scenes of the show (with last year's aftermovie after the first):
  *  - About: the hand of cards rises from the deck as you scroll, fans out and turns face up one by one, while the
  *    proclamation lights up word by word beside it and the numbers roll up.
  *  - Theme: the sealed card drops from the flies under a swaying follow-spot and spins to a stop; it tilts toward the
@@ -217,6 +218,9 @@ export default function HomeInfo() {
           </div>
         </div>
       </section>
+
+      {/* ───── the aftermovie: last edition on film ───── */}
+      <Aftermovie />
 
       {/* ───── theme ───── */}
       <section id="theme" className="hth" aria-labelledby="hth-title">

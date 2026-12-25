@@ -1,0 +1,385 @@
+/* ═════ the reel: last edition's aftermovie on a gala cinema screen (Aftermovie.tsx) ═════ */
+.hrl {
+  --rl-gold: var(--hi-gold, #d8b25c);
+  --rl-gold-hi: var(--hi-gold-hi, #f1dc9e);
+  --rl-gold-lo: var(--hi-gold-lo, #6b4a1c);
+  position: relative;
+  padding: clamp(72px, 12vh, 140px) 0 clamp(80px, 13vh, 150px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 45% at 50% 62%, color-mix(in srgb, var(--p-curtain) 30%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--p-bg), color-mix(in srgb, var(--p-surface) 45%, var(--p-bg)) 55%, var(--p-bg));
+}
+
+/* ── the marquee header ── */
+.hrl__head {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+}
+.hrl__title {
+  margin: 0.2em 0 0;
+  font-family: var(--f-display);
+  font-size: clamp(2.8rem, 7vw, 6rem);
+  line-height: 0.95;
+  color: var(--p-text);
+  text-shadow: 0 0 28px color-mix(in srgb, var(--rl-gold) 35%, transparent);
+}
+.hrl__bulbs {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 1.4vw, 16px);
+  margin: 18px auto 0;
+}
+.hrl__bulbs i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--rl-gold-hi);
+  box-shadow: 0 0 10px var(--rl-gold), 0 0 22px color-mix(in srgb, var(--p-hot) 40%, transparent);
+  opacity: 0.35;
+}
+.hrl.is-live .hrl__bulbs i {
+  animation: hrl-chase 0.66s steps(1) infinite;
+}
+@keyframes hrl-chase {
+  0%, 33% { opacity: 1; }
+  34%, 100% { opacity: 0.3; }
+}
+.hrl__note {
+  max-width: 54ch;
+  margin: 20px auto 0;
+  color: color-mix(in srgb, var(--p-text) 72%, transparent);
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.6;
+}
+
+/* ── the theatre: beam, film strips, the screen ── */
+.hrl__theatre {
+  position: relative;
+  width: min(1120px, calc(100% - 2 * var(--gutter)));
+  margin: clamp(40px, 7vh, 72px) auto 0;
+}
+/* the projector's light, falling from the flies onto the screen */
+.hrl__beam {
+  position: absolute;
+  left: 50%;
+  top: -46%;
+  width: 120%;
+  height: 120%;
+  transform: translateX(-50%);
+  transform-origin: 50% 0;
+  background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, color-mix(in srgb, var(--p-light-core) 16%, transparent) 172deg, color-mix(in srgb, var(--p-light-core) 22%, transparent) 180deg, color-mix(in srgb, var(--p-light-core) 16%, transparent) 188deg, transparent 200deg);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 92%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* film strips drifting down either side */
+.hrl__strip {
+  position: absolute;
+  top: 4%;
+  bottom: 4%;
+  width: 34px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #0c0806;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rl-gold) 25%, transparent);
+  z-index: 1;
+}
+.hrl__strip--l {
+  left: -58px;
+  transform: rotate(-2deg);
+}
+.hrl__strip--r {
+  right: -58px;
+  transform: rotate(2deg);
+}
+.hrl__reel {
+  display: grid;
+  gap: 14px;
+  padding: 7px 0;
+  justify-items: center;
+}
+.hrl__reel i {
+  width: 14px;
+  height: 18px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--p-bg) 60%, #000);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rl-gold) 30%, transparent);
+}
+.hrl.is-live .hrl__reel {
+  animation: hrl-reel 3.2s linear infinite;
+}
+.hrl__strip--r .hrl__reel {
+  animation-direction: reverse;
+}
+@keyframes hrl-reel {
+  to { transform: translateY(-50%); }
+}
+
+/* the screen: a gilt proscenium round a 16:9 picture */
+.hrl__screen {
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+}
+.hrl__frame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #050304;
+  border: 3px solid var(--rl-gold);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--rl-gold-lo) 80%, #000),
+    0 0 0 8px color-mix(in srgb, var(--rl-gold) 55%, transparent),
+    0 30px 80px rgb(0 0 0 / 0.65),
+    0 0 90px color-mix(in srgb, var(--p-curtain) 45%, transparent);
+}
+.hrl__cover,
+.hrl__player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.hrl__cover {
+  display: block;
+  padding: 0;
+  cursor: pointer;
+  background: #000;
+  color: inherit;
+}
+.hrl__cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover; /* the phone cover is 4:3 with bars: cover crops exactly the bars */
+  transition: transform 0.9s var(--ease-out), filter 0.6s;
+  filter: saturate(0.9) contrast(1.05);
+}
+.hrl__cover:hover img,
+.hrl__cover:focus-visible img {
+  transform: scale(1.035);
+  filter: saturate(1.05) contrast(1.08);
+}
+.hrl__cover:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -6px;
+}
+/* old projection: a little grain and a breath of flicker */
+.hrl__grain {
+  position: absolute;
+  inset: -50%;
+  background-image: radial-gradient(rgb(255 255 255 / 0.08) 1px, transparent 1.2px);
+  background-size: 3px 3px;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.hrl.is-live .hrl__grain {
+  animation: hrl-grain 0.5s steps(4) infinite;
+}
+@keyframes hrl-grain {
+  0% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2%, 1%, 0); }
+  50% { transform: translate3d(1%, -2%, 0); }
+  75% { transform: translate3d(2%, 2%, 0); }
+}
+.hrl__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 75% 70% at 50% 45%, transparent 55%, rgb(0 0 0 / 0.6));
+  pointer-events: none;
+}
+.hrl.is-live .hrl__vignette {
+  animation: hrl-flicker 3.6s steps(1) infinite;
+}
+@keyframes hrl-flicker {
+  0%, 100% { opacity: 1; }
+  41% { opacity: 0.82; }
+  42% { opacity: 1; }
+  77% { opacity: 0.9; }
+  78% { opacity: 1; }
+}
+.hrl__caption {
+  position: absolute;
+  right: clamp(14px, 2.4vw, 28px);
+  bottom: clamp(12px, 2vw, 24px);
+  font-family: var(--f-display);
+  font-size: clamp(1rem, 2vw, 1.6rem);
+  color: #f6ead0;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.8);
+  letter-spacing: 0.04em;
+}
+.hrl__caption b {
+  font-weight: inherit;
+  color: var(--rl-gold-hi);
+}
+
+/* the stamp: a round gilt ticket punch with a pulse. It sits in the cover's dark smoke under its lettering
+   ("Official Aftermovie 2026", upper left), not on it */
+.hrl__play {
+  --size: clamp(84px, 10vw, 124px);
+  position: absolute;
+  left: 27%;
+  top: 72%;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  aspect-ratio: 1;
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--rl-gold-hi), var(--rl-gold) 55%, var(--rl-gold-lo));
+  box-shadow: 0 0 0 5px rgb(0 0 0 / 0.35), 0 0 0 7px color-mix(in srgb, var(--rl-gold) 70%, transparent), 0 14px 40px rgb(0 0 0 / 0.55);
+  color: #2a1206;
+  transition: transform 0.4s var(--ease-out);
+}
+.hrl__play::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  border: 2px solid var(--rl-gold-hi);
+  opacity: 0;
+}
+.hrl.is-live .hrl__play::before {
+  animation: hrl-pulse 2.2s var(--ease-out) infinite;
+}
+@keyframes hrl-pulse {
+  0% { transform: scale(0.9); opacity: 0.8; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.hrl__play svg {
+  width: 42%;
+  margin: 8% 0 0 8%;
+  fill: currentColor;
+}
+.hrl__play > span {
+  position: absolute;
+  bottom: 15%;
+  font: 700 clamp(0.55rem, 0.8vw, 0.72rem) / 1 var(--f-body);
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+.hrl__cover:hover .hrl__play,
+.hrl__cover:focus-visible .hrl__play {
+  transform: scale(1.08) rotate(-4deg);
+}
+
+/* the film leader: 3, 2, 1 */
+.hrl__leader {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1px), rgb(255 255 255 / 0.5) 0 calc(50% + 1px), transparent 0),
+    linear-gradient(0deg, transparent calc(50% - 1px), rgb(255 255 255 / 0.5) 0 calc(50% + 1px), transparent 0),
+    radial-gradient(circle, transparent 28%, rgb(255 255 255 / 0.55) 28.4%, transparent 29%, transparent 36%, rgb(255 255 255 / 0.4) 36.4%, transparent 37%),
+    rgb(30 24 18 / 0.88);
+}
+.hrl__count {
+  font-family: var(--f-display);
+  font-size: clamp(5rem, 16vw, 12rem);
+  line-height: 1;
+  color: #f6ead0;
+  animation: hrl-count 0.42s var(--ease-out) both;
+}
+@keyframes hrl-count {
+  from { transform: scale(1.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* the curtains, parted by the scroll (open by default: reduced motion and no-script see the screen) */
+.hrl__curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 22%, transparent 75%, rgb(0 0 0 / 0.5)),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--p-curtain) 30%, #120204) 0, color-mix(in srgb, var(--p-curtain) 85%, #120204) 5%, color-mix(in srgb, var(--p-curtain) 70%, #ffb0a0) 8%, color-mix(in srgb, var(--p-curtain) 50%, #120204) 12%, color-mix(in srgb, var(--p-curtain) 30%, #120204) 15%);
+}
+.hrl__curtain--l {
+  left: 0;
+  transform: translateX(-101%);
+  box-shadow: 12px 0 30px rgb(0 0 0 / 0.5);
+}
+.hrl__curtain--r {
+  right: 0;
+  transform: translateX(101%);
+  box-shadow: -12px 0 30px rgb(0 0 0 / 0.5);
+}
+/* once the film runs, the curtains stay out of the way whatever the scroll does */
+.hrl__screen.is-playing .hrl__curtain {
+  visibility: hidden;
+}
+
+.hrl__credit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 20px;
+  margin: 22px 4px 0;
+  color: color-mix(in srgb, var(--p-text) 62%, transparent);
+  font-size: 0.9rem;
+}
+.hrl__credit em {
+  color: var(--rl-gold-hi);
+  font-style: normal;
+}
+.hrl__credit a {
+  color: var(--p-text);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--rl-gold) 60%, transparent);
+  text-underline-offset: 4px;
+}
+.hrl__credit a:hover {
+  color: var(--rl-gold-hi);
+}
+
+@media (max-width: 760px) {
+  .hrl__strip {
+    display: none;
+  }
+  /* a small screen: a smaller stamp, and the caption moves out to the credit line below */
+  .hrl__play {
+    --size: 62px;
+    left: 24%;
+    top: 74%;
+  }
+  .hrl__play > span {
+    display: none;
+  }
+  .hrl__caption {
+    display: none;
+  }
+  .hrl__theatre {
+    width: calc(100% - 2 * var(--gutter));
+  }
+  .hrl__beam {
+    top: -30%;
+  }
+  .hrl__bulbs i:nth-child(n + 13) {
+    display: none;
+  }
+  .hrl__credit {
+    font-size: 0.82rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hrl.is-live .hrl__bulbs i,
+  .hrl.is-live .hrl__reel,
+  .hrl.is-live .hrl__grain,
+  .hrl.is-live .hrl__vignette,
+  .hrl.is-live .hrl__play::before {
+    animation: none;
+  }
+  .hrl__bulbs i {
+    opacity: 0.85;
+  }
+}
