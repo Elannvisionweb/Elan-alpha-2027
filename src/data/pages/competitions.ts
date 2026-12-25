@@ -4,10 +4,10 @@ import type { IconId, PageIntro, Tone } from './types'
  * COMPETITIONS — three arenas (Cultural, Technical, Literary), each split into
  * categories, each category holding its competitions.
  *
- * Content: the organising team's "Website content" document (December 2026).
- * Cultural is complete. Technical and Literary have their arena text only: add
- * their categories to `groups` and their competitions to `competitions` and the
- * page lays them out (and animates them) with no other change.
+ * Content: the organising team's "Website content" document (December 2026),
+ * the Tech brochure, and the LitSoc brochure + doc (25 December 2026).
+ * New categories go in an arena's `groups`, new competitions in `competitions`:
+ * the page lays them out (and animates them) with no other change.
  */
 
 export const competitionsIntro: PageIntro = {
@@ -173,7 +173,16 @@ export const arenas: Arena[] = [
     blurb: 'Words have power. Make yours count.',
     tagline: 'Words have power. Make yours count.',
     pitch: 'For the thinkers, speakers, writers and storytellers. Find yourself in a battle of intellect, an exchange of perspectives or a world built entirely through words.',
-    groups: [],
+    groups: [
+      {
+        id: 'litsoc',
+        title: 'LitSoc',
+        short: 'LitSoc',
+        // the LitSoc doc's own website line (25 December 2026)
+        text: 'A space for creativity, knowledge and self-expression. From poetry and storytelling to quizzes and anime challenges, LitSoc brings together creative minds to showcase their talents, share ideas and test their knowledge.',
+        icon: 'literary',
+      },
+    ],
   },
 ]
 
@@ -222,6 +231,8 @@ export interface Competition {
   /** the competition's own slot: "9 January, 6 pm" */
   schedule?: string
   venue?: string
+  /** who to call about it (the detail view lists them as tap-to-call links) */
+  contacts?: { name: string; phone: string }[]
 }
 
 const entry = (category: CompetitionCategoryId, group: string, title: string, type: string, prize: number, registerUrl: string, description: string): Competition => ({
@@ -240,6 +251,13 @@ const entry = (category: CompetitionCategoryId, group: string, title: string, ty
   placeholder: false,
 })
 
+/** Literary photos, cut from the team's LitSoc brochure slides (their red velvet kept behind, as on Cultural) */
+const litPhoto = (slug: string, alt: string, w: number, h: number, pos: string): CompetitionImage => ({ src: `/assets/competitions/literary/${slug}.webp`, alt, w, h, pos })
+/** LitSoc's coordinators, on every Literary slide of the brochure */
+const LIT_CONTACTS = [
+  { name: 'Anirudh', phone: '+91 83106 50531' },
+  { name: 'Shreyas', phone: '+91 93819 31140' },
+]
 const techPhoto = (slug: string, alt: string, w: number, h: number, pos = '50% 50%'): CompetitionImage => ({ src: `/assets/competitions/tech/${slug}.webp`, alt, w, h, pos })
 /** Each competition's photo, cut from the team's Cultural brochure (the slide's red velvet kept behind it). */
 const photo = (slug: string, alt: string, w: number, h: number, pos: string): CompetitionImage => ({ src: `/assets/competitions/cultural/${slug}.webp`, alt, w, h, pos })
@@ -271,6 +289,11 @@ const images: Record<string, CompetitionImage> = {
   'pulse-quest': techPhoto('pulse-quest', 'Hands typing among floating code and language badges', 980, 653, '50% 50%'),
   'the-unforeseen': techPhoto('the-unforeseen', 'A robotic hand touching a glowing panel among data charts', 1152, 648, '65% 45%'),
   'simulation-rush': techPhoto('simulation-rush', 'A glowing blue grid bending into a funnel, like warped space', 1200, 551, '50% 50%'),
+  'open-mic': litPhoto('open-mic', 'A gold vintage stage microphone on its stand', 540, 840, '50% 30%'),
+  'hindi-slam-poetry': litPhoto('hindi-slam-poetry', 'A poet in a yellow top smiling at a microphone', 650, 880, '50% 25%'),
+  'general-quiz': litPhoto('general-quiz', 'A woman in a straw hat looking up, thinking, a pen in her hand', 715, 748, '45% 30%'),
+  'weave-a-tale': litPhoto('weave-a-tale', 'A writer with curly hair and glasses writing in a notebook', 780, 628, '55% 35%'),
+  'anime-jeopardy': litPhoto('anime-jeopardy', 'Anime heroes leaping into action with swords drawn', 705, 750, '55% 35%'),
   'astrophotography': techPhoto('astrophotography', 'A pink nebula full of bright stars', 592, 693, '50% 50%'),
 }
 
@@ -308,6 +331,12 @@ export const competitions: Competition[] = [
   { ...entry('tech', 'ai-cyber', 'The Unforeseen', 'AI Case Study Competition', 100000, 'https://unstop.com/p/the-unforseen-elan-nvision-2027-iit-hyderabad-1857342', 'An AI-driven case study competition challenging participants to develop innovative solutions to real-world business problems and adapt to unexpected challenges.'), venue: 'Online' },
   { ...entry('tech', 'ai-cyber', 'SparkX – AI Hackathon', 'Autonomous Rescue Robotics Hackathon', 25000, '', 'A national-level hackathon where undergraduate students develop autonomous rescue robots using ROS and Gazebo to navigate disaster-affected environments.'), venue: 'Hybrid: online and at IIT Hyderabad' },
   { ...entry('tech', 'ai-cyber', 'Astrophotography', 'Astrophotography Competition', 10000, 'https://unstop.com/p/astro-photography-duplicate-elan-nvision-2027-iit-hyderabad-1845936', 'A photography competition that combines scientific curiosity with artistic expression, encouraging participants to capture the beauty and wonders of the night sky.'), venue: 'Online' },
+  // ── Literary (from the team's LitSoc brochure; registration links to come)
+  { ...entry('literary', 'litsoc', 'Open Mic', 'Storytelling, Poetry, Music and Stand-up', 0, '', 'An open platform for participants to showcase their creativity and talent through storytelling, poetry, music and stand-up comedy. Step onto the stage, express yourself and captivate the audience with your unique performance.'), prize: undefined, contacts: LIT_CONTACTS },
+  { ...entry('literary', 'litsoc', 'Hindi Slam Poetry', 'Spoken Word Poetry in Hindi', 10000, '', 'Express your thoughts, emotions and perspectives through the power of spoken word in Hindi Slam Poetry. Bring your original compositions to life with expressive recitation, compelling storytelling and impactful performances that leave a lasting impression.'), contacts: LIT_CONTACTS },
+  { ...entry('literary', 'litsoc', 'General Quiz', 'General Knowledge Quiz', 15000, '', 'Put your knowledge and quick thinking to the test in an exciting quiz spanning current affairs, science, history, technology, sports, arts and pop culture. Compete against fellow quizzers, showcase your presence of mind and battle your way to the top!'), contacts: LIT_CONTACTS },
+  { ...entry('literary', 'litsoc', 'Weave a Tale', 'English Creative Writing', 10000, '', 'Unleash your imagination and storytelling skills in this English creative writing competition. Craft an original and engaging story based on an on-the-spot theme within the given time, and bring your ideas to life through the power of words.'), contacts: LIT_CONTACTS },
+  { ...entry('literary', 'litsoc', 'Anime Jeopardy', 'Anime Quiz', 10000, '', 'Put your anime knowledge to the test in an exciting quiz covering popular anime series, iconic characters, memorable moments and Japanese pop culture. Challenge fellow anime enthusiasts, test your fandom and compete to prove who truly knows anime best!'), contacts: LIT_CONTACTS },
 ].map((c) => (images[c.id] ? { ...c, image: images[c.id] } : c))
 
 /* ───────────── derived ───────────── */

@@ -199,6 +199,18 @@ export default function CompetitionDetailTransition({
                   <dd>{c.deadline}</dd>
                 </div>
               )}
+              {c.contacts?.length ? (
+                <div>
+                  <dt>Contact</dt>
+                  <dd className="cdetail__contacts">
+                    {c.contacts.map((p) => (
+                      <a key={p.phone} href={`tel:${p.phone.replace(/[^+\d]/g, '')}`}>
+                        {p.name} <span>{p.phone}</span>
+                      </a>
+                    ))}
+                  </dd>
+                </div>
+              ) : null}
             </dl>
 
             {c.eligibility && (

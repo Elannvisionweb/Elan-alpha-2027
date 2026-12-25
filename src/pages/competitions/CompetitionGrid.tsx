@@ -216,7 +216,7 @@ export default function CompetitionGrid({ filter, onOpen, onHere, api }: { filte
           <section key={a.id} className="carena" id={`arena-${a.id}`} data-arena={a.id} hidden={!visible} aria-labelledby={`arena-title-${a.id}`} style={{ '--a': arenaAccent(a.id) } as CSSProperties}>
             <header className="carena__head">
               <p className="carena__kicker">
-                {total ? `${total} competitions in ${a.groups.length} categories` : 'Line-up soon'}
+                {total ? `${total} competition${total === 1 ? '' : 's'} in ${a.groups.length} categor${a.groups.length === 1 ? 'y' : 'ies'}` : 'Line-up soon'}
               </p>
               <h3 className="carena__name" id={`arena-title-${a.id}`}>
                 <span className="carena__ghost">{a.label}</span>

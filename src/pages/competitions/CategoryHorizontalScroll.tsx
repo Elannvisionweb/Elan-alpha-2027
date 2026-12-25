@@ -206,7 +206,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
                   </h3>
                   {current.headline && <p className="cdrill__headline">{current.headline}</p>}
                 </div>
-                <p className="cdrill__meta">{current.soon ? 'Line-up announced soon' : `${subs.length} categories · ${current.items.length} competitions · ₹${rupees(current.prize)} in prizes`}</p>
+                <p className="cdrill__meta">{current.soon ? 'Line-up announced soon' : `${subs.length} categor${subs.length === 1 ? 'y' : 'ies'} · ${current.items.length} competition${current.items.length === 1 ? '' : 's'} · ₹${rupees(current.prize)} in prizes`}</p>
                 {!current.soon && (
                   <button type="button" className="clink cdrill__all" onClick={(e) => onChoose(current, e.currentTarget)}>
                     All {current.items.length} {current.title.toLowerCase()} competitions <Arrow />
