@@ -64,10 +64,11 @@ export const provided = ['One mattress and one pillow per person', 'Washrooms wi
 
 export const toBring = ['Bed sheets and pillow covers', 'Toiletries (buckets and mugs are not provided)', 'A padlock (rooms only have a sliding bolt)', 'Your college ID card']
 
-export const prohibited = ['Alcohol', 'Drugs', 'Sharp objects', 'Explosives', 'Anything unsafe or illegal']
+export const prohibited = ['Alcohol', 'Drugs', 'Tobacco products (cigarettes, e-cigarettes, pan masala, chewing tobacco & related)', 'Sharp objects', 'Explosives', 'Anything unsafe or illegal']
 
 export const rules = [
   'Carry your college ID at all times on campus.',
+  'Tobacco products, including cigarettes, e-cigarettes, pan masala, chewing tobacco and related products, are not allowed.',
   'Breaking the rules means disqualification, a heavy penalty and disciplinary action.',
   'Keep your room clean and follow campus rules.',
   'Outside vehicles park at the main gate parking.',
