@@ -286,6 +286,7 @@ const images: Record<string, CompetitionImage> = {
   'drone-challenge': techPhoto('drone-challenge', 'A white quadcopter drone hovering against a blue sky', 449, 692, '50% 45%'),
   'innov-ai-thon': techPhoto('innov-ai-thon', 'Hands at a keyboard behind a glowing AI chip and circuit lines', 1200, 675, '50% 50%'),
   'sparkx-ai-hackathon': techPhoto('sparkx-ai-hackathon', 'A humanoid robot facing walls of glowing blue data', 640, 692, '60% 40%'),
+  'sparkx-ai-olympiad': techPhoto('sparkx-ai-olympiad', 'Three school students in uniform assembling a wooden quadcopter drone prototype on a desk', 705, 940, '50% 38%'),
   'pulse-quest': techPhoto('pulse-quest', 'Hands typing among floating code and language badges', 980, 653, '50% 50%'),
   'the-unforeseen': techPhoto('the-unforeseen', 'A robotic hand touching a glowing panel among data charts', 1152, 648, '65% 45%'),
   'simulation-rush': techPhoto('simulation-rush', 'A glowing blue grid bending into a funnel, like warped space', 1200, 551, '50% 50%'),
@@ -330,6 +331,15 @@ export const competitions: Competition[] = [
   { ...entry('tech', 'ai-cyber', 'Innov-AI-thon', 'AI Hackathon', 50000, 'https://unstop.com/hackathons/innov-ai-thon-elan-nvision-2027-iit-hyderabad-1861730', 'An artificial intelligence hackathon that brings together creativity and technical knowledge to develop intelligent solutions to real-world challenges.') },
   { ...entry('tech', 'ai-cyber', 'The Unforeseen', 'AI Case Study Competition', 100000, 'https://unstop.com/p/the-unforseen-elan-nvision-2027-iit-hyderabad-1857342', 'An AI-driven case study competition challenging participants to develop innovative solutions to real-world business problems and adapt to unexpected challenges.'), venue: 'Online' },
   { ...entry('tech', 'ai-cyber', 'SparkX – AI Hackathon', 'Autonomous Rescue Robotics Hackathon', 25000, 'https://stemlearn.ai/sparkx-iit-hyderabad/', 'A national-level hackathon where undergraduate students develop autonomous rescue robots using ROS and Gazebo to navigate disaster-affected environments.'), venue: 'Hybrid: online and at IIT Hyderabad' },
+  {
+    ...entry('tech', 'ai-cyber', 'SparkX – AI Olympiad', 'School AI Olympiad', 25000, 'https://stemlearn.ai/sparkx-iit-hyderabad/school', 'A national AI challenge empowering school students (Grades 3–10) to engineer functional Physical and Generative AI prototypes addressing sustainability, mobility, digital wellbeing, and healthcare.'),
+    eligibility: 'School students (Grades 3–10)',
+    venue: 'IIT Hyderabad',
+    contacts: [
+      { name: 'Himanshu Shukla', phone: '+91 85450 60014' },
+      { name: 'Manogna', phone: '+91 91544 20779' },
+    ],
+  },
   { ...entry('tech', 'ai-cyber', 'Astrophotography', 'Astrophotography Competition', 10000, 'https://unstop.com/p/astro-photography-duplicate-elan-nvision-2027-iit-hyderabad-1845936', 'A photography competition that combines scientific curiosity with artistic expression, encouraging participants to capture the beauty and wonders of the night sky.'), venue: 'Online' },
   // ── Literary (from the team's LitSoc brochure; Unstop links 25 December 2026)
   { ...entry('literary', 'litsoc', 'Open Mic', 'Storytelling, Poetry, Music and Stand-up', 0, 'https://unstop.com/events/open-mic-elan-nvision-2027-iit-hyderabad-1852568', 'An open platform for participants to showcase their creativity and talent through storytelling, poetry, music and stand-up comedy. Step onto the stage, express yourself and captivate the audience with your unique performance.'), prize: undefined, contacts: LIT_CONTACTS },
