@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../lib/device'
 import { getLenis, gsap, scrollToTarget } from '../lib/motion'
 import { useApp } from '../lib/store'
 import { NAV_LINKS, ROUTES } from '../data/nav'
+import { goHomeAbout } from '../lib/homeJump'
 import { Link, usePath } from '../lib/router'
 import SoundToggle from './SoundToggle'
 import './nav.css'
@@ -76,6 +77,12 @@ export default function Nav() {
     ? { href: fest.registrationUrl, target: '_blank', rel: 'noopener noreferrer', onClick: () => setOpen(false) }
     : { href: '#tickets', onClick: tickets }
   const isCurrent = (to: string) => (path === to ? 'page' : undefined)
+  const homeClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    setOpen(false)
+    goHomeAbout()
+  }
 
   return (
     <header ref={root} className={`nav ${scrolled ? 'is-scrolled' : ''} ${open ? 'is-open' : ''}`}>
@@ -84,6 +91,12 @@ export default function Nav() {
       </Link>
       <nav aria-label="Primary">
         <ul className="nav__links">
+          {/* Home: the home page's sections, skipping the 3D landing (the logo still opens the whole show) */}
+          <li>
+            <a href="/#about" onClick={homeClick}>
+              Home
+            </a>
+          </li>
           {NAV_LINKS.map((l) => (
             <li key={l.path}>
               <Link to={l.path} aria-current={isCurrent(l.path)}>
@@ -115,7 +128,14 @@ export default function Nav() {
           <ul className="menu__links">
             {ROUTES.map((l, i) => (
               <li key={l.path} style={{ '--i': i } as React.CSSProperties}>
-                <Link to={l.path} aria-current={isCurrent(l.path)} onClick={() => path === l.path && setOpen(false)}>
+                <Link
+                  to={l.path}
+                  aria-current={isCurrent(l.path)}
+                  onClick={(e) => {
+                    if (l.path === '/') return homeClick(e)
+                    if (path === l.path) setOpen(false)
+                  }}
+                >
                   {l.label}
                 </Link>
               </li>

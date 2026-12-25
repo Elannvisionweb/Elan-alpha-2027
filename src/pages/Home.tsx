@@ -3,8 +3,9 @@ import Hero from '../components/Hero'
 import Loader from '../components/Loader'
 import type { SceneImages } from '../lib/assets'
 import { lockScroll } from '../lib/motion'
-import { goToScene, useScenes } from '../lib/scenes'
-import { useApp } from '../lib/store'
+import { wantsAbout } from '../lib/homeJump'
+import { goToScene, LAST, useScenes } from '../lib/scenes'
+import { stage, useApp } from '../lib/store'
 import { loadHero, webgl } from './homeLoad'
 
 /**
@@ -26,7 +27,8 @@ export default function Home() {
     // back from another page: start out on the midway, not wherever the visitor left the show (the last act
     // or the "come back" board). Done before the hero mounts, so it never builds that scene's overlay state
     if (back) {
-      goToScene(0, true)
+      // the nav's Home link: the show is already over, the page handed over below it (Hero: releaseToAbout)
+      goToScene(wantsAbout() ? LAST : 0, true)
       useScenes.setState({ released: false })
     }
     return back
@@ -39,11 +41,19 @@ export default function Home() {
     // set on mount, not in the state initialiser above (StrictMode runs initialisers twice in development)
     shownBefore = true
     let alive = true
+    // the nav's Home link on a first visit: no gate, straight through the loader (the intro is skipped: Hero)
+    if (!returning && wantsAbout()) useApp.getState().requestSkip()
     if (returning) {
       // back from another page: the whole landing again, from the top and out on the midway, not wherever
       // the visitor left it (the last act, or the "come back" board)
       useApp.getState().rearm()
       window.scrollTo(0, 0)
+      // the nav's Home link: nothing to watch up here, so hand the page over now, curtain open, rather than wait for
+      // the 3D stage to be rebuilt; it finishes above while the visitor reads "About the fest" (Hero: releaseToAbout)
+      if (wantsAbout()) {
+        Object.assign(stage, { curtain: 1, lights: 1, seamSpot: 0, curtainPress: 0, camIntro: 1, dust: 0.6, signDrop: 1, interactive: true })
+        useApp.getState().setPhase('ready')
+      }
     }
     lockScroll(true)
     loadHero().then((imgs) => alive && setImages(imgs))

@@ -6,6 +6,7 @@ import { countdown } from '../lib/countdown'
 import type { SceneImages } from '../lib/assets'
 import { detectQuality, introSeen, markIntroSeen, prefersReducedMotion } from '../lib/device'
 import { getLenis, gsap, scrollToTarget, useGSAP } from '../lib/motion'
+import { releaseToAbout, wantsAbout } from '../lib/homeJump'
 import { goToScene, LAST, onSettle, sceneIndexForHash, SCENES, step, useScenes } from '../lib/scenes'
 import { emit, lastInteraction, stage, useApp } from '../lib/store'
 import { Link, navigate } from '../lib/router'
@@ -198,8 +199,9 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       const date = q('.hero__tagline > *')
       const ctas = q('.hero__ctas > *')
 
-      if (prefersReducedMotion()) {
-        // no choreography: the curtain is simply open, once the stage shows (the closed-curtain picture over it fades)
+      if (prefersReducedMotion() || wantsAbout()) {
+        // no choreography: the curtain is simply open, once the stage shows (the closed-curtain picture over it fades).
+        // Also for the nav's Home link, which wants the page below and not the landing again
         let on = true
         void stageShowing().then(() => {
           if (!on) return
@@ -362,6 +364,8 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     playingRef.current = playing
   }, [playing])
   useEffect(() => {
+    // no WebGL (the picture fallback scrolls like any page): the Home link still lands on "About the fest"
+    if (staticStage && phase === 'ready' && wantsAbout()) releaseToAbout()
     if (staticStage || phase !== 'ready') return
     const el = root.current
     if (!el) return
@@ -377,7 +381,12 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
       lenis?.start()
       scrollToTarget('#story')
     }
-    if (engaged()) hold()
+    // the nav's Home link: hand the page over at once and open at "About the fest"
+    // (with the same grace as releasePage: the glide starts at the top, where onScroll would grab the page back)
+    if (wantsAbout()) {
+      releasingUntil = performance.now() + 2500
+      releaseToAbout()
+    } else if (engaged()) hold()
     const advance = (dir: 1 | -1) => {
       lastInteraction.t = performance.now()
       const s = useScenes.getState()
