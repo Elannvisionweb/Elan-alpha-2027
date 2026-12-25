@@ -18,5 +18,10 @@ export const aftermovieCover = (id: string) => ({
   small: `https://i.ytimg.com/vi_webp/${id}/sddefault.webp`,
 })
 
-/** the player, without YouTube's tracking cookies until someone presses play inside it */
-export const aftermovieEmbed = (id: string) => `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+export const YT_ORIGIN = 'https://www.youtube-nocookie.com'
+/**
+ * The player, without YouTube's tracking cookies. With `autoplay` off it loads paused and takes commands by
+ * postMessage (enablejsapi): the countdown loads it behind the leader and tells it to play at the reveal.
+ */
+export const aftermovieEmbed = (id: string, autoplay: boolean) =>
+  `${YT_ORIGIN}/embed/${id}?autoplay=${autoplay ? 1 : 0}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}&rel=0&modestbranding=1&playsinline=1`

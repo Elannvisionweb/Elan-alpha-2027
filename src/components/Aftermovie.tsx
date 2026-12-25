@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { aftermovie, aftermovieCover, aftermovieEmbed } from '../data/pages/aftermovie'
+import { aftermovie, aftermovieCover, aftermovieEmbed, YT_ORIGIN } from '../data/pages/aftermovie'
 import { prefersReducedMotion } from '../lib/device'
 import { gsap, revealChars, revealLines, useGSAP } from '../lib/motion'
 import './aftermovie.css'
@@ -8,22 +8,39 @@ import './aftermovie.css'
 const HOLES = 14
 /** marquee bulbs along the screen's header */
 const BULBS = 22
+/** one number of the leader, ms (the sweep hand goes round once in it) */
+const TICK = 760
+/** the reveal: white flash, then the iris opens onto the film */
+const REVEAL = 720
+/** the leader's slate line */
+const SLATE = `${aftermovie.edition} · ${aftermovie.tagline} · Reel 1`
+
+type Phase = 'cover' | 'leader' | 'reveal' | 'playing'
 
 /**
  * The Reel: last edition's aftermovie on a gala cinema screen, under "About the fest".
  *
  * A projector beam fades in from the flies, the red curtains part and the gilt screen grows into place as the
  * section scrolls in (scrubbed on wide screens, played once on phones), with film strips drifting down either side
- * and marquee bulbs chasing along the header. The screen shows YouTube's cover until someone presses the stamp:
- * a short film-leader countdown (3, 2, 1), then the player loads already playing. Nothing from YouTube but the cover
- * loads before that press (the player is ~1 MB of script), and the cover is lazy. The idle animations run only while
- * the section is on screen. Everything that moves is a transform or an opacity. Reduced motion: the finished scene,
- * no countdown.
+ * and marquee bulbs chasing along the header. The screen shows YouTube's cover until someone presses the stamp.
+ *
+ * The press is a projector starting: the stamp punches (a gold shock-ring), the beam flares, and a sepia film leader
+ * wipes open out of the stamp. 3, 2, 1: rings and a crosshair, a sweep hand round once per number, a frame flash on
+ * each, gate weave, scratches, dust and sprockets racing down the edges, the reel's slate along the foot. Then a
+ * white flash and the iris opens onto the film, already playing: the player loads paused behind the leader from the
+ * press, and is told to play at the reveal (so there is no black wait after the countdown, and no sound under it).
+ * A second press skips to the reveal.
+ *
+ * Nothing from YouTube but the cover loads before that press (the player is ~1 MB of script), and the cover is lazy.
+ * The idle animations run only while the section is on screen. Everything that moves is a transform, an opacity or a
+ * mask. Reduced motion: the finished scene; the press loads the player playing, no countdown.
  */
 export default function Aftermovie() {
   const root = useRef<HTMLElement>(null)
-  const [phase, setPhase] = useState<'cover' | 'leader' | 'playing'>('cover')
+  const frame = useRef<HTMLIFrameElement>(null)
+  const [phase, setPhase] = useState<Phase>('cover')
   const [count, setCount] = useState(3)
+  const [calm] = useState(prefersReducedMotion)
   const cover = aftermovieCover(aftermovie.youtubeId)
   const label = `${aftermovie.title}: ${aftermovie.tagline}`
 
@@ -62,20 +79,54 @@ export default function Aftermovie() {
     return () => io.disconnect()
   }, [])
 
-  // the film leader: 3, 2, 1, then the player
+  // the film leader: 3, 2, 1, the reveal, then the player alone
   useEffect(() => {
-    if (phase !== 'leader') return
-    const id = window.setTimeout(() => (count <= 1 ? setPhase('playing') : setCount(count - 1)), 420)
-    return () => window.clearTimeout(id)
+    if (phase === 'leader') {
+      const id = window.setTimeout(() => (count <= 1 ? setPhase('reveal') : setCount(count - 1)), TICK)
+      return () => window.clearTimeout(id)
+    }
+    if (phase === 'reveal') {
+      const id = window.setTimeout(() => setPhase('playing'), REVEAL)
+      return () => window.clearTimeout(id)
+    }
   }, [phase, count])
 
-  const play = () => {
-    if (phase !== 'cover') return
-    if (prefersReducedMotion()) setPhase('playing')
-    else {
-      setCount(3)
-      setPhase('leader')
+  // from the reveal on, tell the paused player to play until it says it is (it ignores commands until it is ready)
+  useEffect(() => {
+    if (calm || (phase !== 'reveal' && phase !== 'playing')) return
+    let done = false
+    const onMessage = (e: MessageEvent) => {
+      if (e.origin !== YT_ORIGIN || typeof e.data !== 'string') return
+      try {
+        const m = JSON.parse(e.data) as { info?: { playerState?: number } }
+        if (m.info?.playerState === 1) done = true
+      } catch {
+        // not the player's
+      }
     }
+    window.addEventListener('message', onMessage)
+    const send = (msg: object) => frame.current?.contentWindow?.postMessage(JSON.stringify(msg), YT_ORIGIN)
+    let tries = 0
+    const id = window.setInterval(() => {
+      if (done || ++tries > 20) return window.clearInterval(id)
+      send({ event: 'listening', id: 'reel' })
+      send({ event: 'command', func: 'playVideo', args: [] })
+    }, 300)
+    send({ event: 'command', func: 'playVideo', args: [] })
+    return () => {
+      window.clearInterval(id)
+      window.removeEventListener('message', onMessage)
+    }
+  }, [phase, calm])
+
+  const press = () => {
+    if (phase === 'cover') {
+      if (calm) setPhase('playing')
+      else {
+        setCount(3)
+        setPhase('leader')
+      }
+    } else if (phase === 'leader') setPhase('reveal')
   }
 
   return (
@@ -93,7 +144,7 @@ export default function Aftermovie() {
         <p className="hrl__note">{aftermovie.note}</p>
       </div>
 
-      <div className="hrl__theatre">
+      <div className={`hrl__theatre${phase === 'leader' || phase === 'reveal' ? ' is-rolling' : ''}`}>
         <div className="hrl__beam" aria-hidden />
         {(['l', 'r'] as const).map((side) => (
           <div key={side} className={`hrl__strip hrl__strip--${side}`} aria-hidden>
@@ -107,17 +158,20 @@ export default function Aftermovie() {
 
         <div className={`hrl__screen is-${phase}`}>
           <div className="hrl__frame">
-            {phase === 'playing' ? (
+            {phase !== 'cover' && (
               <iframe
+                ref={frame}
                 className="hrl__player"
-                src={aftermovieEmbed(aftermovie.youtubeId)}
+                src={aftermovieEmbed(aftermovie.youtubeId, calm)}
                 title={label}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
+                onLoad={() => frame.current?.contentWindow?.postMessage(JSON.stringify({ event: 'listening', id: 'reel' }), YT_ORIGIN)}
               />
-            ) : (
-              <button type="button" className="hrl__cover" onClick={play} aria-label={`Play the ${label}`}>
+            )}
+            {phase !== 'playing' && (
+              <button type="button" className={`hrl__cover is-${phase}`} onClick={press} aria-label={phase === 'cover' ? `Play the ${label}` : 'Skip the countdown'}>
                 <picture>
                   <source media="(min-width: 761px)" srcSet={cover.large} />
                   <img src={cover.small} alt="" width={1280} height={720} loading="lazy" decoding="async" />
@@ -127,19 +181,41 @@ export default function Aftermovie() {
                 <span className="hrl__caption" aria-hidden>
                   <b>{aftermovie.edition}</b> {aftermovie.tagline}
                 </span>
-                {phase === 'leader' ? (
-                  <span className="hrl__leader" aria-hidden>
-                    <span key={count} className="hrl__count">
-                      {count}
-                    </span>
-                  </span>
-                ) : (
+                {phase === 'cover' ? (
                   <span className="hrl__play" aria-hidden>
                     <svg viewBox="0 0 24 24">
                       <path d="M8 5.5v13l11-6.5z" />
                     </svg>
                     <span>Play</span>
                   </span>
+                ) : (
+                  <>
+                    <span className="hrl__leader" aria-hidden>
+                      <span className="hrl__gate hrl__gate--l">
+                        <i />
+                      </span>
+                      <span className="hrl__gate hrl__gate--r">
+                        <i />
+                      </span>
+                      <span className="hrl__weave">
+                        <span className="hrl__rings" />
+                        <span key={count} className="hrl__tick">
+                          <span className="hrl__sweep" />
+                          <span className="hrl__count">{count}</span>
+                          <span className="hrl__flash" />
+                        </span>
+                      </span>
+                      <span className="hrl__scratches">
+                        <i />
+                        <i />
+                        <i />
+                      </span>
+                      <span className="hrl__dust" />
+                      <span className="hrl__slate">{SLATE}</span>
+                    </span>
+                    <span className="hrl__shock" aria-hidden />
+                    <span className="hrl__whiteout" aria-hidden />
+                  </>
                 )}
               </button>
             )}

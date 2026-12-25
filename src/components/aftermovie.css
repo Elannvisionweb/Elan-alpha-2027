@@ -127,6 +127,7 @@
 .hrl__frame {
   position: relative;
   aspect-ratio: 16 / 9;
+  container-type: inline-size; /* the leader sizes its numbers and slate to the screen (cqw) */
   overflow: hidden;
   border-radius: 10px;
   background: #050304;
@@ -267,28 +268,297 @@
   transform: scale(1.08) rotate(-4deg);
 }
 
-/* the film leader: 3, 2, 1 */
+/* ── the film leader: the projector starts, 3, 2, 1, the iris opens ── */
+@property --hrl-sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@property --hrl-iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+/* where the stamp sat: the leader opens out of it */
+.hrl__cover {
+  --sx: 27%;
+  --sy: 72%;
+  --tick: 760ms;
+}
+.hrl__cover.is-leader,
+.hrl__cover.is-reveal {
+  cursor: pointer;
+}
 .hrl__leader {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 70% 75% at 50% 50%, transparent 45%, rgb(8 6 4 / 0.75)),
+    radial-gradient(ellipse at 50% 45%, #6b5f50, #3a3229 55%, #1c1712);
+  color: #f7ecd6;
+  animation: hrl-wipe 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes hrl-wipe {
+  from { clip-path: circle(0% at var(--sx) var(--sy)); }
+  to { clip-path: circle(150% at var(--sx) var(--sy)); }
+}
+/* the projector's flicker over the whole leader */
+.hrl__leader::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff6e0;
+  opacity: 0;
+  animation: hrl-proj 0.18s steps(3) infinite;
+  pointer-events: none;
+}
+@keyframes hrl-proj {
+  0% { opacity: 0.02; }
+  33% { opacity: 0.06; }
+  66% { opacity: 0; }
+}
+/* the film itself jitters in the gate */
+.hrl__weave {
   position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
-  background:
-    linear-gradient(90deg, transparent calc(50% - 1px), rgb(255 255 255 / 0.5) 0 calc(50% + 1px), transparent 0),
-    linear-gradient(0deg, transparent calc(50% - 1px), rgb(255 255 255 / 0.5) 0 calc(50% + 1px), transparent 0),
-    radial-gradient(circle, transparent 28%, rgb(255 255 255 / 0.55) 28.4%, transparent 29%, transparent 36%, rgb(255 255 255 / 0.4) 36.4%, transparent 37%),
-    rgb(30 24 18 / 0.88);
+  animation: hrl-weave 0.14s steps(2) infinite;
+}
+@keyframes hrl-weave {
+  0% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0.6px, -1.2px, 0); }
+}
+/* rings and a crosshair, the leader's own */
+.hrl__rings,
+.hrl__sweep {
+  position: absolute;
+  height: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.hrl__rings {
+  border: 2px solid rgb(247 236 214 / 0.75);
+  box-shadow: inset 0 0 0 9px transparent, inset 0 0 0 11px rgb(247 236 214 / 0.45);
+}
+.hrl__rings::before,
+.hrl__rings::after {
+  content: '';
+  position: absolute;
+  background: rgb(247 236 214 / 0.55);
+}
+.hrl__rings::before {
+  left: -40%;
+  right: -40%;
+  top: 50%;
+  height: 2px;
+  margin-top: -1px;
+}
+.hrl__rings::after {
+  top: -14%;
+  bottom: -14%;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+}
+.hrl__tick {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+/* the sweep hand: round once per number, the swept part lit */
+.hrl__sweep {
+  background: conic-gradient(from 0deg, rgb(255 240 212 / 0.26) 0 var(--hrl-sweep), rgb(0 0 0 / 0.22) var(--hrl-sweep) 360deg);
+  animation: hrl-sweep var(--tick) linear both;
+}
+.hrl__sweep::after {
+  /* the hand's edge */
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 50%;
+  margin-left: -1px;
+  transform-origin: 50% 100%;
+  transform: rotate(var(--hrl-sweep));
+  background: linear-gradient(0deg, rgb(255 246 224 / 0.2), #fff6e0);
+  box-shadow: 0 0 10px #fff3d6;
+}
+@keyframes hrl-sweep {
+  to { --hrl-sweep: 360deg; }
 }
 .hrl__count {
+  position: relative;
   font-family: var(--f-display);
-  font-size: clamp(5rem, 16vw, 12rem);
+  font-size: clamp(4.5rem, 24cqw, 13rem);
   line-height: 1;
-  color: #f6ead0;
-  animation: hrl-count 0.42s var(--ease-out) both;
+  color: #fff4dc;
+  text-shadow: 0 0 22px rgb(255 236 200 / 0.55), 0 4px 0 rgb(0 0 0 / 0.35);
+  animation: hrl-num var(--tick) var(--ease-out) both;
 }
-@keyframes hrl-count {
-  from { transform: scale(1.4); opacity: 0; }
-  to { transform: scale(1); opacity: 1; }
+@keyframes hrl-num {
+  0% { transform: scale(1.35); opacity: 0; filter: blur(6px); }
+  14% { transform: scale(1); opacity: 1; filter: blur(0); }
+  82% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.94); opacity: 0.2; }
+}
+/* one bright frame as each number lands */
+.hrl__flash {
+  position: absolute;
+  inset: 0;
+  background: #fff8e8;
+  animation: hrl-flash 0.2s ease-out both;
+  pointer-events: none;
+}
+@keyframes hrl-flash {
+  from { opacity: 0.55; }
+  to { opacity: 0; }
+}
+/* sprockets racing down both edges: film running through the gate */
+.hrl__gate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 5.5%;
+  overflow: hidden;
+  background: rgb(12 9 6 / 0.82);
+}
+.hrl__gate--l {
+  left: 0;
+}
+.hrl__gate--r {
+  right: 0;
+}
+.hrl__gate i {
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  top: 0;
+  height: calc(100% + 40px);
+  background: repeating-linear-gradient(180deg, transparent 0 12px, rgb(230 214 186 / 0.85) 12px 28px, transparent 28px 40px);
+  border-radius: 2px;
+  animation: hrl-run 0.16s linear infinite;
+}
+@keyframes hrl-run {
+  from { transform: translate3d(0, -40px, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+/* scratches and dust on old stock */
+.hrl__scratches i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgb(255 248 230 / 0.45);
+  opacity: 0;
+}
+.hrl__scratches i:nth-child(1) {
+  left: 23%;
+  animation: hrl-scratch 0.9s steps(1) infinite;
+}
+.hrl__scratches i:nth-child(2) {
+  left: 61%;
+  animation: hrl-scratch 1.3s steps(1) -0.4s infinite;
+}
+.hrl__scratches i:nth-child(3) {
+  left: 78%;
+  width: 2px;
+  background: rgb(20 14 8 / 0.5);
+  animation: hrl-scratch 0.7s steps(1) -0.2s infinite;
+}
+@keyframes hrl-scratch {
+  0% { opacity: 0.9; transform: translateX(0); }
+  20% { opacity: 0; }
+  45% { opacity: 0.7; transform: translateX(14px); }
+  60% { opacity: 0; }
+  80% { opacity: 0.5; transform: translateX(-9px); }
+}
+.hrl__dust {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 18% 27%, rgb(10 8 6 / 0.8) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 71% 64%, rgb(255 250 235 / 0.8) 0 1px, transparent 2px),
+    radial-gradient(circle at 42% 81%, rgb(10 8 6 / 0.7) 0 2px, transparent 3px),
+    radial-gradient(circle at 86% 19%, rgb(255 250 235 / 0.7) 0 1.5px, transparent 2.5px),
+    radial-gradient(circle at 33% 52%, rgb(10 8 6 / 0.6) 0 1px, transparent 2px);
+  animation: hrl-dust 0.27s steps(3) infinite;
+}
+@keyframes hrl-dust {
+  0% { transform: translate3d(0, 0, 0); opacity: 1; }
+  33% { transform: translate3d(-23%, 11%, 0) scale(1.1); opacity: 0.7; }
+  66% { transform: translate3d(17%, -19%, 0) rotate(90deg); opacity: 1; }
+}
+/* the reel's slate along the foot */
+.hrl__slate {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6%;
+  text-align: center;
+  font: 600 clamp(0.55rem, 1.3cqw, 0.85rem) / 1 var(--f-body);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: rgb(247 236 214 / 0.7);
+}
+/* the stamp's punch: a gold shock-ring out of where it sat */
+.hrl__shock {
+  position: absolute;
+  left: var(--sx);
+  top: var(--sy);
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  border: 3px solid var(--rl-gold-hi);
+  box-shadow: 0 0 24px var(--rl-gold);
+  animation: hrl-shock 0.6s var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes hrl-shock {
+  from { transform: scale(0.5); opacity: 1; }
+  to { transform: scale(5); opacity: 0; }
+}
+/* the reveal: a white flash, then the iris opens from the centre onto the film */
+.hrl__whiteout {
+  position: absolute;
+  inset: 0;
+  background: #fffaf0;
+  opacity: 0;
+  pointer-events: none;
+}
+.hrl__cover.is-reveal .hrl__whiteout {
+  animation: hrl-white 0.42s ease-out both;
+}
+@keyframes hrl-white {
+  0% { opacity: 0; }
+  22% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+.hrl__cover.is-reveal {
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--hrl-iris), #000 calc(var(--hrl-iris) + 1.5%));
+  animation: hrl-iris 0.62s cubic-bezier(0.6, 0, 0.2, 1) 0.1s both;
+}
+@keyframes hrl-iris {
+  0% { --hrl-iris: 0%; opacity: 1; }
+  85% { opacity: 1; }
+  100% { --hrl-iris: 75%; opacity: 0; }
+}
+/* the projector flares while the leader runs */
+.hrl__beam::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.hrl__theatre.is-rolling .hrl__beam::after {
+  opacity: 1;
+  animation: hrl-proj 0.18s steps(3) infinite;
 }
 
 /* the curtains, parted by the scroll (open by default: reduced motion and no-script see the screen) */
@@ -313,8 +583,8 @@
   transform: translateX(101%);
   box-shadow: -12px 0 30px rgb(0 0 0 / 0.5);
 }
-/* once the film runs, the curtains stay out of the way whatever the scroll does */
-.hrl__screen.is-playing .hrl__curtain {
+/* once the film rolls, the curtains stay out of the way whatever the scroll does */
+.hrl__screen:not(.is-cover) .hrl__curtain {
   visibility: hidden;
 }
 
@@ -350,6 +620,15 @@
     --size: 62px;
     left: 24%;
     top: 74%;
+  }
+  .hrl__cover {
+    --sx: 24%;
+    --sy: 74%;
+  }
+  .hrl__shock {
+    width: 70px;
+    height: 70px;
+    margin: -35px 0 0 -35px;
   }
   .hrl__play > span {
     display: none;
