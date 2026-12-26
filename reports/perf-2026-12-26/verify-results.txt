@@ -1,0 +1,95 @@
+PASS  /competitions (desktop): heading "The Stage Is Yours"
+PASS  /competitions (desktop): no campus model requests
+PASS  /competitions: SparkX registration link
+PASS  /competitions: Unstop links present
+PASS  /competitions: LitSoc / Literary line-up present
+PASS  /competitions: SparkX prize pool ₹25,000
+PASS  /competitions: page-scoped footer phone contacts shown
+PASS  /competitions (desktop): no console errors
+PASS  /competitions (desktop): no CSP violations
+PASS  /competitions (desktop): no failed requests
+PASS  /competitions (phone): heading "The Stage Is Yours"
+PASS  /competitions (phone): no campus model requests
+PASS  /competitions (phone): no console errors
+PASS  /competitions (phone): no CSP violations
+PASS  /competitions (phone): no failed requests
+PASS  /workshops (desktop): page has content
+PASS  /workshops (desktop): no campus model requests
+PASS  /workshops: December (winter bootcamp) and January tracks listed
+PASS  /workshops: Jan 9-10 coordinator Srihaas
+PASS  /workshops: no broken posters
+PASS  /workshops (desktop): no console errors
+PASS  /workshops (desktop): no CSP violations
+PASS  /workshops (desktop): no failed requests
+PASS  /workshops (phone): page has content
+PASS  /workshops (phone): no campus model requests
+PASS  /workshops (phone): no console errors
+PASS  /workshops (phone): no CSP violations
+PASS  /workshops (phone): no failed requests
+PASS  /accommodation (desktop): heading "Accommodation"
+PASS  /accommodation (desktop): no campus model requests
+PASS  /accommodation: Unstop booking 1873410
+PASS  /accommodation: tobacco prohibition rules
+PASS  /accommodation (desktop): no console errors
+PASS  /accommodation (desktop): no CSP violations
+PASS  /accommodation (desktop): no failed requests
+PASS  /accommodation (phone): heading "Accommodation"
+PASS  /accommodation (phone): no campus model requests
+PASS  /accommodation (phone): no console errors
+PASS  /accommodation (phone): no CSP violations
+PASS  /accommodation (phone): no failed requests
+PASS  /ca-program (desktop): heading "Step Into the Spotlight"
+PASS  /ca-program (desktop): no campus model requests
+PASS  /ca-program: Unstop registration link
+PASS  /ca-program (desktop): no console errors
+PASS  /ca-program (desktop): no CSP violations
+PASS  /ca-program (desktop): no failed requests
+PASS  /ca-program (phone): heading "Step Into the Spotlight"
+PASS  /ca-program (phone): no campus model requests
+PASS  /ca-program (phone): no console errors
+PASS  /ca-program (phone): no CSP violations
+PASS  /ca-program (phone): no failed requests
+PASS  /contact (desktop): heading "Deal Us In"
+PASS  /contact (desktop): no campus model requests
+PASS  /contact (desktop): no console errors
+PASS  /contact (desktop): no CSP violations
+PASS  /contact (desktop): no failed requests
+PASS  /contact (phone): heading "Deal Us In"
+PASS  /contact (phone): no campus model requests
+PASS  /contact (phone): no console errors
+PASS  /contact (phone): no CSP violations
+PASS  /contact (phone): no failed requests
+PASS  /events: shows the not-found page while disabled
+PASS  /sponsors: shows the not-found page while disabled
+PASS  /about: moves to /contact (at /contact)
+PASS  / (desktop): the gate's Enter button appears
+PASS  / (desktop): the curtain opens
+PASS  / (desktop): the 3D stage is on screen
+PASS  / (desktop): no campus model (campus-3d) requests
+PASS  / (desktop): no Draco decoder requests
+PASS  / (desktop): landing calls to action shown
+PASS  / (desktop): aftermovie section reached
+PASS  / (desktop): aftermovie player (youtube-nocookie) mounts on Play
+PASS  / (desktop): no console errors
+PASS  / (desktop): no CSP violations
+PASS  / (desktop): no failed requests
+PASS  / (phone): the gate's Enter button appears
+PASS  / (phone): the curtain opens
+PASS  / (phone): the 3D stage is on screen
+PASS  / (phone): no campus model (campus-3d) requests
+PASS  / (phone): no Draco decoder requests
+PASS  / (phone): landing calls to action shown
+PASS  / (phone): aftermovie section reached
+PASS  / (phone): no console errors
+PASS  / (phone): no CSP violations
+PASS  / (phone): no failed requests
+PASS  /campus-map: the map draws (canvas)
+PASS  /campus-map: Draco decoder from /draco/ when the model needs it
+PASS  /campus-map (desktop): no console errors
+PASS  /campus-map (desktop): no CSP violations
+PASS  /campus-map (desktop): no failed requests
+PASS  sitemap.xml lists exactly the live routes (/ /competitions /workshops /accommodation /ca-program /contact /campus-map)
+PASS  robots.txt points at the sitemap
+PASS  the theme name appears in no shipped HTML, JS, manifest or SEO file
+PASS  _headers CSP keeps YouTube nocookie, i.ytimg.com, Google Maps, Cloudflare Insights, wasm-unsafe-eval and the inline-script hashes
+PASS  no duplicate Draco decoders in dist/_app
