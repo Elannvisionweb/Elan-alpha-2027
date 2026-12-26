@@ -4,9 +4,10 @@ import './packed'
 import './loads'
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
-import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, startTransition, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Step, StepCtx, useSteps } from './steps'
 import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type EffectComposer as PostComposer, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
@@ -231,18 +232,21 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
       return
     }
     if (s.step === 'post') {
+      mark('stage:post')
       // the post stack's shaders, compiled as its passes will draw (compilePost)
       s.post?.compile(gl, scene)
       s.step = 'pmrem-compile'
       return
     }
     if (s.step === 'pmrem-compile') {
+      mark('stage:pmrem-compile')
       // the pre-filter's own shaders first, compiled off the main thread (compilePmrem); then the pre-filter itself
       s.step = 'pmrem'
       void compilePmrem(gl, pmremSources(scene)).then((release) => (s.pmrem = release))
       return
     }
     if (s.step === 'pmrem') {
+      mark('stage:pmrem')
       const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
       const prev = gl.getRenderTarget()
       gl.setRenderTarget(rt)
@@ -255,10 +259,13 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
       return
     }
     if (s.step === 'batch') {
+      mark('stage:batch')
       // Compile now, then upload the textures: a shader program does not need its textures on the GPU, and the
       // browser compiles in parallel off the main thread. The uploads wait until the GPU process has worked through
       // the batch (drained): issued into it, each upload waited behind the translation of every shader queued before
-      // it (up to 198 ms for one on an Intel UHD), and so did the main thread.
+      // it (up to 198 ms for one on an Intel UHD), and so did the main thread. Holding them until every program had
+      // linked smoothed the gate further but opened the curtain ~0.5 s later on the tiers with the most shaders, and
+      // pacing each slice behind a fence cost a slow phone seconds under load (both measured 2026-12-26).
       // With post-processing the scene is drawn into an off-screen buffer, and three.js builds different shader
       // variants for that (no tone mapping, linear output): compile those, not the on-screen ones. Everything the
       // show will ever draw, not just what this frame sees (the tent's inside, the banners still up in the flies)
@@ -929,13 +936,20 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
       <Director />
       <ShowCamera />
       <ShowLights shadows={q.shadows} />
+      {/* the heavier pieces each in a step of their own, in tree order (three/steps.tsx); step 0 is all of the above */}
+      <Step i={0} />
       {/* inside the tent: drawn only while the camera can see in (see Zone.tsx) */}
       <Zone layer={restyled ? LAYER.inside : 0}>
-        <BigTop bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} rich={quality === 'high'} banners={!restyled} />
+        <Step i={1}>
+          <BigTop bannerLeft={textures.bannerLeft} bannerRight={textures.bannerRight} rich={quality === 'high'} banners={!restyled} />
+        </Step>
         {/* modelled figures on every tier (fest night): the low tier draws only their light versions, no near rows.
             The gilt look keeps the painted rows on the low tier */}
-        {SKIP.has('house') ? null : quality === 'low' && !restyled ? <Audience step={2 * q.seatStep} /> : <House near={quality === 'high' ? 40 : quality === 'medium' ? 21 : 0} closeCull={quality === 'low'} />}
-        <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} hiRes={quality === 'high'} />
+        <Step i={2}>{SKIP.has('house') ? null : quality === 'low' && !restyled ? <Audience step={2 * q.seatStep} /> : <House near={quality === 'high' ? 40 : quality === 'medium' ? 21 : 0} closeCull={quality === 'low'} />}</Step>
+        <Step i={3}>
+          <Turntable shadows={q.shadows} reflect={q.reflect} fine={quality !== 'low'} hiRes={quality === 'high'} />
+        </Step>
+        <Step i={4}>
         {restyled && <MoonShafts count={q.shafts} />}
         {restyled && <Halos fine={quality !== 'low'} />}
         {restyled && (
@@ -950,13 +964,17 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
             <GroundFog />
           </group>
         )}
+        </Step>
       </Zone>
-      {restyled ? <MidwayCurtain /> : <HouseCurtain material={velvet.m} shadows={q.shadows} idle={quality !== 'low'} />}
+      <Step i={5}>{restyled ? <MidwayCurtain /> : <HouseCurtain material={velvet.m} shadows={q.shadows} idle={quality !== 'low'} />}</Step>
       {/* outside on the midway (in the gilt look these stood in the tent) */}
       <Zone layer={restyled ? LAYER.outside : 0}>
-        <TitleSway>
-          {!SKIP.has('title') && <TitleSign shadows={q.shadows} />}
-        </TitleSway>
+        <Step i={6}>
+          <TitleSway>
+            {!SKIP.has('title') && <TitleSign shadows={q.shadows} />}
+          </TitleSway>
+        </Step>
+        <Step i={7}>
         <group position={SIGN_OFFSET}>
           <Signpost image={images.signpost} shadows={false} />
         </group>
@@ -969,18 +987,36 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
           <>
             {!SKIP.has('sky') && <NightSky />}
             {!SKIP.has('tent') && <TentExterior />}
-            {!SKIP.has('avenue') && <MidwayAvenue detail={quality !== 'low'} mirror={quality === 'high'} />}
+          </>
+        )}
+        </Step>
+        <Step i={8}>{restyled && !SKIP.has('avenue') && <MidwayAvenue detail={quality !== 'low'} mirror={quality === 'high'} />}</Step>
+        <Step i={9}>
+        {restyled && (
+          <>
             {!BLEND_ROAD && !SKIP.has('banners') && <SideshowBanners />}
             {!BLEND_ROAD && !SKIP.has('board') && <ComeBackBoard />}
             {!SKIP.has('fog') && <MidwayFog layers={quality === 'low' ? 1 : 3} />}
             {/* the fairground round the midway: the land, lamp posts, footprints, the wheel, the skyline */}
             {!SKIP.has('far') && <FarField />}
-            {!SKIP.has('skyline') && <Skyline quality={quality} />}
-            {!SKIP.has('wheel') && <FerrisWheel quality={quality} />}
+          </>
+        )}
+        </Step>
+        <Step i={10}>{restyled && !SKIP.has('skyline') && <Skyline quality={quality} />}</Step>
+        <Step i={11}>{restyled && !SKIP.has('wheel') && <FerrisWheel quality={quality} />}</Step>
+        <Step i={12}>
+        {restyled && (
+          <>
             {!SKIP.has('lamps') && <LampPosts quality={quality} />}
             {quality !== 'low' && !PLAZA_GROUND && <Footprints />}
             <Lure />
-            {!SKIP.has('stage') && <ProniteStage quality={quality} />}
+          </>
+        )}
+        </Step>
+        <Step i={13}>{restyled && !SKIP.has('stage') && <ProniteStage quality={quality} />}</Step>
+        <Step i={14}>
+        {restyled && (
+          <>
             <Fireworks quality={quality} />
             {!BLEND_ROAD && !SKIP.has('props') && <SideshowProps quality={quality} />}
             {/* the road's rides and props, from the user's Blender layout */}
@@ -1003,12 +1039,15 @@ function World({ quality, textures, images }: { quality: Quality; textures: Scen
             )}
           </>
         )}
+        </Step>
       </Zone>
+      <Step i={15}>
       <pointLight position={[0, 15, -11]} color={LOOK.practical[0]} intensity={180 * LOOK.practical[2]} distance={26} decay={2} />
       <pointLight position={[0, rakeY(54) + 5, 58]} color={LOOK.practical[1]} intensity={70 * LOOK.practical[2]} distance={20} decay={2} />
       {!SKIP.has('motes') && <Motes count={q.dust} />}
       {/* a real circus arena (CC0, Poly Haven), reflected in all the gilt and lacquer */}
       <Environment files={ENV_HDR} environmentIntensity={LOOK.env} environmentRotation={[0, 2.2, 0]} />
+      </Step>
     </>
   )
 }
@@ -1231,10 +1270,16 @@ function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) 
  * or later than it did.
  */
 function Sliced({ children }: { children: ReactNode }) {
-  const [on, setOn] = useState(false)
-  useEffect(() => startTransition(() => setOn(true)), [])
-  return on ? children : null
+  const steps = useSteps(WARM_STEP)
+  // nothing drawn while the pieces arrive: the warm-up (the last step) hides the scene itself from its first frame
+  const scene = useThree((s) => s.scene)
+  useLayoutEffect(() => {
+    scene.visible = false
+  }, [scene])
+  return <StepCtx.Provider value={steps}>{steps.at >= 0 ? children : null}</StepCtx.Provider>
 }
+/** the warm-up mounts once every piece of the world has (World: steps 0-15) */
+const WARM_STEP = 16
 
 export interface StageSceneProps {
   quality: Quality
@@ -1513,8 +1558,10 @@ export default function StageScene({ quality, images, active, onReady, onContext
         <Suspense fallback={null}>
           <Sliced>
             <World quality={quality} textures={textures} images={images} />
-            <FirstFrame onReady={onReady} onDrawn={onDrawn} offscreen={post} />
-            <Warmup offscreen={post} />
+            <Step i={WARM_STEP}>
+              <FirstFrame onReady={onReady} onDrawn={onDrawn} offscreen={post} />
+              <Warmup offscreen={post} />
+            </Step>
           </Sliced>
         </Suspense>
         {/* the walk, in its own boundary (its code arriving must never suspend the show), mounted after ShowCamera so it

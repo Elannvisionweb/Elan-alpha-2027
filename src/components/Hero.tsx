@@ -26,6 +26,8 @@ const warmWalk = () => {
 }
 /** automated screenshots (`?capture`) run on busy machines: give the GPU longer for its first frame there */
 const FIRST_FRAME_MS = typeof location !== 'undefined' && new URLSearchParams(location.search).has('capture') ? 120000 : 25000
+/** after the press, how long the stage's files may still be arriving before the flat stage takes over (counted while visible) */
+const FILES_AFTER_PRESS_MS = 12000
 
 class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
@@ -136,6 +138,24 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
     const id = window.setTimeout(() => useApp.getState().setStageSettled(), 4000)
     return () => window.clearTimeout(id)
   }, [sceneReady, stageSettled])
+
+  // A line that measured fast enough for the 3D stage (pages/homeLoad.ts) but still has its files arriving well
+  // after the press: the closed curtain would stay down until they are in and compiled (~20 s and more at 3 Mbps).
+  // Past FILES_AFTER_PRESS_MS of visible time with nothing of the stage drawn yet, the flat stage is shown instead
+  // and the downloads stop (three/loads.ts), as for a line measured slow. Once the files are in, the stage is kept
+  const filesIn = useApp((s) => s.stageFilesIn)
+  useEffect(() => {
+    if (phase === 'loading' || filesIn || sceneReady || useFallback || !webgl) return
+    let waited = 0
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') waited += 500
+      const s = useApp.getState()
+      // a warm-up under way means the files are in, whatever is still arriving besides (stopping that broke it)
+      const warming = performance.getEntriesByName?.('stage:start').length > 0
+      if (waited >= FILES_AFTER_PRESS_MS && !s.stageFilesIn && !s.sceneReady && !warming) s.setLineSlow()
+    }, 500)
+    return () => window.clearInterval(id)
+  }, [phase, filesIn, sceneReady, useFallback, webgl])
 
   // fallback stage is "ready" as soon as it mounts
   useEffect(() => {

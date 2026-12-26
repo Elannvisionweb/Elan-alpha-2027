@@ -30,6 +30,8 @@ const GPU = ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
 const PHONE = { viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true }
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 }
 const FAST4G = { latency: 150, downloadThroughput: (9e6 / 8) * 0.9, uploadThroughput: (1.5e6 / 8) * 0.9 }
+// a line just over the slow-line threshold (~2.4 Mbps): judged fast enough, yet the stage's files take ~20 s
+const MID3G = { latency: 150, downloadThroughput: (3e6 / 8) * 0.9, uploadThroughput: (0.75e6 / 8) * 0.9 }
 const SLOW4G = { latency: 562.5, downloadThroughput: (1.6e6 / 8) * 0.9, uploadThroughput: (0.75e6 / 8) * 0.9 }
 const PROFILES = {
   'desk-high': { args: [...GPU, '--force_high_performance_gpu'], ctx: DESK },
@@ -38,6 +40,7 @@ const PROFILES = {
   phone4x: { args: GPU, ctx: PHONE, cpu: 4 },
   phone6x: { args: GPU, ctx: PHONE, cpu: 6 },
   'fast4g-phone': { args: GPU, ctx: PHONE, cpu: 4, net: FAST4G },
+  'mid3g-phone': { args: GPU, ctx: PHONE, cpu: 4, net: MID3G },
   'slow4g-phone': { args: GPU, ctx: PHONE, cpu: 4, net: SLOW4G },
   swiftshader: { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'], ctx: DESK },
   vulkan: { args: ['--use-angle=vulkan', '--enable-gpu', '--ignore-gpu-blocklist', '--force_high_performance_gpu'], ctx: DESK },
@@ -191,6 +194,7 @@ async function runOnce(profile, base, extra = '', browserIn) {
       kb: Math.round(bytes / 1024),
       jsKb: Math.round(jsBytes / 1024),
       errors: errors.length,
+      errorText: errors.slice(0, 4),
       csp: csp.length,
       loafTop: p.loaf.filter(([s, d]) => s + d > enter && s < open + 2500).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([s, d, , sc]) => `${r0(s - enter)}+${r0(d)} ${sc}`),
     })

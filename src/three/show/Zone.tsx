@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber'
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { useStepAt } from '../steps'
 import * as THREE from 'three'
 import { restyled } from '../look'
 import { TENT_R } from './state'
@@ -37,6 +38,11 @@ export const seesOutside = (camera: THREE.Camera) => camera.layers.isEnabled(LAY
 export function Zone({ layer, children }: { layer: number; children: ReactNode }) {
   const g = useRef<THREE.Group>(null)
   const n = useRef(0)
+  // and again as each later piece of the world mounts into it (three/steps.tsx)
+  const at = useStepAt()
+  useEffect(() => {
+    n.current = 0
+  }, [at])
   useFrame(() => {
     // tag on frame 0 and once after late attachments settle (not continuously for 40 seconds)
     if (!g.current || n.current > 30) return

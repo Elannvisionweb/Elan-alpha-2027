@@ -12,17 +12,14 @@ import { Instances } from './Instances'
 import { useDisposable } from './useDisposable'
 import { GROUND_Y, OUT_Z, TENT_R } from './show/state'
 import { DOOR_H } from './show/Outside'
+import { BROKEN, DEPTH, extrudeAhead, SIZE, takeTitle, WIDTH } from './titleGeometry'
 
-/** letter height; the width follows the lettering's own proportions */
-const SIZE = 1.62
-const DEPTH = 0.3
+// the lettering extruded ahead, a letter per idle moment, while the loader is still up (titleGeometry.ts)
+extrudeAhead()
+
 const BULB_SPACING = restyled ? 0.95 : 0.62
 const HOME = restyled ? new THREE.Vector3(0, 0, 0) : new THREE.Vector3(0, 5.95, 2.35)
 const TRUSS_Y = SIZE + 0.42
-/** the ampersand hangs from one chain and swings */
-const BROKEN = 4
-
-const WIDTH = title.aspect * SIZE
 
 /*
  * Restyled, the marquee is the midway's gateway: hung on chains from a crossbar between two posts
@@ -96,35 +93,6 @@ function haloTexture(letters: (typeof title.letters)[number][], x0: number, x1: 
   return t
 }
 
-/** A letter of the fest's lettering, Honey Star (outlines from scripts/build-title-sign.py), in sign space. */
-function letterShape(l: (typeof title.letters)[number], ox = 0, oy = 0) {
-  const pt = ([x, y]: number[]) => new THREE.Vector2(x * SIZE - WIDTH / 2 - ox, y * SIZE - oy)
-  const s = new THREE.Shape(l.outer.map(pt))
-  s.holes = l.holes.map((h) => new THREE.Path(h.map(pt)))
-  return s
-}
-
-/**
- * Extrusion leaves a few zero-length normals on collapsed bevel corners. In the
- * shader those normalise to NaN, and a single NaN pixel under a light is smeared
- * by the bloom pass into a white rectangle. Point them forward instead.
- */
-function fixDegenerateNormals(g: THREE.BufferGeometry) {
-  const n = g.attributes.normal as THREE.BufferAttribute
-  for (let i = 0; i < n.count; i++) {
-    const l = Math.hypot(n.getX(i), n.getY(i), n.getZ(i))
-    if (!(l > 1e-4)) n.setXYZ(i, 0, 0, 1)
-  }
-  n.needsUpdate = true
-}
-
-function extrude(shapes: THREE.Shape | THREE.Shape[]) {
-  const g = new THREE.ExtrudeGeometry(shapes, { depth: DEPTH, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.016, bevelSegments: 2 })
-  fixDegenerateNormals(g)
-  g.translate(0, 0, -DEPTH / 2)
-  return g
-}
-
 /** bulbs along a letter's outer edge, slightly proud of the face */
 function outlineBulbs(shape: THREE.Shape) {
   const n = Math.max(4, Math.round(shape.getLength() / BULB_SPACING))
@@ -138,15 +106,8 @@ function outlineBulbs(shape: THREE.Shape) {
  */
 export function TitleSign({ shadows }: { shadows: boolean }) {
   const res = useDisposable(() => {
-    const steady = title.letters.filter((_, i) => i !== BROKEN).map((l) => letterShape(l))
-    // the swinging letter is built around its own hanging point, so it pivots there
-    const amp = title.letters[BROKEN]
-    const ampX = (Math.min(...amp.outer.map((p) => p[0])) + Math.max(...amp.outer.map((p) => p[0]))) / 2
-    const pivot = new THREE.Vector2(ampX * SIZE - WIDTH / 2, SIZE)
-    const loose = letterShape(amp, pivot.x, pivot.y)
-
-    const steadyGeo = extrude(steady)
-    const looseGeo = extrude(loose)
+    // the swinging letter is built around its own hanging point, so it pivots there; the extrusions were made ahead
+    const { steady, loose, amp, pivot, steadyGeo, looseGeo } = takeTitle()
     const grime = fibreNoise(256, 91)
     grime.repeat.set(2, 2)
     // restyled, the letters are lit from within: self-lit and over-bright so the bloom gives them a
