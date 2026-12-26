@@ -19,6 +19,12 @@ interface AppState {
   /** the loader keeps the 3D stage from mounting until its gate is on screen: mounting and compiling the stage hold
    * the main thread for seconds at a time, and the gate could not appear under them (downloads are not held) */
   stageHeld: boolean
+  /** every file the 3D stage asked for has arrived (three/loads.ts): it may mount behind the gate without React
+   * rendering it again for each file that lands (Loader) */
+  stageFilesIn: boolean
+  /** the line, measured again once the loader's own files are in, is too slow for the 3D stage's ~10 MB: the flat
+   * stage instead (pages/homeLoad.ts, lib/device: slowLineNow) */
+  lineSlow: boolean
   phase: Phase
   /** set by the hero when the visitor asks to skip the intro */
   skipRequested: boolean
@@ -30,6 +36,8 @@ interface AppState {
   setStageSettled: () => void
   setCardReady: () => void
   holdStage: (held: boolean) => void
+  setStageFilesIn: () => void
+  setLineSlow: () => void
   setPhase: (p: Phase) => void
   requestSkip: () => void
   openTicket: (t: TicketId) => void
@@ -47,6 +55,8 @@ export const useApp = create<AppState>((set) => ({
   stageSettled: false,
   cardReady: false,
   stageHeld: false,
+  stageFilesIn: false,
+  lineSlow: false,
   phase: 'loading',
   replay: false,
   skipRequested: false,
@@ -57,6 +67,8 @@ export const useApp = create<AppState>((set) => ({
   setStageSettled: () => set({ stageSettled: true }),
   setCardReady: () => set({ cardReady: true }),
   holdStage: (stageHeld) => set({ stageHeld }),
+  setStageFilesIn: () => set({ stageFilesIn: true }),
+  setLineSlow: () => set({ lineSlow: true }),
   setPhase: (phase) => set({ phase }),
   requestSkip: () => set({ skipRequested: true }),
   openTicket: (ticket) => set({ ticket }),

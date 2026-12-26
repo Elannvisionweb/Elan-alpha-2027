@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { curtainStillFor } from '../lib/curtainStill'
 import { useApp } from '../lib/store'
 import './bridge.css'
@@ -30,8 +30,27 @@ function framing(w: number, h: number) {
 export default function HeroBridge({ waiting, onFade, onGone }: { waiting: boolean; onFade: () => void; onGone: () => void }) {
   // the stage drawn and its inside handed to the driver (sceneReady), and the card's canvas up (cardReady); or, should
   // the card's own frame loop be starved (a throttled tab), the stage settled by Hero's safety timer
-  const settled = useApp((s) => s.sceneReady && (s.cardReady || s.stageSettled))
+  // ...and the loader on its way out: a stage that got ready behind the gate (it warms up there) hands over once the
+  // house has gone dark, where the frame that brings its canvas back on screen falls on black (bridge.css)
+  const settled = useApp((s) => s.sceneReady && (s.cardReady || s.stageSettled) && s.phase !== 'loading')
   const [frame, setFrame] = useState(() => framing(window.innerWidth, window.innerHeight))
+  // The canvas is brought back on screen (uncovered, below) as the house goes dark, whether the stage is ready or not:
+  // the loader starts to fade 200 ms after the intro begins (loader.css: --o + 1.25 s), on black, before the spot. The
+  // frame that costs (~400-770 ms on an Intel UHD) then falls on black instead of on the closed picture, where the
+  // opening waited for it. Until the scene is first drawn the canvas holds nothing (the warm-up draws no frames). Only
+  // with the loader there to go dark: back on the home page from another, the short intro's spot is already lit.
+  const leaving = useApp((s) => s.phase !== 'loading')
+  const [dark, setDark] = useState(false)
+  const darkAt = useRef(0)
+  useEffect(() => {
+    if (!leaving) return
+    const id = window.setTimeout(() => {
+      if (!document.querySelector('.loader')) return
+      darkAt.current = performance.now()
+      setDark(true)
+    }, 200)
+    return () => window.clearTimeout(id)
+  }, [leaving])
 
   useEffect(() => {
     const fit = () => setFrame(framing(window.innerWidth, window.innerHeight))
@@ -50,6 +69,11 @@ export default function HeroBridge({ waiting, onFade, onGone }: { waiting: boole
     let last = 0
     let frames = 0
     let after = -1
+    // uncovered long enough ago, the long frame has been and gone
+    if (darkAt.current && performance.now() - darkAt.current > 900) {
+      setFading(true)
+      return
+    }
     const tick = (t: number) => {
       if (last && t - last > 120 && after < 0) after = 0
       else if (after >= 0) after++
@@ -71,7 +95,7 @@ export default function HeroBridge({ waiting, onFade, onGone }: { waiting: boole
   }, [fading, onFade, onGone])
 
   return (
-    <div className={`bridge ${settled ? 'is-uncovered' : ''} ${fading ? 'is-fading' : ''} ${waiting && !settled ? 'is-waiting' : ''}`} aria-hidden>
+    <div className={`bridge ${settled || dark ? 'is-uncovered' : ''} ${fading ? 'is-fading' : ''} ${waiting && !settled ? 'is-waiting' : ''}`} aria-hidden>
       <img className="bridge__still" src={frame.src} style={{ width: frame.width, height: frame.height }} alt="" decoding="async" />
       <p className="bridge__hint">Preparing the stage…</p>
     </div>

@@ -1,5 +1,5 @@
 import { preloadHero, type SceneImages } from '../lib/assets'
-import { hasFastWebGL, slowLine } from '../lib/device'
+import { hasFastWebGL, slowLine, slowLineNow } from '../lib/device'
 import { curtainStillFor } from '../lib/curtainStill'
 import { useApp } from '../lib/store'
 
@@ -29,6 +29,10 @@ export function loadHero() {
     preload = preloadHero((p) => useApp.getState().setProgress(p), extra, webgl ? undefined : window.matchMedia('(min-width: 761px)').matches ? ['signpost'] : []).then(({ images, failures }) => {
       if (failures.length) console.warn('[ELAN] some hero assets failed to load and were replaced:', failures)
       performance.mark?.('assets:loaded')
+      // the line measured again on everything the loader brought (~2 MB, the 3D chunk included), before the stage
+      // mounts and asks for its ~10 MB: too slow for that, the flat stage (Hero). The first measure, as the page
+      // started, had only the entry files to go on and took slow 4G for fast (the curtain opened after ~48 s)
+      if (webgl && slowLineNow()) useApp.getState().setLineSlow()
       useApp.getState().setLoaded()
       return images
     })

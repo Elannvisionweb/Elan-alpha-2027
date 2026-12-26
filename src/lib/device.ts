@@ -85,7 +85,21 @@ export function isCoarsePointer(): boolean {
 let slow: boolean | null = null
 export function slowLine(): boolean {
   if (slow !== null) return slow
-  slow = false
+  return (slow = measureSlow())
+}
+
+/**
+ * slowLine measured again, now: for once the loader's own files are in (~2 MB with the 3D chunk). The first measure
+ * runs as the page starts, on the entry files alone (~200 KB), which is too little to judge, so a slow line was
+ * taken for a fast one: on slow 4G the 3D stage then fetched its ~10 MB and opened after ~48 s (measured
+ * 2026-12-26). Hero asks this before the stage mounts.
+ */
+export function slowLineNow(): boolean {
+  return measureSlow()
+}
+
+function measureSlow(): boolean {
+  let slow = false
   try {
     const forced = new URLSearchParams(location.search).get('stage')
     if (forced === '3d' || forced === 'flat') return (slow = forced === 'flat')

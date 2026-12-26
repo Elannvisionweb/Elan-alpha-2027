@@ -1,4 +1,6 @@
 // @ts-nocheck — campus map module (see src/campus/README.md); geometry built at runtime, typed loosely like its neighbours
+// first: the kit is fetched packed (three/packed.ts)
+import '../../three/packed'
 import { memo, Suspense, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useGLTF } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'

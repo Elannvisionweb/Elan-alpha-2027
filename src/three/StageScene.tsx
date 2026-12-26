@@ -1,9 +1,13 @@
+// first: the packed models' loader, and the count of files in flight, in place before any module below asks for a
+// file (packed.ts, loads.ts)
+import './packed'
+import './loads'
 import { Halos } from './show/Halos'
 import { Environment, useEnvironment } from '@react-three/drei'
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
 import { Bloom, BrightnessContrast, DepthOfField, EffectComposer, FXAA, HueSaturation, SMAA, ToneMapping, Vignette } from '@react-three/postprocessing'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type SMAAEffect } from 'postprocessing'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, startTransition, type ReactNode } from 'react'
+import { SMAAPreset, ToneMappingMode, type DepthOfFieldEffect, type EffectComposer as PostComposer, type SMAAEffect } from 'postprocessing'
 import * as THREE from 'three'
 import type { SceneImages } from '../lib/assets'
 import { detectQuality, prefersReducedMotion, qualitySettings, type Quality, aniso, capTier } from '../lib/device'
@@ -13,7 +17,7 @@ import { GroundFog } from './GroundFog'
 import { TitleSign } from './TitleSign'
 import { Clown } from './Clown'
 import { Signpost } from './Signpost'
-import { stage, useApp } from '../lib/store'
+import { stage, useApp, stageEvents } from '../lib/store'
 import { Sharpen } from './Sharpen'
 import { cleanBloom, cleanDepthOfField } from './Sanitize'
 import { Grade } from './Grade'
@@ -23,6 +27,7 @@ import { BigTop } from './show/BigTop'
 import { CLOWN_OFFSET, Director, Motes, ShowCamera, ShowLights, SIGN_OFFSET } from './show/Direction'
 import { CAM_START_Z, DECK_Y, GROUND_Y, markPoint, rakeY, show, TENT_R } from './show/state'
 import { LANDING_R } from './show/layout'
+import { askExtensions, compileQuiet, gpuFence } from './compile'
 import { DOOR_H, PLAZA_GROUND } from './show/Outside'
 import { PlazaInlays } from './show/PlazaInlays'
 import { ThrownCard } from './show/ThrownCard'
@@ -146,9 +151,22 @@ preloadStageTextures()
 /** a User Timing mark for each warm-up step (DevTools' Performance panel shows them; scripts read them) */
 const mark = (name: string) => performance.mark?.(name)
 
+/**
+ * The Enter press: a warm-up already under way behind the gate lets the tear play first. Its first draws and uploads
+ * are work on the GPU process, which on Direct3D holds the compositor too (the tear is a CSS animation), so no new
+ * GPU work is queued for the tear's length. A warm-up that starts after the press is not held.
+ */
+let tearUntil = 0
+stageEvents.addEventListener('curtain', () => {
+  if (warming > 0) tearUntil = performance.now() + 900
+})
+/** warm-ups in flight (FirstFrame, the card's) */
+let warming = 0
+const tearing = () => performance.now() < tearUntil
+
 function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDrawn: () => void; offscreen: boolean }) {
   const st = useRef<{
-    step: 'start' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'fencing' | 'done'
+    step: 'start' | 'post' | 'pmrem-compile' | 'pmrem' | 'batch' | 'textures' | 'compiling' | 'drawing' | 'inside' | 'inside-compiling' | 'inside-drawing' | 'fencing' | 'done'
     /** the GPU has finished the inside's first draws (gpuFence) */
     fenced: (() => boolean) | null
     textures: THREE.Texture[]
@@ -158,18 +176,30 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
     lights: THREE.Object3D[]
     rt: THREE.WebGLRenderTarget | null
     restore: (() => void) | null
-    /** the shader compile, started with the texture uploads */
+    /** the shader compile, started before the texture uploads */
     compiled: Promise<unknown> | null
+    /** the GPU process has worked through the compile batch (gpuFence): uploads wait for it, so none waits behind it */
+    drained: (() => boolean) | null
+    /** the pre-filter's shaders compiled ahead (compilePmrem): its release, once they are linked */
+    pmrem: (() => void) | null
+    /** the post stack's frames, held until the scene is first drawn, its shaders compiled ahead (compilePost) */
+    post: PostHold | null
     /** objects only the tent's inside shows: first drawn after the gate is up (see 'inside' below) */
     late: THREE.Object3D[]
-  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null, compiled: null, late: [], fenced: null })
-  useEffect(() => () => {
-    st.current.restore?.()
-    st.current.rt?.dispose()
+  }>({ step: 'start', textures: [], objects: [], inside: [], lights: [], rt: null, restore: null, compiled: null, drained: null, pmrem: null, post: null, late: [], fenced: null })
+  useEffect(() => {
+    warming++
+    return () => {
+      if (st.current.step !== 'done') warming--
+      st.current.restore?.()
+      st.current.rt?.dispose()
+      st.current.post?.release()
+    }
   }, [])
   useFrame(({ gl, scene, camera }) => {
     const s = st.current
-    if (s.step === 'done' || s.step === 'compiling' || s.step === 'inside-compiling') return
+    if (s.step === 'done' || s.step === 'compiling' || s.step === 'inside-compiling' || (s.step === 'pmrem' && !s.pmrem)) return
+    if (s.step !== 'fencing' && tearing()) return
     const t0 = performance.now()
     if (s.step === 'start') {
       mark('stage:start')
@@ -187,22 +217,66 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
         }
       })
       s.textures = [...textures]
-      // Compile now, while the textures upload: a shader program does not need its textures on the GPU, and the
-      // browser compiles in parallel off the main thread, so the two waits overlap instead of adding up (~1.5 s).
+      // Everything that needs an answer from the GPU process is settled before the scene's compile batch goes in: a
+      // synchronous call made while the GPU process is translating that batch waits behind all of it (2.2 s of frozen
+      // page after the press on an Intel UHD, measured 2026-12-26). So: the extensions three asks for lazily, now; the
+      // post stack's shaders and the environment maps' pre-filter, compiled ahead and used once linked (compilePost,
+      // compilePmrem); and from then until the GPU has drained the batch, no call that waits for an answer.
+      askExtensions(gl)
+      // the post stack's frames held (from its creation: keepComposer); its first would compile and use its shaders
+      s.post = heldPost ?? holdPost()
+      heldPost = null
+      // one step a frame from here, so none is a long one at the gate (a 4x-throttled phone took ~800 ms for all three)
+      s.step = 'post'
+      return
+    }
+    if (s.step === 'post') {
+      // the post stack's shaders, compiled as its passes will draw (compilePost)
+      s.post?.compile(gl, scene)
+      s.step = 'pmrem-compile'
+      return
+    }
+    if (s.step === 'pmrem-compile') {
+      // the pre-filter's own shaders first, compiled off the main thread (compilePmrem); then the pre-filter itself
+      s.step = 'pmrem'
+      void compilePmrem(gl, pmremSources(scene)).then((release) => (s.pmrem = release))
+      return
+    }
+    if (s.step === 'pmrem') {
+      const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
+      const prev = gl.getRenderTarget()
+      gl.setRenderTarget(rt)
+      bakeEnvironments(gl, scene, camera)
+      gl.setRenderTarget(prev)
+      rt?.dispose()
+      s.pmrem?.()
+      s.pmrem = null
+      s.step = 'batch'
+      return
+    }
+    if (s.step === 'batch') {
+      // Compile now, then upload the textures: a shader program does not need its textures on the GPU, and the
+      // browser compiles in parallel off the main thread. The uploads wait until the GPU process has worked through
+      // the batch (drained): issued into it, each upload waited behind the translation of every shader queued before
+      // it (up to 198 ms for one on an Intel UHD), and so did the main thread.
       // With post-processing the scene is drawn into an off-screen buffer, and three.js builds different shader
       // variants for that (no tone mapping, linear output): compile those, not the on-screen ones. Everything the
       // show will ever draw, not just what this frame sees (the tent's inside, the banners still up in the flies)
       const rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
       const prev = gl.getRenderTarget()
       gl.setRenderTarget(rt)
-      s.compiled = warmSeen(gl, scene, camera).finally(() => {
+      s.compiled = Promise.all([warmSeen(gl, scene, camera), s.post?.ready ?? null]).finally(() => {
         rt?.dispose()
         mark('stage:compiled')
       })
       gl.setRenderTarget(prev)
+      s.drained = gpuFence(gl)
       s.step = 'textures'
+      return
     }
     if (s.step === 'textures') {
+      if (s.drained && !s.drained()) return
+      s.drained = null
       // anisotropic filtering, or everything viewed at an angle (floor, signs, wings) goes soft: full on high,
       // capped on the tiers whose GPUs pay heavily for every extra sample (aniso, lib/device)
       const level = Math.min(aniso(16), gl.capabilities.getMaxAnisotropy())
@@ -284,11 +358,16 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
       s.restore = null
       s.step = s.inside.length || s.late.length ? 'inside' : 'done'
       if (s.step === 'done') {
+        warming--
         settle('inside')
         s.rt?.dispose()
         s.rt = null
       }
       scene.visible = true
+      // the post stack draws again, its shaders linked (compilePost)
+      stageDrawn = true
+      s.post?.release()
+      s.post = null
       mark('stage:drawn')
       // the card's canvas mounts now, to compile alongside the inside's first draws (both under the closed picture)
       onDrawn()
@@ -319,6 +398,7 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
     if (s.step === 'fencing') {
       if (!s.fenced?.()) return
       s.step = 'done'
+      warming--
       mark('stage:inside-done')
       requestAnimationFrame(onReady)
       return
@@ -340,26 +420,198 @@ function FirstFrame({ onReady, onDrawn, offscreen }: { onReady: () => void; onDr
   return null
 }
 
+/** the post stack's composer, while one is mounted (Post) */
+let liveComposer: PostComposer | null = null
+/** the post stack's frames held from the moment it exists until the stage is first drawn (FirstFrame releases) */
+let heldPost: PostHold | null = null
+let stageDrawn = false
+const keepComposer = (c: PostComposer | null) => {
+  liveComposer = c
+  // an empty canvas has nothing to post-process: held now, its first frame would compile and use its shaders at
+  // once while the stage's files are still arriving (FirstFrame compiles them ahead: compilePost)
+  if (c && !stageDrawn && !heldPost) heldPost = holdPost()
+}
+
 /**
- * Whether the GPU has finished everything queued so far, asked without waiting (a WebGL2 fence, polled each frame).
- * Shader compiles finish on the GPU process after the calls that cause them return, so a warm-up is only done once this
- * says so. WebGL1: reports done at once.
+ * The post stack's shaders, compiled ahead and in parallel. Its passes build their programs on their first frame and
+ * draw with them straight away, so the main thread waited for each (bloom's luminance pass ~350-440 ms behind the
+ * stage's batch on an Intel UHD). Here the composer runs one frame with `render` turned into `compile`: every pass
+ * sets its own targets and state as it would to draw, so the programs compiled are exactly the ones it will use. The
+ * scene's own pass is left out (the stage's batch compiles the scene). The composer then skips its frames until those
+ * programs are linked and `release` is called: the scene is hidden through the warm-up anyway, and the closed-curtain
+ * picture covers the canvas.
  */
-export function gpuFence(gl: THREE.WebGLRenderer): () => boolean {
-  const c = gl.getContext() as WebGL2RenderingContext
-  if (typeof c.fenceSync !== 'function') return () => true
-  const f = c.fenceSync(c.SYNC_GPU_COMMANDS_COMPLETE, 0)
-  c.flush()
-  let done = !f
-  return () => {
-    if (done) return true
-    const r = c.clientWaitSync(f!, 0, 0)
-    if (r === c.ALREADY_SIGNALED || r === c.CONDITION_SATISFIED || r === c.WAIT_FAILED) {
-      done = true
-      c.deleteSync(f)
-    }
-    return done
+type PostHold = { ready: Promise<void> | null; release: () => void; compile: (gl: THREE.WebGLRenderer, scene: THREE.Scene) => void }
+function holdPost(): PostHold | null {
+  const composer = liveComposer
+  if (!composer) return null
+  const draw = composer.render
+  composer.render = () => {}
+  let released = false
+  const hold: PostHold = {
+    ready: null,
+    release: () => {
+      if (released) return
+      released = true
+      composer.render = draw
+    },
+    compile: (gl, scene) => {
+      hold.ready = compilePost(gl, scene, () => draw.call(composer, 0))
+    },
   }
+  return hold
+}
+
+function compilePost(gl: THREE.WebGLRenderer, scene: THREE.Scene, draw: () => void): Promise<void> {
+  const mats = new Set<THREE.Material>()
+  const render = gl.render
+  gl.render = (sc: THREE.Object3D, cam: THREE.Camera) => {
+    if (sc === scene) return
+    for (const m of gl.compile(sc, cam) as unknown as Set<THREE.Material>) mats.add(m)
+  }
+  try {
+    draw()
+  } catch {
+    // a pass that cannot run yet: it compiles on its first frame, as before
+  } finally {
+    gl.render = render
+  }
+  const drained = gpuFence(gl)
+  const pending = [...mats]
+  return new Promise<void>((resolve) => {
+    const check = () => {
+      if (drained()) {
+        while (pending.length) {
+          const program = (gl.properties.get(pending[0]) as { currentProgram?: { isReady(): boolean } }).currentProgram
+          if (program && !program.isReady()) break
+          pending.shift()
+        }
+        if (!pending.length) return resolve()
+      }
+      window.setTimeout(check, 10)
+    }
+    check()
+  })
+}
+
+/** the PMREM pre-filter's internals this file sizes and compiles ahead (three.js r186 PMREMGenerator) */
+type PmremInternals = {
+  _setSize(size: number): void
+  _allocateTargets(): THREE.WebGLRenderTarget
+  _equirectMaterial: THREE.Material | null
+  _cubemapMaterial: THREE.Material | null
+  _ggxMaterial: THREE.Material | null
+  compileEquirectangularShader(): void
+  compileCubemapShader(): void
+  _compileMaterial(material: THREE.Material): void
+  _lodMeshes: THREE.Mesh[]
+  dispose(): void
+}
+
+/** the environment maps three will pre-filter (PMREM): a standard material's own envMap, or the scene's environment */
+function pmremSources(scene: THREE.Scene) {
+  const maps = new Map<string, THREE.Texture>()
+  scene.traverse((o) => {
+    const mats = (o as THREE.Mesh).material
+    if (!mats) return
+    for (const m of Array.isArray(mats) ? mats : [mats]) {
+      if (!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial) continue
+      const map = (m as THREE.MeshStandardMaterial).envMap ?? scene.environment
+      if (map && !maps.has(map.uuid)) maps.set(map.uuid, map)
+    }
+  })
+  return [...maps.values()]
+}
+
+/**
+ * The PMREM pre-filter's shaders, compiled ahead and in parallel. three builds them the moment it first needs an
+ * environment map and draws with them straight away, so the main thread waited for each to compile (the GGX
+ * filter's ~530 ms, the equirect copy's ~420 ms on an Intel UHD). A throwaway generator sized exactly as three sizes
+ * it for each map builds the same materials (same source, same defines, drawn into a half-float target), so three's
+ * own pre-filter later finds the programs in its cache, linked. Resolves with a release for the throwaway generators,
+ * to call once the real pre-filter has run (until then they keep the programs alive).
+ */
+function compilePmrem(gl: THREE.WebGLRenderer, maps: THREE.Texture[]): Promise<() => void> {
+  if (!maps.length) return Promise.resolve(() => {})
+  const gens: PmremInternals[] = []
+  const targets: THREE.WebGLRenderTarget[] = []
+  const mats: THREE.Material[] = []
+  const prev = gl.getRenderTarget()
+  try {
+    for (const tex of maps) {
+      const g = new THREE.PMREMGenerator(gl) as unknown as PmremInternals
+      gens.push(g)
+      const cube = tex.mapping === THREE.CubeReflectionMapping || tex.mapping === THREE.CubeRefractionMapping
+      const img = tex.image as { width?: number; length?: number; [i: number]: { width?: number; image?: { width: number } } }
+      g._setSize(cube ? (img.length === 0 ? 16 : (img[0].width ?? img[0].image!.width)) : img.width! / 4)
+      const target = g._allocateTargets()
+      targets.push(target)
+      // the copy material made without three's own pre-compile, which compiles it on an empty geometry: three
+      // draws it on its plane meshes, which carry normals, so that variant is never the one drawn
+      g._compileMaterial = () => {}
+      if (cube) g.compileCubemapShader()
+      else g.compileEquirectangularShader()
+      // three draws all of these on its plane meshes into its half-float targets: compiled exactly so
+      gl.setRenderTarget(target)
+      const planes = g._lodMeshes[0].geometry
+      // the copy and the GGX filter: the blur is used only for pictures of a scene (fromScene), never for a map
+      for (const m of [cube ? g._cubemapMaterial : g._equirectMaterial, g._ggxMaterial]) {
+        if (!m) continue
+        mats.push(m)
+        gl.compile(new THREE.Mesh(planes, m), new THREE.OrthographicCamera())
+      }
+    }
+  } catch {
+    // an unexpected three.js version: nothing compiled ahead, three does it all as before
+  } finally {
+    gl.setRenderTarget(prev)
+  }
+  targets.forEach((t) => t.dispose())
+  const release = () => gens.forEach((g) => g.dispose())
+  const drained = gpuFence(gl)
+  return new Promise((resolve) => {
+    const check = () => {
+      if (drained()) {
+        while (mats.length) {
+          const program = (gl.properties.get(mats[0]) as { currentProgram?: { isReady(): boolean } }).currentProgram
+          if (program && !program.isReady()) break
+          mats.shift()
+        }
+        if (!mats.length) return resolve(release)
+      }
+      window.setTimeout(check, 10)
+    }
+    check()
+  })
+}
+
+/**
+ * The environment maps' pre-filtering (PMREM, and the equirect-to-cube copy for the simpler materials), done now on
+ * its own. three.js runs it lazily inside `compile`, when it meets the first material that uses each map: in the
+ * middle of the stage's compile batch, where its own draws then waited behind every shader queued before them
+ * (552 ms on an Intel UHD). One object per map is compiled here, which runs the same conversion, with the same output.
+ */
+function bakeEnvironments(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera) {
+  const seen = new Set<string>()
+  const picks: THREE.Object3D[] = []
+  scene.traverse((o) => {
+    const mats = (o as THREE.Mesh).material
+    if (!mats) return
+    for (const m of Array.isArray(mats) ? mats : [mats]) {
+      const std = !!(m as THREE.MeshStandardMaterial).isMeshStandardMaterial
+      const map = (m as THREE.MeshStandardMaterial).envMap ?? (std ? scene.environment : null)
+      if (!map) continue
+      const key = `${map.uuid}|${std}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      picks.push(o)
+    }
+  })
+  if (!picks.length) return
+  // with everything shown, as the batch compiles it, so these programs are the batch's own and not extra variants
+  everything(scene, camera, () => {
+    for (const o of picks) gl.compile(o, camera, scene)
+  })
 }
 
 /**
@@ -429,7 +681,7 @@ function drawBatch(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Ca
 
 /** Compiles every material in `scene`, hidden or on another layer, then puts visibility back. */
 export function warmAll(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera) {
-  return everything(scene, camera, () => gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera)))
+  return everything(scene, camera, () => compileQuiet(gl, scene, camera))
 }
 
 /** drawn only by a camera inside the tent: on neither the default layer nor the midway's */
@@ -451,7 +703,7 @@ function warmSeen(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.
       }
     })
     try {
-      return gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera))
+      return compileQuiet(gl, scene, camera)
     } finally {
       parked.forEach((o) => (o.visible = true))
     }
@@ -496,7 +748,7 @@ export function warmInside(gl: THREE.WebGLRenderer, scene: THREE.Object3D, camer
     // three.js compiles only objects that have a material
     parked.forEach(([m]) => ((m as { material: unknown }).material = undefined))
     try {
-      return gl.compileAsync(scene, camera).catch(() => gl.compile(scene, camera))
+      return compileQuiet(gl, scene, camera)
     } finally {
       parked.forEach(([m, mat]) => (m.material = mat))
       dropped.forEach((l) => (l.visible = true))
@@ -821,7 +1073,7 @@ function Post({ quality, bare, lean }: { quality: Quality; bare: boolean; lean: 
  */
 function LeanPost({ bare }: { bare: boolean }) {
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer ref={keepComposer} multisampling={0} enableNormalPass={false}>
       {/* crisp edges and lettering wherever the picture is drawn below the screen's own density */}
       {!bare && !LEAN_OFF.has('nosharp') && <Sharpen amount={0.75} />}
       {/* a small glow, so bulbs, neon and the sign read as light, not as flat white shapes */}
@@ -841,7 +1093,7 @@ function FullPost({ quality }: { quality: Quality }) {
   const dof = useFocusPull()
   return (
     // No MSAA: on integrated GPUs it comes out black, or leaves invalid pixels that bloom smears into white blocks
-    <EffectComposer multisampling={0} enableNormalPass={false}>
+    <EffectComposer ref={keepComposer} multisampling={0} enableNormalPass={false}>
       {/* the costly passes (the glitch's sharpen, depth of field) only where the GPU has room */}
       <Sharpen split={offset} amount={rich ? 0.6 : 0.7} />
       {rich && <DepthOfField ref={dof} worldFocusRange={5.5} bokehScale={0} height={620} />}
@@ -887,6 +1139,13 @@ function anyDrawable(o: THREE.Object3D): boolean {
 function CardRoot({ quality }: { quality: Quality }) {
   const warmed = useRef(0)
   const cardFence = useRef<(() => boolean) | null>(null)
+  // a warm-up in flight until its fence signals (the tear holds it: see tearing)
+  useEffect(() => {
+    warming++
+    return () => {
+      if (warmed.current >= 0) warming--
+    }
+  }, [])
   useFrame(({ camera, gl, scene }) => {
     const src = cardLink.camera
     const cam = camera as THREE.PerspectiveCamera
@@ -904,7 +1163,7 @@ function CardRoot({ quality }: { quality: Quality }) {
     // the card's materials, compiled a few frames in (once its painted textures exist), not on the throw. The canvas
     // mounts once the stage is warm (StageScene), with the gate up: three frames in, this is done before the Enter
     // button has even slid into view (1.4 s), where twenty (frames slowed by the context's creation) met the click
-    if (warmed.current++ === 3) {
+    if (warmed.current >= 0 && warmed.current < 4 && !tearing() && ++warmed.current === 4) {
       performance.mark?.('card:warm')
       void warmAll(gl, scene, camera).finally(() => {
         prerender(gl, scene, camera, false)
@@ -916,6 +1175,8 @@ function CardRoot({ quality }: { quality: Quality }) {
     }
     if (cardFence.current?.()) {
       cardFence.current = null
+      warmed.current = -1
+      warming--
       settle('card')
       useApp.getState().setCardReady()
     }
@@ -950,6 +1211,7 @@ function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) 
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: CAPTURE, toneMapping: LOOK.agx ? THREE.AgXToneMapping : THREE.ACESFilmicToneMapping, toneMappingExposure: LOOK.exposure, stencil: false }}
       onCreated={({ gl }) => {
         gl.debug.checkShaderErrors = import.meta.env.DEV
+        askExtensions(gl)
         gl.setClearColor(0x000000, 0)
         performance.mark?.('card:created')
       }}
@@ -960,6 +1222,18 @@ function CardCanvas({ quality, active }: { quality: Quality; active: boolean }) 
       </Suspense>
     </Canvas>
   )
+}
+
+/**
+ * The world mounted as a transition, which React renders a component at a time, giving the page its turn between
+ * them, instead of one block. Mounted in one go it held the main thread ~410 ms on an Intel UHD (the gate's Enter
+ * press, or the tear, waited behind it). Nothing is drawn until the warm-up inside has run, so nothing shows sooner
+ * or later than it did.
+ */
+function Sliced({ children }: { children: ReactNode }) {
+  const [on, setOn] = useState(false)
+  useEffect(() => startTransition(() => setOn(true)), [])
+  return on ? children : null
 }
 
 export interface StageSceneProps {
@@ -1182,6 +1456,8 @@ export default function StageScene({ quality, images, active, onReady, onContext
           const { gl } = state
           // in production, don't ask the driver for every shader's log: that call blocks until the compile is done
           gl.debug.checkShaderErrors = import.meta.env.DEV
+          // the extensions three asks for lazily, asked before anything is queued (askExtensions)
+          askExtensions(gl)
           // clicks (the signpost) must reach both halves of the scene, whatever the camera is drawing
           state.raycaster.layers.enableAll()
           if (import.meta.env.DEV) {
@@ -1235,9 +1511,11 @@ export default function StageScene({ quality, images, active, onReady, onContext
           />
         )}
         <Suspense fallback={null}>
-          <World quality={quality} textures={textures} images={images} />
-          <FirstFrame onReady={onReady} onDrawn={onDrawn} offscreen={post} />
-          <Warmup offscreen={post} />
+          <Sliced>
+            <World quality={quality} textures={textures} images={images} />
+            <FirstFrame onReady={onReady} onDrawn={onDrawn} offscreen={post} />
+            <Warmup offscreen={post} />
+          </Sliced>
         </Suspense>
         {/* the walk, in its own boundary (its code arriving must never suspend the show), mounted after ShowCamera so it
             takes the camera from the show each frame */}

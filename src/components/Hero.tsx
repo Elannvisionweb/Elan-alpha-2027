@@ -9,6 +9,7 @@ import { getLenis, gsap, scrollToTarget, useGSAP } from '../lib/motion'
 import { releaseToAbout, wantsAbout } from '../lib/homeJump'
 import { goToScene, LAST, onSettle, sceneIndexForHash, SCENES, step, useScenes } from '../lib/scenes'
 import { emit, lastInteraction, stage, useApp } from '../lib/store'
+import { holdFrames } from '../three/frameHold'
 import { Link, navigate } from '../lib/router'
 import HeroBridge from './HeroBridge'
 import HeroFallback from './HeroFallback'
@@ -77,12 +78,25 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
   const sceneReady = useApp((s) => s.sceneReady)
   const skip = useApp((s) => s.skipRequested)
 
-  const useFallback = failed || !webgl
+  // too slow a line for the 3D stage's files, measured once the loader's are in (pages/homeLoad.ts)
+  const lineSlow = useApp((s) => s.lineSlow)
+  const useFallback = failed || !webgl || lineSlow
   const walking = useExplore((s) => s.mode !== 'off')
 
   /* ───────────── the closed curtain over the stage while it compiles (HeroBridge), and the hold before it opens ───────────── */
   const stageSettled = useApp((s) => s.stageSettled)
   const stageHeld = useApp((s) => s.stageHeld)
+  // warm behind the gate (Loader), the stage rests there: nothing of it shows until the house goes dark, and the GPU
+  // is left to the gate. It draws again from the intro, the frame governor told to look away from the restart
+  const parked = sceneReady && phase === 'loading'
+  const wasParked = useRef(false)
+  useEffect(() => {
+    if (parked) wasParked.current = true
+    else if (wasParked.current) {
+      wasParked.current = false
+      holdFrames(800)
+    }
+  }, [parked])
   const [bridgeGone, setBridgeGone] = useState(false)
   const [holding, setHolding] = useState(false)
   const bridgeOn = !useFallback && !bridgeGone
@@ -690,7 +704,7 @@ export default function Hero({ images, webgl }: { images: SceneImages | null; we
           !stageHeld && (
             <SceneBoundary onError={() => setFailed(true)}>
               <Suspense fallback={null}>
-                <StageScene quality={quality} images={images} active={active} onReady={() => useApp.getState().setSceneReady()} onContextLost={() => setFailed(true)} />
+                <StageScene quality={quality} images={images} active={active && !parked} onReady={() => useApp.getState().setSceneReady()} onContextLost={() => setFailed(true)} />
               </Suspense>
             </SceneBoundary>
           )

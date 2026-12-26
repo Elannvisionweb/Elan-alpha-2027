@@ -16,6 +16,7 @@ import { ACCEL, addObstacle, AIR_CONTROL, FALL_MUL, JUMP_BUFFER, JUMP_H, JUMP_T,
 import { onEvictLanding } from '../lib/evict'
 import { useScenes } from '../lib/scenes'
 import { aniso } from '../lib/device'
+import { compileQuiet } from '../three/compile'
 
 /**
  * Explore mode inside the landing's own canvas: the same sky, fog, midway, wheel and stage, with the show camera
@@ -664,7 +665,8 @@ function WarmRun({ offscreen }: { offscreen: boolean }) {
       s.rt = offscreen ? new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }) : null
       const prev = gl.getRenderTarget()
       gl.setRenderTarget(s.rt)
-      const pending = Promise.all([gl.compileAsync(props, cam, scene), gl.compileAsync(gltf.scene, cam, scene)])
+      // compileQuiet: three's compileAsync, without its polls that each waited behind the GPU process's queue
+      const pending = Promise.all([compileQuiet(gl, props, cam, scene), compileQuiet(gl, gltf.scene, cam, scene)])
       gl.setRenderTarget(prev)
       s.step = 'compiling'
       void pending

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { fest, themed } from '../data/fest'
 import { introSeen, prefersReducedMotion } from '../lib/device'
 import { gsap, ScrollTrigger } from '../lib/motion'
@@ -131,16 +131,30 @@ export default function Loader() {
   // The gate opens on the assets alone: the stage keeps compiling on the GPU through the wait at the gate, the tear,
   // the house going dark and the closed curtain, and Hero holds the curtain shut until it is done
   const ready = (loaded && minDone && (sceneReady || !reduce)) || capped
-  // The stage mounts on the way in, not at the gate (store: stageHeld). Mounting and compiling it hold the main thread
-  // for a second or two at a time: under the gate, a press on Enter would wait that long to tear the ticket (measured:
-  // 1.3-3 s). From the press on, everything on screen until the curtain opens plays on the compositor (loader.css,
-  // bridge.css), and Hero holds the curtain shut if the stage is not ready yet. With reduced motion there is no
-  // curtain to finish it under: the gate waits for the stage, as before
+  // The stage is held (store: stageHeld) until the Enter button has slid in, then mounts and warms up behind the
+  // ticket, so the visitor's time at the gate is spent on it. It used to wait for the press: mounting and compiling
+  // held the main thread for seconds at a time, and under the gate a press waited that long (measured 1.3-3 s). Now
+  // the world mounts as a transition, in slices (StageScene: Sliced), the shaders compile off the main thread
+  // (compileQuiet), and the press holds any new GPU work for the tear (StageScene: tearing): the longest frame at the
+  // gate on an Intel UHD is ~125-250 ms, and the curtain opens on its cue there (measured 2026-12-26). Started as soon
+  // as the assets were in, it made the gate itself appear ~0.5 s later: a worse trade than the warm-up it bought.
+  // It also waits for the stage's own files (three/loads.ts): mounted while they were still arriving, it took the
+  // gate to ~6 fps on a slow phone on 4G. Not in by the press, it mounts on the press, as it always used to.
+  // From the press on, everything on screen until the curtain opens plays on the compositor (loader.css, bridge.css),
+  // and Hero holds the curtain shut if the stage is not ready yet. With reduced motion there is no curtain to finish
+  // it under: the gate waits for the stage, as before
   useEffect(() => {
     if (reduce) return
     useApp.getState().holdStage(true)
     return () => useApp.getState().holdStage(false)
   }, [reduce])
+  const filesIn = useApp((s) => s.stageFilesIn)
+  const gateUp = ready && filesIn && !(reduce || skip)
+  useEffect(() => {
+    if (!gateUp) return
+    const id = window.setTimeout(() => startTransition(() => useApp.getState().holdStage(false)), GATE_ARM_MS)
+    return () => window.clearTimeout(id)
+  }, [gateUp])
 
   /* ───────────── the gate: a ticket slid under the glass, stamped with the time; Enter tears the stub ───────────── */
   const [torn, setTorn] = useState(false)
@@ -190,6 +204,8 @@ export default function Loader() {
       return
     }
     tornRef.current = true
+    // User Timing marks for the way in (scripts/perf-matrix.mjs reads them; DevTools' Performance panel shows them)
+    performance.mark?.('enter:click')
     setTorn(true)
     emit('curtain')
     // the whole way out is set going here, on the click, as CSS animations: the stage may be compiling (a main
@@ -199,6 +215,7 @@ export default function Loader() {
   }, [goDark])
   useEffect(() => {
     if (gate !== 'shown') return
+    performance.mark?.('gate:shown')
     armAt.current = performance.now() + GATE_ARM_MS
     // nobody is kept at the gate: a hand tears it for them if they wait
     const id = window.setTimeout(tear, 4200)

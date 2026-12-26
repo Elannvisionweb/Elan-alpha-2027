@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
+import { gzipSync } from 'node:zlib'
+import { PACKED_MODELS } from './src/three/packedList.ts'
 
 /**
  * The Content-Security-Policy in public/_headers allows inline scripts only by hash. After the build this puts the
@@ -54,8 +56,49 @@ function themeReveal(): Plugin {
   }
 }
 
+/**
+ * three's DRACOLoader names its default decoders with `new URL('../libs/draco/…', import.meta.url)`, which makes Vite
+ * copy all five of them (~1.3 MB: JS + WASM builds, glTF + full) into dist/_app. Nothing fetches them: the campus map
+ * always calls setDecoderPath('/draco/') (public/draco, wrapper + .wasm), which replaces every default. The defaults
+ * become that same folder, so the copies are no longer emitted and an unset path still finds the real decoder.
+ */
+function dracoDefaultsToPublic(): Plugin {
+  return {
+    name: 'draco-defaults-to-public',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.replace(/\\/g, '/').endsWith('three/examples/jsm/loaders/DRACOLoader.js')) return null
+      const out = code.replace(/new URL\(\s*'\.\.\/libs\/draco\/(?:gltf\/)?([\w.]+)',\s*import\.meta\.url\s*\)/g, (_, file: string) => `new URL('/draco/${file}', location.href)`)
+      return out === code ? null : { code: out, map: null }
+    },
+  }
+}
+
+/**
+ * The models in src/three/packedList.ts, written gzipped beside the originals in the build (`<file>.gz`), which the
+ * page fetches and unpacks itself (src/three/packed.ts): Cloudflare compresses text but not .glb, and these models
+ * shrink by 14-77% (2.1 MB less on the landing). The originals stay, for browsers without DecompressionStream.
+ */
+function packModels(): Plugin {
+  let outDir = ''
+  return {
+    name: 'pack-models',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir)
+    },
+    closeBundle() {
+      for (const file of PACKED_MODELS) {
+        const src = path.join(outDir, file)
+        if (!fs.existsSync(src)) throw new Error(`packedList.ts: ${file} is not in the build`)
+        fs.writeFileSync(`${src}.gz`, gzipSync(fs.readFileSync(src), { level: 9 }))
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [themeReveal(), react(), cspInlineScriptHashes()],
+  plugins: [themeReveal(), dracoDefaultsToPublic(), react(), cspInlineScriptHashes(), packModels()],
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1300,
