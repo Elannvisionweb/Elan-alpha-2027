@@ -2,7 +2,7 @@ import { memo, useImperativeHandle, useRef, type CSSProperties, type Ref } from 
 import { competitions, competitionsPage as P, rupees } from '../../data/pages/competitions'
 import { gsap, ScrollTrigger, scrollToTarget, useGSAP } from '../../lib/motion'
 import CategoryPanel, { Arrow } from './CategoryPanel'
-import { arenaStages, subsOf, type Stage } from './model'
+import { arenaStages, getStage, subsOf, type Stage } from './model'
 import { Flip, MQ, reducedMotion, type Conditions } from './motion'
 
 export interface StagesApi {
@@ -95,7 +95,7 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
       if (!sec) return
       scrollToTarget(sec, -70)
       const row = sec.querySelector<HTMLElement>('.cstages__row')
-      const card = sec.querySelector<HTMLElement>(`.cpanel[data-stage="${id}"]`)
+      const card = sec.querySelector<HTMLElement>(`.cpanel[data-stage="${id}"]`) ?? sec.querySelector<HTMLElement>(`.cpanel[data-stage="${getStage(id)?.arena.id}"]`)
       if (row && card && row.scrollWidth > row.clientWidth) row.scrollTo({ left: card.parentElement!.offsetLeft - row.offsetLeft, behavior: 'smooth' })
     },
     show,
@@ -186,11 +186,22 @@ function CategoryHorizontalScroll({ arena, onArena, onChoose, api }: { arena: st
         {!current ? (
           <div className="cstages__row">
             <ol className="wrap cstages__grid">
-              {arenaStages.map((s, i) => (
-                <li key={s.id}>
-                  <CategoryPanel stage={s} index={i} lineup={subsOf(s.arena.id).map((g) => g.short)} href={`?arena=${s.id}`} flipId={`arena-${s.id}`} onChoose={(st) => open(st.id)} />
-                </li>
-              ))}
+              {arenaStages.map((s, i) => {
+                const subs = subsOf(s.arena.id)
+                const direct = subs.length === 1
+                return (
+                  <li key={s.id}>
+                    <CategoryPanel
+                      stage={s}
+                      index={i}
+                      lineup={subs.map((g) => g.short)}
+                      href={direct ? `?category=${subs[0].id}` : `?arena=${s.id}`}
+                      flipId={`arena-${s.id}`}
+                      onChoose={(st, from) => (direct ? onChoose(subs[0], from) : open(st.id))}
+                    />
+                  </li>
+                )
+              })}
             </ol>
           </div>
         ) : (

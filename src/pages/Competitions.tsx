@@ -10,7 +10,7 @@ import CompetitionFilters from './competitions/CompetitionFilters'
 import CompetitionGrid, { type GridApi } from './competitions/CompetitionGrid'
 import CompetitionHero from './competitions/CompetitionHero'
 import CompetitionStory from './competitions/CompetitionStory'
-import { arenaStages, getStage, matches, NO_FILTER, readArena, readUrl, stages, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
+import { arenaStages, getStage, matches, NO_FILTER, readArena, readUrl, stages, subsOf, writeArena, writeUrl, type Filter, type Stage } from './competitions/model'
 import { magnetic, MQ, reducedMotion } from './competitions/motion'
 import { predecode } from '../lib/predecode'
 import '../components/page/page.css'
@@ -36,10 +36,18 @@ function jumpTo(el: HTMLElement | null) {
 export default function Competitions() {
   const root = useRef<HTMLDivElement>(null)
   const initial = useMemo(() => readUrl(), [])
-  const [filter, setFilter] = useState<Filter>({ ...NO_FILTER, stage: initial.stage })
+  const [filter, setFilter] = useState<Filter>(() => {
+    if (initial.stage !== 'all') return { ...NO_FILTER, stage: initial.stage }
+    const a = readArena()
+    const subs = a ? subsOf(a) : []
+    return subs.length === 1 ? { ...NO_FILTER, stage: subs[0].id } : NO_FILTER
+  })
   const [openId, setOpenId] = useState<string | null>(initial.competition)
-  // the arena opened in "Explore your arena" (?arena=…): its categories show there
-  const [arena, setArena] = useState<string | null>(() => readArena())
+  // the arena opened in "Explore your arena" (?arena=…): its categories show there (single-category arenas skip straight to their competitions)
+  const [arena, setArena] = useState<string | null>(() => {
+    const a = readArena()
+    return a && subsOf(a).length === 1 ? null : a
+  })
   const arenaNow = useRef(arena)
   const filterNow = useRef(filter)
   const source = useRef<HTMLElement | null>(null)
@@ -145,20 +153,23 @@ export default function Competitions() {
       if (!window.location.pathname.startsWith('/competitions')) return
       const u = readUrl()
       const a = readArena()
-      if (a !== arenaNow.current) {
-        arenaNow.current = a
-        const apply = () => flushSync(() => setArena(a))
-        if (stagesApi.current) stagesApi.current.show(a, apply)
+      const single = a && subsOf(a).length === 1 ? subsOf(a)[0].id : null
+      const nextArena = single ? null : a
+      if (nextArena !== arenaNow.current) {
+        arenaNow.current = nextArena
+        const apply = () => flushSync(() => setArena(nextArena))
+        if (stagesApi.current) stagesApi.current.show(nextArena, apply)
         else apply()
       }
       setOpenId(u.competition)
       if (!u.competition) pushed.current = false
+      const nextStage = single && u.stage === 'all' ? single : u.stage
       const was = filterNow.current.stage
-      if (u.stage !== was) {
+      if (nextStage !== was) {
         grid.current?.capture()
-        setFilter({ ...NO_FILTER, stage: u.stage })
+        setFilter({ ...NO_FILTER, stage: nextStage })
         // stepping back out of a chapter returns to the cover it was opened from
-        if (u.stage === 'all' && !u.competition) stagesApi.current?.reveal(was)
+        if (nextStage === 'all' && !u.competition) stagesApi.current?.reveal(was)
       }
     }
     window.addEventListener('popstate', onPop)
@@ -168,7 +179,7 @@ export default function Competitions() {
   // arriving with ?category=… goes straight to that category's listing; with
   // ?competition=… the listing waits behind its details, so closing lands there
   useEffect(() => {
-    if (initial.stage === 'all' && !initial.competition) {
+    if (initial.stage === 'all' && !initial.competition && filterNow.current.stage === 'all') {
       // ?arena=… alone: land on the opened arena
       if (!arenaNow.current) return
       const t = window.setTimeout(() => jumpTo(document.getElementById('stages')), 450)
