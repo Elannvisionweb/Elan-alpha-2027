@@ -70,7 +70,7 @@ const PAGES = [
   }],
   ['/workshops', null, async (p) => {
     const t = await text(p)
-    ok(/Jan/i.test(t) && /Dec|Winter Bootcamp/i.test(t), '/workshops: December (winter bootcamp) and January tracks listed')
+    ok(/Jan/i.test(t), '/workshops: January track listed (the December bootcamps are over)')
     ok(/Srihaas/i.test(t), '/workshops: Jan 9-10 coordinator Srihaas')
     const broken = await p.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 0 && i.src).map((i) => i.src))
     ok(!broken.length, `/workshops: no broken posters${broken.length ? ' — ' + broken.join(', ') : ''}`)

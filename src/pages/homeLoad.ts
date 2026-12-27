@@ -1,5 +1,5 @@
 import { preloadHero, type SceneImages } from '../lib/assets'
-import { hasFastWebGL, slowLine, slowLineNow } from '../lib/device'
+import { flatStage, gpuLabel, hasFastWebGL, hasWebGL, slowLine, slowLineNow } from '../lib/device'
 import { curtainStillFor } from '../lib/curtainStill'
 import { useApp } from '../lib/store'
 
@@ -7,7 +7,14 @@ import { useApp } from '../lib/store'
  * whether the home page gets the 3D stage (a GPU behind WebGL, on a line that can bring ~12 MB in reasonable time)
  * or the flat one (HeroFallback)
  */
-export const webgl = typeof window !== 'undefined' && hasFastWebGL() && !slowLine()
+export const webgl = typeof window !== 'undefined' && fastWebGL() && !slowLine()
+
+/** a GPU behind WebGL; if not, the console says so (a browser with hardware acceleration off, or its GPU blocklisted) */
+function fastWebGL() {
+  const ok = hasFastWebGL()
+  if (!ok) flatStage(hasWebGL() ? `software rendering, no GPU in use (${gpuLabel()}): check the browser's hardware acceleration` : 'WebGL unavailable')
+  return ok
+}
 
 /** the flat stage's own pictures (HeroFallback): all it needs before the gate */
 const flatStill = () => (window.matchMedia('(orientation: portrait)').matches ? '/assets/stage/fallback-midway-portrait.webp' : '/assets/stage/fallback-midway.webp')

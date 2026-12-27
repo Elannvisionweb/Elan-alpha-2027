@@ -85,30 +85,57 @@ export function isCoarsePointer(): boolean {
 let slow: boolean | null = null
 export function slowLine(): boolean {
   if (slow !== null) return slow
-  return (slow = measureSlow())
+  slow = measureSlow(300, 300 * 1024)
+  if (slow) flatStage(`slow line at page start (${lastRate})`)
+  return slow
 }
+
+/** the last measured rate, for the console note */
+let lastRate = ''
 
 /**
- * slowLine measured again, now: for once the loader's own files are in (~2 MB with the 3D chunk). The first measure
- * runs as the page starts, on the entry files alone (~200 KB), which is too little to judge, so a slow line was
- * taken for a fast one: on slow 4G the 3D stage then fetched its ~10 MB and opened after ~48 s (measured
- * 2026-12-26). Hero asks this before the stage mounts.
+ * Every switch to the flat stage says why in the console, so a visitor's "the 3D did not load" can be traced
+ * (DevTools > Console: "[ELAN] flat stage: ..."). It happens on some devices and some visits only, by design.
  */
-export function slowLineNow(): boolean {
-  return measureSlow()
+export function flatStage(why: string) {
+  console.info(`[ELAN] flat stage: ${why}`)
 }
 
-function measureSlow(): boolean {
+/** the GPU WebGL reports, for the console note */
+export const gpuLabel = () => gpuName || 'unknown GPU'
+
+/**
+ * slowLine measured again, once the loader's own files are in (~2 MB with the 3D chunk): the first measure has only
+ * the entry files (~200 KB) to go on. This one only gives up the 3D stage for a line that is hopeless for it: under
+ * ~125 KB/s (~1 Mbps), where its ~8 MB would take over a minute. At the 300 KB/s first used here, ordinary mobile
+ * data and busy Wi-Fi, which dip below that for a few seconds, got the flat stage on some visits and the 3D on others
+ * (reported 2026-12-27), and the flat stage is a far plainer picture. Slower than the threshold but above this one,
+ * the 3D stage takes longer to open, which the closed curtain covers.
+ */
+export function slowLineNow(): boolean {
+  const s = measureSlow(125, 1024 * 1024)
+  if (s) flatStage(`line too slow for the 3D stage's files (${lastRate})`)
+  return s
+}
+
+/** under `rate` KB/s over at least `minBytes` of this visit's downloads (or Save-Data / 2G, or ?stage=flat) */
+function measureSlow(rate: number, minBytes: number): boolean {
   let slow = false
   try {
     const forced = new URLSearchParams(location.search).get('stage')
-    if (forced === '3d' || forced === 'flat') return (slow = forced === 'flat')
+    if (forced === '3d' || forced === 'flat') {
+      lastRate = `?stage=${forced}`
+      return (slow = forced === 'flat')
+    }
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection
-    if (c?.saveData || /^(slow-2g|2g)$/.test(c?.effectiveType ?? '')) return (slow = true)
+    if (c?.saveData || /^(slow-2g|2g)$/.test(c?.effectiveType ?? '')) {
+      lastRate = c?.saveData ? 'Save-Data on' : `network type ${c?.effectiveType}`
+      return (slow = true)
+    }
     const net = (performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter((e) => e.transferSize > 0 && e.responseEnd > 0)
     const bytes = net.reduce((a, e) => a + e.transferSize, 0)
     // too little to judge, or mostly served from the cache
-    if (bytes < 300 * 1024) return slow
+    if (bytes < minBytes) return slow
     // time with at least one download in flight
     const spans = net.map((e) => [e.responseStart || e.startTime, e.responseEnd]).sort((x, y) => x[0] - y[0])
     let busy = 0
@@ -121,7 +148,9 @@ function measureSlow(): boolean {
       } else to = Math.max(to, e)
     }
     busy += to - from
-    slow = busy > 0 && bytes / busy < 300 // bytes per ms ≈ KB/s (~2.4 Mbps)
+    // bytes per ms ≈ KB/s
+    lastRate = `${Math.round(bytes / Math.max(busy, 1))} KB/s over ${Math.round(bytes / 1024)} KB`
+    slow = busy > 0 && bytes / busy < rate
   } catch {
     // no measure: keep the stage
   }
