@@ -2191,29 +2191,43 @@ html.has-cursor .cdetail :is(a, button) {
   justify-self: start;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 6px 12px 6px 8px;
-  border: 1px solid var(--line-strong);
+  gap: 12px;
+  margin-bottom: 14px;
+  /* the way back out of an arena: big and lit in the arena's colour, so nobody misses it */
+  min-height: 52px;
+  padding: 12px 26px 12px 18px;
+  border: 2px solid var(--a);
   border-radius: 999px;
-  background: transparent;
+  background: color-mix(in srgb, var(--a) 22%, transparent);
+  box-shadow: 0 0 0 0 transparent, 0 6px 22px color-mix(in srgb, var(--a) 30%, transparent);
   color: var(--bone);
   font: inherit;
-  font-size: var(--t-sm, 0.88rem);
+  font-size: clamp(1.05rem, 0.95rem + 0.45vw, 1.3rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
   cursor: pointer;
   transition:
     border-color 0.3s,
-    background 0.3s;
+    background 0.3s,
+    transform 0.3s;
 }
 .cdrill__back .carrow {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
   rotate: 180deg;
 }
 .cdrill__back:hover,
 .cdrill__back:focus-visible {
-  border-color: var(--a);
-  background: color-mix(in srgb, var(--a) 12%, transparent);
+  border-color: var(--bone);
+  background: color-mix(in srgb, var(--a) 38%, transparent);
+  transform: translateX(-3px);
+}
+@media (max-width: 600px) {
+  /* on a phone, a full-width bar under the thumb */
+  .cdrill__back {
+    justify-self: stretch;
+    justify-content: center;
+  }
 }
 .cdrill__no {
   grid-area: no;
