@@ -82,17 +82,34 @@
           if (msg) h.querySelector('p').textContent = msg;
           h.hidden = false;
         }
+        /* A build file can sit in this browser's cache as the wrong thing: asked for a moment before a deploy's files
+           were live, Cloudflare answered with the page's HTML, and the /_app/ rule (immutable, a year) kept that answer.
+           Every load then fails in this one browser, reload or not. So before any reload, every build file this page
+           has asked for is fetched again past the cache, which replaces a bad copy. window.__elanReload is shared with
+           the app (components/Recovery.tsx, main.tsx). */
+        function repair() {
+          var urls = {};
+          try {
+            performance.getEntriesByType('resource').forEach(function (e) { if (/\/_app\/[^?#]+\.(js|css)(\?|#|$)/.test(e.name)) urls[e.name.split('#')[0]] = 1; });
+            document.querySelectorAll('script[src],link[href]').forEach(function (el) { var u = el.src || el.href; if (u && /\/_app\/[^?#]+\.(js|css)(\?|#|$)/.test(u)) urls[u] = 1; });
+          } catch (e) {}
+          var list = Object.keys(urls).filter(own);
+          if (!list.length || !window.fetch) return Promise.resolve();
+          var all = Promise.all(list.map(function (u) { return fetch(u, { cache: 'reload', credentials: 'same-origin' }).catch(function () {}); }));
+          return Promise.race([all, new Promise(function (r) { setTimeout(r, 4000); })]);
+        }
+        window.__elanReload = function () { repair().then(function () { location.reload(); }); };
         function reloadOnce() {
           try {
             var last = +sessionStorage.getItem(KEY) || 0;
             if (Date.now() - last < 60000) return false;
             sessionStorage.setItem(KEY, String(Date.now()));
           } catch (e) { return false; }
-          location.reload();
+          window.__elanReload();
           return true;
         }
         var btn = document.getElementById('boot-reload');
-        if (btn) btn.addEventListener('click', function () { location.reload(); });
+        if (btn) btn.addEventListener('click', function () { window.__elanReload(); });
         /* only the site's own code counts: a third-party script that fails (Cloudflare's analytics beacon, which ad
            blockers and Brave block) or any other failed fetch used to reload the page and then show "stuck" */
         function own(src) {

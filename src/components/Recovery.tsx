@@ -15,6 +15,16 @@ export function isChunkError(err: unknown) {
   return /ChunkLoadError|dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch|Unable to preload CSS/i.test(m)
 }
 
+/**
+ * Reload, first fetching this page's build files again past the browser cache (index.html's boot script:
+ * a copy cached as the wrong thing, HTML kept for a year under a build file's name, otherwise survives every reload).
+ */
+function reload() {
+  const repairing = (window as Window & { __elanReload?: () => void }).__elanReload
+  if (repairing) repairing()
+  else window.location.reload()
+}
+
 /** reload the page, at most once a minute (so a file that is really missing can't loop) */
 export function reloadOnce() {
   try {
@@ -24,7 +34,7 @@ export function reloadOnce() {
   } catch {
     return false
   }
-  window.location.reload()
+  reload()
   return true
 }
 
@@ -78,7 +88,7 @@ export class Recovery extends Component<Props, State> {
     if (this.state.error == null) return this.props.children
     return (
       <div className={this.props.page ? 'recovery-page' : 'recovery-root'}>
-        <Card chunk={isChunkError(this.state.error)} onRetry={() => window.location.reload()} />
+        <Card chunk={isChunkError(this.state.error)} onRetry={reload} />
       </div>
     )
   }
