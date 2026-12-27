@@ -54,13 +54,24 @@ function withTimeout<T>(p: Promise<T>, ms: number) {
   })
 }
 const TASK_TIMEOUT = 15000
+/**
+ * How long a hero picture may take before the scene goes on without it (a blank stand-in for the whole visit: the
+ * signpost's boards drawn black, reported 2026-12-27). 15 s was too short where the site is served from a far-off
+ * Cloudflare location (Marseille for some Indian lines, ~350 KB/s and 1-3 s to first byte), so pictures get longer
+ * than fonts: as long as the 3D code chunk already had, so the longest wait is unchanged.
+ */
+const IMAGE_TIMEOUT = TASK_TIMEOUT * 2
 
-function loadImage(url: string) {
+/** A picture, tried again after a network failure (a dropped request among the many the landing makes). */
+function loadImage(url: string, tries = 3): Promise<HTMLImageElement> {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image()
     img.decoding = 'async'
     img.onload = () => img.decode().catch(() => undefined).then(() => resolve(img))
-    img.onerror = () => reject(new Error(url))
+    img.onerror = () => {
+      if (tries <= 1) return reject(new Error(url))
+      window.setTimeout(() => loadImage(url, tries - 1).then(resolve, reject), tries === 3 ? 500 : 1500)
+    }
     img.src = url
   })
 }
@@ -83,7 +94,7 @@ export async function preloadHero(
   const tick = () => onProgress(++done / total)
 
   const imagePromises = entries.map(([key, url]) =>
-    withTimeout(loadImage(url), TASK_TIMEOUT)
+    withTimeout(loadImage(url), IMAGE_TIMEOUT)
       .then((img) => [key, img] as const)
       .catch(() => {
         failures.push(url)
