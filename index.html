@@ -93,13 +93,19 @@
         }
         var btn = document.getElementById('boot-reload');
         if (btn) btn.addEventListener('click', function () { location.reload(); });
+        /* only the site's own code counts: a third-party script that fails (Cloudflare's analytics beacon, which ad
+           blockers and Brave block) or any other failed fetch used to reload the page and then show "stuck" */
+        function own(src) {
+          try { return new URL(src, location.href).origin === location.origin; } catch (e) { return false; }
+        }
         window.addEventListener('error', function (e) {
           var t = e.target;
-          if (t && t.tagName === 'SCRIPT' && document.getElementById('boot') && !reloadOnce()) help();
+          if (t && t.tagName === 'SCRIPT' && own(t.src) && document.getElementById('boot') && !reloadOnce()) help();
         }, true);
         window.addEventListener('unhandledrejection', function (e) {
           var r = e.reason, m = (r && (r.message || String(r))) || '';
-          if (/dynamically imported module|Importing a module script failed|error loading dynamically|Failed to fetch/i.test(m) && document.getElementById('boot') && !reloadOnce()) help();
+          var url = (m.match(/https?:\/\/[^\s'"]+/) || [location.href])[0];
+          if (/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(m) && own(url) && document.getElementById('boot') && !reloadOnce()) help();
         });
         setTimeout(function () { help('Still raising the curtain. A slow connection? You can wait, or reload.'); }, 20000);
       })();
