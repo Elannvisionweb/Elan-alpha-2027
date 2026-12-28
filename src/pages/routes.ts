@@ -1,4 +1,6 @@
 import { lazy, type ComponentType } from 'react'
+import { ACCOMMODATION_ENABLED } from '../data/pages/accommodation'
+import { CA_PROGRAM_ENABLED } from '../data/pages/caProgram'
 import { EVENTS_ENABLED } from '../data/pages/events'
 import { SPONSORS_ENABLED } from '../data/pages/sponsors'
 
@@ -12,9 +14,9 @@ const loaders: Record<string, () => Promise<{ default: ComponentType }>> = {
   ...(EVENTS_ENABLED ? { '/events': () => import('./EventsPage') } : {}),
   '/competitions': () => import('./Competitions'),
   '/workshops': () => import('./Workshops'),
-  '/accommodation': () => import('./Accommodation'),
+  ...(ACCOMMODATION_ENABLED ? { '/accommodation': () => import('./Accommodation') } : {}),
   ...(SPONSORS_ENABLED ? { '/sponsors': () => import('./SponsorsPage') } : {}),
-  '/ca-program': () => import('./CaProgram'),
+  ...(CA_PROGRAM_ENABLED ? { '/ca-program': () => import('./CaProgram') } : {}),
   '/contact': () => import('./Contact'),
   '/campus-map': () => import('./CampusMap'),
 }

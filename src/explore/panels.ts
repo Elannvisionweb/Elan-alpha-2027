@@ -1,5 +1,5 @@
 import { fest, festHighlights, pastArtists, themed } from '../data/fest'
-import { accommodationIntro, bookingUrl, generalInfo, gettingThere, inclusions } from '../data/pages/accommodation'
+import { ACCOMMODATION_ENABLED, accommodationIntro, bookingUrl, generalInfo, gettingThere, inclusions } from '../data/pages/accommodation'
 import { competitionCategories, competitions, competitionsIntro } from '../data/pages/competitions'
 import { EVENTS_ENABLED, eventKinds, eventsIntro, headliners } from '../data/pages/events'
 import { SPONSORS_ENABLED, sponsorsIntro, sponsorTiers } from '../data/pages/sponsors'
@@ -90,7 +90,7 @@ const builders: Record<StationId, () => PanelContent> = {
       { title: 'Getting there', items: gettingThere.map((g) => ({ text: first(g, 110) })) },
       { title: 'Book a bed', body: generalInfo.identification.text.slice(0, 150), items: [{ text: generalInfo.charges.price, href: bookingUrl, hrefLabel: 'Book ↗' }] },
     ],
-    page: { to: '/accommodation', label: 'Open the accommodation page' },
+    page: ACCOMMODATION_ENABLED ? { to: '/accommodation', label: 'Open the accommodation page' } : { to: '/contact', label: 'Accommodation enquiries' },
   }),
   sponsors: () => ({
     kicker: kicker(themed('Patrons of the Gala', 'Patrons of the Fest')),

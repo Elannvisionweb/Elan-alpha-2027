@@ -1,4 +1,5 @@
 import { useRef, type MouseEvent } from "react";
+import { ACCOMMODATION_ENABLED } from "../data/pages/accommodation";
 import {
   workshops,
   workshopsAbout,
@@ -99,9 +100,11 @@ function Hero() {
               >
                 See the workshops <span aria-hidden>↓</span>
               </a>
-              <Link className="whero__alt" to="/accommodation">
-                Plan your stay <span aria-hidden>→</span>
-              </Link>
+              {ACCOMMODATION_ENABLED && (
+                <Link className="whero__alt" to="/accommodation">
+                  Plan your stay <span aria-hidden>→</span>
+                </Link>
+              )}
             </div>
           </div>
         </div>
@@ -152,21 +155,23 @@ function Notice() {
           ))}
         </div>
 
-        <aside className="winvite" aria-labelledby="stay-title">
-          <div className="winvite__card">
-            <span className="winvite__seal" aria-hidden>
-              E<i>&amp;</i>N
-            </span>
-            <p className="winvite__tag">{workshopsStay.tag}</p>
-            <h2 id="stay-title" className="winvite__title display">
-              {workshopsStay.title}
-            </h2>
-            <p className="winvite__text">{workshopsStay.text}</p>
-            <Link className="btn" to="/accommodation">
-              {workshopsStay.cta}
-            </Link>
-          </div>
-        </aside>
+        {ACCOMMODATION_ENABLED && (
+          <aside className="winvite" aria-labelledby="stay-title">
+            <div className="winvite__card">
+              <span className="winvite__seal" aria-hidden>
+                E<i>&amp;</i>N
+              </span>
+              <p className="winvite__tag">{workshopsStay.tag}</p>
+              <h2 id="stay-title" className="winvite__title display">
+                {workshopsStay.title}
+              </h2>
+              <p className="winvite__text">{workshopsStay.text}</p>
+              <Link className="btn" to="/accommodation">
+                {workshopsStay.cta}
+              </Link>
+            </div>
+          </aside>
+        )}
       </div>
     </section>
   );
