@@ -9,7 +9,7 @@ import type { PageIntro } from './types'
  * dates, so the page sends people to the guide for timings instead of printing them.
  */
 /** Switch to false to hide the Accommodation page from the nav, playbill, sitemap and routes (direct visits show Not Found). */
-export const ACCOMMODATION_ENABLED = false
+export const ACCOMMODATION_ENABLED = true
 
 export const accommodationIntro: PageIntro = {
   act: 'Act VI',

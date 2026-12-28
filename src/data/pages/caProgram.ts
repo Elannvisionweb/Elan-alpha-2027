@@ -9,7 +9,7 @@ import type { PageIntro } from './types'
 export const caApplyUrl = 'https://unstop.com/o/vsFOLeY?utm_medium=Share&utm_source=elannvi40945&utm_campaign=Events'
 
 /** Switch to false to hide the CA Program page from the nav, playbill, sitemap and routes (direct visits show Not Found). */
-export const CA_PROGRAM_ENABLED = false
+export const CA_PROGRAM_ENABLED = true
 
 /** the page's row on the home playbill: an encore after the numbered acts */
 export const caIntro: PageIntro = {
