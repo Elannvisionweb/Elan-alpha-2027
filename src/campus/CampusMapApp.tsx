@@ -23,8 +23,8 @@ const DEFAULT_PINS = new Set(['food', 'medical', 'transport', 'entrance'])
 // landmarks for the "Discover IITH" rail and the guided tour (matched by OSM name)
 const LANDMARKS = [
   { name: 'Lecture Hall Complex', label: 'Lecture Hall Complex', tag: 'White drums · truss spine' },
-  { name: 'Academic Block A', label: 'Academic Block A', tag: 'Brutalist portal · Chem/CSE/EE' },
-  { name: 'Academic Block B', label: 'Civil Engg · B Block', tag: 'Steel exoskeleton' },
+  { name: 'Department of Chemical Engineering', label: 'Department of Chemical Engineering', tag: 'Brutalist portal · A Block' },
+  { name: 'Department of Civil Engineering', label: 'Department of Civil Engineering', tag: 'Steel exoskeleton · B Block' },
   { name: 'Knowledge Research Centre', label: 'Knowledge Centre', tag: 'Library · arched arcade' },
   { name: 'Sports and Cultural Complex', label: 'SNCC', tag: 'Sports & cultural · vaulted halls' },
   { name: 'Open Amphitheatre, SNCC', label: 'OAT', tag: 'Open amphitheatre' },
@@ -979,7 +979,7 @@ function InfoModal({ data, onClose }) {
           </ul>
         )}
         <p>
-          The detailed 3D model was built in Blender on the same OpenStreetMap footprints. Landmarks (Academic Block A, the Civil Engineering B block, the Lecture Hall Complex,
+          The detailed 3D model was built in Blender on the same OpenStreetMap footprints. Landmarks (Department of Chemical Engineering, Department of Civil Engineering, the Lecture Hall Complex,
           SNCC and the OAT) were modelled from photographs; other buildings follow the campus&apos; real architectural styles. Floor counts come from OpenStreetMap where mapped and
           are otherwise estimated; trees, lamps and the fest decorations are illustrative.
         </p>
