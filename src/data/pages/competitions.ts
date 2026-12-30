@@ -286,7 +286,7 @@ const images: Record<string, CompetitionImage> = {
   'drone-challenge': techPhoto('drone-challenge', 'A white quadcopter drone hovering against a blue sky', 449, 692, '50% 45%'),
   'innov-ai-thon': techPhoto('innov-ai-thon', 'Hands at a keyboard behind a glowing AI chip and circuit lines', 1200, 675, '50% 50%'),
   'sparkx-ai-hackathon': techPhoto('sparkx-ai-hackathon', 'A humanoid robot facing walls of glowing blue data', 640, 692, '60% 40%'),
-  'sparkx-ai-olympiad': techPhoto('sparkx-ai-olympiad', 'Three school students in uniform assembling a wooden quadcopter drone prototype on a desk', 705, 940, '50% 38%'),
+  'sparkx-national-ai-challenge': techPhoto('sparkx-ai-olympiad', 'Three school students in uniform assembling a wooden quadcopter drone prototype on a desk', 705, 940, '50% 38%'),
   'pulse-quest': techPhoto('pulse-quest', 'Hands typing among floating code and language badges', 980, 653, '50% 50%'),
   'the-unforeseen': techPhoto('the-unforeseen', 'A robotic hand touching a glowing panel among data charts', 1152, 648, '65% 45%'),
   'simulation-rush': techPhoto('simulation-rush', 'A glowing blue grid bending into a funnel, like warped space', 1200, 551, '50% 50%'),
@@ -332,8 +332,8 @@ export const competitions: Competition[] = [
   { ...entry('tech', 'ai-cyber', 'The Unforeseen', 'AI Case Study Competition', 100000, 'https://unstop.com/p/the-unforseen-elan-nvision-2027-iit-hyderabad-1857342', 'An AI-driven case study competition challenging participants to develop innovative solutions to real-world business problems and adapt to unexpected challenges.'), venue: 'Online' },
   { ...entry('tech', 'ai-cyber', 'SparkX – AI Hackathon', 'Autonomous Rescue Robotics Hackathon', 25000, 'https://stemlearn.ai/sparkx-iit-hyderabad/', 'A national-level hackathon where undergraduate students develop autonomous rescue robots using ROS and Gazebo to navigate disaster-affected environments.'), venue: 'Hybrid: online and at IIT Hyderabad' },
   {
-    ...entry('tech', 'ai-cyber', 'SparkX – AI Olympiad', 'School AI Olympiad', 25000, 'https://stemlearn.ai/sparkx-iit-hyderabad/school', 'A national AI challenge empowering school students (Grades 3–10) to engineer functional Physical and Generative AI prototypes addressing sustainability, mobility, digital wellbeing, and healthcare.'),
-    eligibility: 'School students (Grades 3–10)',
+    ...entry('tech', 'ai-cyber', 'SparkX – National AI Challenge', 'Prototype Presentation', 25000, 'https://stemlearn.ai/sparkx-iit-hyderabad/school', 'A national AI challenge empowering school students (Classes 3–12) to engineer functional Physical and Generative AI prototypes addressing sustainability, mobility, digital wellbeing, and healthcare.'),
+    eligibility: 'School students (Classes 3–12)',
     venue: 'IIT Hyderabad',
     contacts: [
       { name: 'Himanshu Shukla', phone: '+91 85450 60014' },
